@@ -892,4 +892,72 @@ describe("NuovoCompitoClient — numeri uguali o diversi", () => {
     fireEvent.click(screen.getByRole("button", { name: "Anteprima come la vedono i ragazzi" }));
     expect(screen.queryByText(/I numeri e l'ordine delle risposte/)).toBeNull();
   });
+
+  // La prima frase del riepilogo (dopo «Ogni studente riceverà N esercizi.»)
+  // segue in una verifica la scelta dei numeri EFFETTIVA: non deve dire
+  // «i numeri cambiano» a chi ha scelto «Uguali per tutti».
+  const FRASE_VECCHIA = /i numeri cambiano da studente a studente/;
+  const fraseRiepilogo = (frase: string) =>
+    screen.findByText((_, el) => el?.tagName === "P" && !!el.textContent?.startsWith("Ogni studente riceverà") && el.textContent.endsWith(` ${frase}`), {}, ATTESA);
+  const passaAEserciziDiversi = async () => {
+    fireEvent.click(within(gruppoEsercizi()).getByRole("radio", { name: "Diversi per ogni studente" }));
+    await waitFor(() => expect(chiamate("/api/esercizi/compiti/estrai").at(-1)!.modo).toBe("STUDENTE"), ATTESA);
+  };
+
+  it("frase del riepilogo, verifica CLASSE con numeri diversi: numeri e ordine cambiano da studente a studente", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    await fraseRiepilogo("Gli esercizi sono gli stessi per tutta la classe, estratti adesso; numeri e ordine delle risposte cambiano da studente a studente.");
+    expect(screen.queryByText(FRASE_VECCHIA)).toBeNull();
+  });
+
+  it("frase del riepilogo, verifica CLASSE con numeri uguali: stessi numeri e stesso ordine per tutti", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(numeriUguali());
+    await fraseRiepilogo("Gli esercizi sono gli stessi per tutta la classe, estratti adesso, con gli stessi numeri e lo stesso ordine delle risposte per tutti.");
+    expect(screen.queryByText(FRASE_VECCHIA)).toBeNull();
+  });
+
+  it("frase del riepilogo, verifica CLASSE senza nulla di variabile: non parla di numeri", async () => {
+    rispondiCon([conContenuto(1, FISSO), conContenuto(2, FISSO)]);
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    await fraseRiepilogo("Gli esercizi sono gli stessi per tutta la classe, estratti adesso.");
+    expect(screen.queryByText(FRASE_VECCHIA)).toBeNull();
+    expect(screen.queryByText(/estratti adesso[;,]/)).toBeNull();
+  });
+
+  it("frase del riepilogo, verifica STUDENTE con numeri diversi: numeri e ordine cambiano da studente a studente", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    await passaAEserciziDiversi();
+    await fraseRiepilogo("Ogni studente riceve la sua estrazione; numeri e ordine delle risposte cambiano da studente a studente.");
+    expect(screen.queryByText(FRASE_VECCHIA)).toBeNull();
+  });
+
+  it("frase del riepilogo, verifica STUDENTE con numeri uguali: chi ha lo stesso esercizio vede gli stessi numeri", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    await passaAEserciziDiversi();
+    fireEvent.click(numeriUguali());
+    await fraseRiepilogo(
+      "Ogni studente riceve la sua estrazione; chi riceve lo stesso esercizio vede gli stessi numeri e lo stesso ordine delle risposte.",
+    );
+    expect(screen.queryByText(FRASE_VECCHIA)).toBeNull();
+  });
+
+  it("frase del riepilogo, compito: le due frasi di sempre", async () => {
+    rendi();
+    await attendiRiepilogo();
+    await fraseRiepilogo("Gli esercizi sono gli stessi per tutta la classe, estratti adesso; i numeri cambiano da studente a studente.");
+    fireEvent.click(screen.getByLabelText("Domande diverse per ogni studente"));
+    await waitFor(() => expect(chiamate("/api/esercizi/compiti/estrai").at(-1)!.modo).toBe("STUDENTE"), ATTESA);
+    await fraseRiepilogo("Ogni studente riceve la sua estrazione; i numeri cambiano da studente a studente.");
+  });
 });

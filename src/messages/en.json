@@ -2051,7 +2051,12 @@
         "numeriNotaEsempioZero": "In the sample draw no exercise has variable numbers or shuffled answers, but other students might get some.",
         "numeriAnteprima": "The numbers and the order of the answers you see are an example: each student will get their own.",
         "numeriRiepilogoUguali": "Numbers and answer order: the same for everyone",
-        "numeriRiepilogoDiversi": "Numbers and answer order: different for each student"
+        "numeriRiepilogoDiversi": "Numbers and answer order: different for each student",
+        "fraseClasseDiversi": "The exercises are the same for the whole class, drawn now; the numbers and the order of the answers change from student to student.",
+        "fraseClasseUguali": "The exercises are the same for the whole class, drawn now, with the same numbers and the same order of the answers for everyone.",
+        "fraseClasseNienteVaria": "The exercises are the same for the whole class, drawn now.",
+        "fraseStudenteDiversi": "Each student gets their own draw; the numbers and the order of the answers change from student to student.",
+        "fraseStudenteUguali": "Each student gets their own draw; students who get the same exercise see the same numbers and the same order of the answers."
       },
       "docente": {
         "torna": "Back to assignments",

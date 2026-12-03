@@ -355,6 +355,16 @@ export function NuovoCompitoClient({
   const gruppoNumeriSpento = modoMostrato === "CLASSE" && nienteVaria;
   const numeriUgualiEffettivo =
     numeriUguali && (modoMostrato === "STUDENTE" || (variabili !== null && !nienteVaria));
+  // La frase del modo nel riepilogo. Un compito ha le due di sempre (lo
+  // studente ricomincia con numeri nuovi: è vero che cambiano). In una
+  // verifica segue la scelta EFFETTIVA, la stessa che si manda: «i numeri
+  // cambiano» contraddirebbe un «Uguali per tutti» scelto, e col gruppo
+  // spento (modo CLASSE, nulla cambia col seme) dei numeri non si parla.
+  const fraseModo = !verifica
+    ? modoMostrato === "CLASSE" ? t("fraseClasse") : t("fraseStudente")
+    : modoMostrato === "STUDENTE"
+      ? tV(numeriUgualiEffettivo ? "fraseStudenteUguali" : "fraseStudenteDiversi")
+      : tV(gruppoNumeriSpento ? "fraseClasseNienteVaria" : numeriUgualiEffettivo ? "fraseClasseUguali" : "fraseClasseDiversi");
   const pronto = aggiornato && riepilogo !== null && riepilogo.sufficiente && riepilogo.esercizi.length > 0;
   const assegnabile = classe !== null && aggiornato && riepilogo !== null && riepilogo.sufficiente && !invio
     && (!salvaModello || nomeModello.trim().length > 0) && verificaPronta;
@@ -1078,7 +1088,7 @@ export function NuovoCompitoClient({
               {riepilogo.sufficiente ? (
                 <p>
                   <strong className="font-semibold">{t("totale", { n: riepilogo.totale })}</strong>{" "}
-                  {modoMostrato === "CLASSE" ? t("fraseClasse") : t("fraseStudente")}
+                  {fraseModo}
                 </p>
               ) : (
                 <p className="font-semibold text-destructive">

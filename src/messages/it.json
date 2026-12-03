@@ -2051,7 +2051,12 @@
         "numeriNotaEsempioZero": "Nell'estrazione di esempio nessun esercizio ha numeri variabili o risposte mescolate, ma altri studenti potrebbero riceverne.",
         "numeriAnteprima": "I numeri e l'ordine delle risposte che vedi sono un esempio: ogni studente avrà i suoi.",
         "numeriRiepilogoUguali": "Numeri e ordine delle risposte: uguali per tutti",
-        "numeriRiepilogoDiversi": "Numeri e ordine delle risposte: diversi per ogni studente"
+        "numeriRiepilogoDiversi": "Numeri e ordine delle risposte: diversi per ogni studente",
+        "fraseClasseDiversi": "Gli esercizi sono gli stessi per tutta la classe, estratti adesso; numeri e ordine delle risposte cambiano da studente a studente.",
+        "fraseClasseUguali": "Gli esercizi sono gli stessi per tutta la classe, estratti adesso, con gli stessi numeri e lo stesso ordine delle risposte per tutti.",
+        "fraseClasseNienteVaria": "Gli esercizi sono gli stessi per tutta la classe, estratti adesso.",
+        "fraseStudenteDiversi": "Ogni studente riceve la sua estrazione; numeri e ordine delle risposte cambiano da studente a studente.",
+        "fraseStudenteUguali": "Ogni studente riceve la sua estrazione; chi riceve lo stesso esercizio vede gli stessi numeri e lo stesso ordine delle risposte."
       },
       "docente": {
         "torna": "Torna ai compiti",
