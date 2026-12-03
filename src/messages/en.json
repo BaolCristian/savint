@@ -1442,6 +1442,8 @@
         "haEsercizi": "{n, plural, one {has # exercise} other {has # exercises}}",
         "anteprimaTitolo": "Preview — {titolo} ({classe})",
         "anteprimaSpiegazione": "The exercises one after another, as the student sees them. Practice answers aren't saved; the student's numbers are different.",
+        "anteprimaSpiegazioneUguali": "The exercises one after another, as the student sees them. Practice answers aren't saved; the numbers and the order of the answers are the ones the students will see.",
+        "anteprimaSpiegazioneVerifica": "The exercises one after another, as the student sees them. Practice answers aren't saved.",
         "anteprimaDi": "Preview of",
         "mostra": "Show",
         "nessunIscritto": "No students enrolled: each will get their own draw when they join.",

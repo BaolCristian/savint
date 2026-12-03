@@ -1442,6 +1442,8 @@
         "haEsercizi": "{n, plural, one {ha # esercizio} other {ha # esercizi}}",
         "anteprimaTitolo": "Anteprima — {titolo} ({classe})",
         "anteprimaSpiegazione": "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano; i numeri dello studente sono diversi.",
+        "anteprimaSpiegazioneUguali": "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano; numeri e ordine delle risposte sono quelli che vedranno gli studenti.",
+        "anteprimaSpiegazioneVerifica": "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano.",
         "anteprimaDi": "Anteprima di",
         "mostra": "Mostra",
         "nessunIscritto": "Nessuno studente iscritto: ognuno riceverà la sua estrazione quando si iscrive.",

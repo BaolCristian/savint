@@ -99,6 +99,17 @@ export default async function Page({
   // com'era: nessun avviso.
   const avviso = compito.tipo === "VERIFICA" && semeComune === undefined ? tCreazione("numeriAnteprima") : undefined;
 
+  // La frase sotto il titolo. Un compito tiene quella di sempre (i numeri
+  // dello studente sono davvero diversi). Una verifica «uguali» mostra i
+  // numeri veri, e lo dice; una «diversi» ha già l'avviso dell'esempio, che
+  // la frase non deve ripetere con altre parole.
+  const spiegazione =
+    compito.tipo !== "VERIFICA"
+      ? t("anteprimaSpiegazione")
+      : semeComune !== undefined
+        ? t("anteprimaSpiegazioneUguali")
+        : t("anteprimaSpiegazioneVerifica");
+
   const locale = (await getLocale()) === "en" ? "en" : "it";
 
   return (
@@ -114,7 +125,7 @@ export default async function Page({
         <p className="text-sm text-muted-foreground">
           {t("modo", { modo: compito.modo === "STUDENTE" ? tNc("modoStudente") : tNc("modoClasse") })}
         </p>
-        <p className="max-w-2xl text-sm text-muted-foreground">{t("anteprimaSpiegazione")}</p>
+        <p className="max-w-2xl text-sm text-muted-foreground">{spiegazione}</p>
       </div>
 
       {compito.modo === "STUDENTE" &&

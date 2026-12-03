@@ -181,4 +181,39 @@ describe("anteprima di un compito assegnato", () => {
     await rendi();
     expect([anteprimaProps.ultime?.avviso].flat().filter(Boolean)).toEqual([]);
   });
+
+  // La frase sotto il titolo. `getTranslations` qui restituisce la chiave:
+  // la pagina si prova sulle chiavi, i testi veri sui messaggi.
+  const dettaglio = messaggiIt.esercizi.nuovoCompito.dettaglio as Record<string, string>;
+
+  it("compito: la spiegazione di sempre", async () => {
+    await rendi();
+    expect(screen.getByText("anteprimaSpiegazione")).toBeInTheDocument();
+    expect(dettaglio.anteprimaSpiegazione).toBe(
+      "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano; i numeri dello studente sono diversi.",
+    );
+  });
+
+  it("verifica con numeri uguali: la spiegazione dice che i numeri sono quelli degli studenti", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: true } } as never);
+    await rendi();
+    expect(screen.getByText("anteprimaSpiegazioneUguali")).toBeInTheDocument();
+    expect(screen.queryByText("anteprimaSpiegazione")).not.toBeInTheDocument();
+    expect(dettaglio.anteprimaSpiegazioneUguali).toBe(
+      "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano; numeri e ordine delle risposte sono quelli che vedranno gli studenti.",
+    );
+    expect(dettaglio.anteprimaSpiegazioneUguali).not.toContain("i numeri dello studente sono diversi");
+  });
+
+  it("verifica con numeri diversi: la spiegazione corta, l'avviso dell'esempio dice il resto", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: false } } as never);
+    await rendi();
+    expect(screen.getByText("anteprimaSpiegazioneVerifica")).toBeInTheDocument();
+    expect(screen.queryByText("anteprimaSpiegazione")).not.toBeInTheDocument();
+    expect(screen.getByText("numeriAnteprima")).toBeInTheDocument();
+    expect(dettaglio.anteprimaSpiegazioneVerifica).toBe(
+      "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano.",
+    );
+    expect(dettaglio.anteprimaSpiegazioneVerifica).not.toContain("i numeri dello studente sono diversi");
+  });
 });
