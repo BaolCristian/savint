@@ -2034,7 +2034,22 @@
         "erroreFormularioNonTrovato": "Il formulario non si trova più: toglilo e caricalo di nuovo.",
         "erroreFormularioTipo": "Il formulario deve essere un'immagine (PNG, JPG, WebP) o un PDF.",
         "erroreFormularioGrande": "Il file è troppo grande: al massimo 10 MB.",
-        "erroreFormularioCaricamento": "Non riesco a caricare il formulario. Riprova."
+        "erroreFormularioCaricamento": "Non riesco a caricare il formulario. Riprova.",
+        "modoLegenda": "Quali esercizi riceve ogni studente",
+        "modoClasse": "Gli stessi per tutta la classe",
+        "modoStudente": "Diversi per ogni studente",
+        "modoStudenteAiuto": "Ognuno riceve la propria estrazione dai blocchi «a caso».",
+        "numeriLegenda": "Numeri e ordine delle risposte",
+        "numeriDiversi": "Diversi per ogni studente",
+        "numeriDiversiAiuto": "Stesso esercizio, ma valori e ordine delle risposte cambiano da studente a studente: più difficile copiare.",
+        "numeriUguali": "Uguali per tutti",
+        "numeriUgualiAiuto": "Tutti vedono gli stessi valori e le risposte nello stesso ordine: una sola soluzione da correggere.",
+        "numeriNota": "Su {totale, plural, one {# esercizio} other {# esercizi}} di questa verifica: {numeri} con numeri variabili, {ordine} con le sole risposte in ordine mescolato.",
+        "numeriNotaEsempio": "Su {totale, plural, one {# esercizio} other {# esercizi}} di questa verifica: {numeri} con numeri variabili, {ordine} con le sole risposte in ordine mescolato (nell'estrazione di esempio).",
+        "numeriNotaZero": "Nessun esercizio di questa verifica ha numeri variabili o risposte mescolate: questa scelta non cambia nulla.",
+        "numeriAnteprima": "I numeri e l'ordine delle risposte che vedi sono un esempio: ogni studente avrà i suoi.",
+        "numeriRiepilogoUguali": "Numeri e ordine delle risposte: uguali per tutti",
+        "numeriRiepilogoDiversi": "Numeri e ordine delle risposte: diversi per ogni studente"
       },
       "docente": {
         "torna": "Torna ai compiti",

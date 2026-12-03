@@ -8,7 +8,9 @@ import type { Riepilogo } from "@/lib/esercizi/estrazione";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("@/components/esercizi/player/player-esercizio-lazy", () => ({
-  PlayerEsercizioLazy: (props: { esercizioId: string }) => <div data-testid="player" data-esercizio-id={props.esercizioId} />,
+  PlayerEsercizioLazy: (props: { esercizioId: string; seed: string }) => (
+    <div data-testid="player" data-esercizio-id={props.esercizioId} data-seed={props.seed} />
+  ),
 }));
 
 import { NuovoCompitoClient, type NuovoCompitoProps } from "../nuovo-compito-client";
@@ -450,7 +452,7 @@ describe("NuovoCompitoClient — modalità verifica", () => {
       seme: "s0",
       versioniViste: ["v1", "v2"],
       tipo: "VERIFICA",
-      verifica: { durataMinuti: 50, calcolatrice: "SOLO_PDP", formulario: "NESSUNO" },
+      verifica: { durataMinuti: 50, calcolatrice: "SOLO_PDP", formulario: "NESSUNO", numeriUguali: false },
     });
   });
 
@@ -532,6 +534,7 @@ describe("NuovoCompitoClient — modalità verifica", () => {
       avvioProgrammatoAt: new Date("2099-05-04T08:30").toISOString(),
       calcolatrice: "SOLO_PDP",
       formulario: "NESSUNO",
+      numeriUguali: false,
     });
   });
 
@@ -556,6 +559,7 @@ describe("NuovoCompitoClient — modalità verifica", () => {
       calcolatrice: "TUTTI",
       formulario: "SOLO_PDP",
       formularioFile: "11111111-2222-3333-4444-555555555555.pdf",
+      numeriUguali: false,
     });
   });
 
@@ -619,5 +623,193 @@ describe("NuovoCompitoClient — modalità verifica", () => {
     fireEvent.click(crea());
     expect(await screen.findByRole("alert")).toHaveTextContent(testo);
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+// Numeri uguali o diversi (2026-12-03): in una verifica il docente decide due
+// cose distinte — quali esercizi riceve ogni studente, e se numeri e ordine
+// delle risposte dentro gli esercizi sono uguali per tutti. Per i compiti
+// non cambia nulla.
+describe("NuovoCompitoClient — numeri uguali o diversi", () => {
+  // Contenuti Numbas minimi che `cosaVaria` sa leggere.
+  const CON_NUMERI = { variables: { a: { definition: "random(1..9)" } }, parts: [] };
+  const MESCOLATO = { parts: [{ type: "1_n_2", shuffleChoices: true }] };
+  const FISSO = { parts: [] };
+  const conContenuto = (n: number, content: unknown) => ({ ...es(n), content });
+
+  const crea = () => screen.getByRole("button", { name: /^Crea la verifica/ });
+  const passaAVerifica = () => fireEvent.click(screen.getByRole("radio", { name: "Verifica" }));
+  const scriviDurata = (minuti: string) => fireEvent.change(screen.getByLabelText("Durata (minuti)"), { target: { value: minuti } });
+  const gruppoNumeri = () => screen.getByRole("group", { name: "Numeri e ordine delle risposte" });
+  const gruppoEsercizi = () => screen.getByRole("group", { name: "Quali esercizi riceve ogni studente" });
+  const numeriDiversi = () => within(gruppoNumeri()).getByRole("radio", { name: "Diversi per ogni studente" });
+  const numeriUguali = () => within(gruppoNumeri()).getByRole("radio", { name: "Uguali per tutti" });
+  const rispondiCon = (esercizi: Riepilogo["esercizi"]) => {
+    risposteEstrai = () => ({ status: 200, body: riepilogo({ esercizi, totale: esercizi.length }) });
+  };
+  const ATTESA = { timeout: 2000 };
+
+  it("un compito ha il solo gruppo di oggi, «Come estrarre le domande»", async () => {
+    rendi();
+    await attendiRiepilogo();
+    expect(screen.getByRole("group", { name: "Come estrarre le domande" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Stesse domande per tutta la classe")).toBeChecked();
+    expect(screen.queryByRole("group", { name: "Numeri e ordine delle risposte" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Quali esercizi riceve ogni studente" })).toBeNull();
+    expect(screen.queryByText(/Numeri e ordine delle risposte:/)).toBeNull();
+  });
+
+  it("una verifica ha due gruppi distinti; numeri «diversi» in partenza; le opzioni hanno il loro aiuto", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    expect(screen.queryByRole("group", { name: "Come estrarre le domande" })).toBeNull();
+    const esercizi = gruppoEsercizi();
+    expect(within(esercizi).getByRole("radio", { name: "Gli stessi per tutta la classe" })).toBeChecked();
+    expect(within(esercizi).getByRole("radio", { name: "Diversi per ogni studente" })).toHaveAccessibleDescription(
+      "Ognuno riceve la propria estrazione dai blocchi «a caso».",
+    );
+    expect(numeriDiversi()).toBeChecked();
+    expect(numeriDiversi()).toBeEnabled();
+    expect(numeriDiversi()).toHaveAccessibleDescription(
+      "Stesso esercizio, ma valori e ordine delle risposte cambiano da studente a studente: più difficile copiare.",
+    );
+    expect(numeriUguali()).not.toBeChecked();
+    expect(numeriUguali()).toHaveAccessibleDescription(
+      "Tutti vedono gli stessi valori e le risposte nello stesso ordine: una sola soluzione da correggere.",
+    );
+  });
+
+  it("la nota conta gli esercizi con numeri variabili e quelli con le sole risposte mescolate", async () => {
+    rispondiCon([
+      conContenuto(1, CON_NUMERI),
+      conContenuto(2, CON_NUMERI),
+      conContenuto(3, CON_NUMERI),
+      conContenuto(4, MESCOLATO),
+      conContenuto(5, MESCOLATO),
+      conContenuto(6, FISSO),
+    ]);
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    expect(
+      within(gruppoNumeri()).getByText(
+        "Su 6 esercizi di questa verifica: 3 con numeri variabili, 2 con le sole risposte in ordine mescolato.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("con esercizi diversi per studente la nota dice che conta l'estrazione di esempio", async () => {
+    rispondiCon([conContenuto(1, CON_NUMERI)]);
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(within(gruppoEsercizi()).getByRole("radio", { name: "Diversi per ogni studente" }));
+    expect(
+      await within(gruppoNumeri()).findByText(
+        "Su 1 esercizio di questa verifica: 1 con numeri variabili, 0 con le sole risposte in ordine mescolato (nell'estrazione di esempio).",
+        {},
+        ATTESA,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("con le sole risposte mescolate la scelta resta attiva", async () => {
+    rispondiCon([conContenuto(1, MESCOLATO), conContenuto(2, FISSO)]);
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    expect(numeriUguali()).toBeEnabled();
+    expect(numeriDiversi()).toBeEnabled();
+    expect(screen.queryByText(/Nessun esercizio di questa verifica/)).toBeNull();
+  });
+
+  it("senza nulla che cambi col seme i due radio sono disattivati e la nota lo dice", async () => {
+    rispondiCon([conContenuto(1, FISSO), conContenuto(2, FISSO)]);
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    expect(numeriUguali()).toBeDisabled();
+    expect(numeriDiversi()).toBeDisabled();
+    expect(
+      within(gruppoNumeri()).getByText(
+        "Nessun esercizio di questa verifica ha numeri variabili o risposte mescolate: questa scelta non cambia nulla.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("scelto «Uguali per tutti», Crea manda numeriUguali: true", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(numeriUguali());
+    scriviDurata("50");
+    await waitFor(() => expect(crea()).toBeEnabled(), ATTESA);
+    fireEvent.click(crea());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(chiamate("/api/esercizi/compiti")[0].verifica.numeriUguali).toBe(true);
+  });
+
+  it("scelto «Uguali», poi blocchi senza nulla di variabile: Crea manda numeriUguali: false", async () => {
+    risposteEstrai = (c) => ({
+      status: 200,
+      body: (c.blocchi as { quanti: number }[])[0]!.quanti === 3
+        ? riepilogo({ esercizi: [conContenuto(1, FISSO), conContenuto(2, FISSO), conContenuto(3, FISSO)], totale: 3 })
+        : riepilogo(),
+    });
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(numeriUguali());
+    fireEvent.change(screen.getByLabelText("Quanti esercizi prendere da Percentuali 2ª"), { target: { value: "3" } });
+    await screen.findByText(/questa scelta non cambia nulla/, {}, ATTESA);
+    scriviDurata("50");
+    await waitFor(() => expect(crea()).toBeEnabled(), ATTESA);
+    fireEvent.click(crea());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(chiamate("/api/esercizi/compiti")[0].verifica.numeriUguali).toBe(false);
+  });
+
+  it("il riepilogo dice la scelta dei numeri", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    expect(screen.getByText("Numeri e ordine delle risposte: diversi per ogni studente")).toBeInTheDocument();
+    fireEvent.click(numeriUguali());
+    expect(screen.getByText("Numeri e ordine delle risposte: uguali per tutti")).toBeInTheDocument();
+    expect(screen.queryByText("Numeri e ordine delle risposte: diversi per ogni studente")).toBeNull();
+  });
+
+  it("con «Uguali» l'anteprima usa i semi degli studenti e non avvisa; con «Diversi» avvisa", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(screen.getByRole("button", { name: "Anteprima come la vedono i ragazzi" }));
+    const avvisoNumeri = "I numeri e l'ordine delle risposte che vedi sono un esempio: ogni studente avrà i suoi.";
+    expect(screen.getByText(avvisoNumeri)).toBeInTheDocument();
+    expect(screen.getByTestId("player").getAttribute("data-seed")).not.toContain(":numeri:");
+    fireEvent.click(numeriUguali());
+    // Il seme che la pagina manda alla rotta (`seme`, qui "s0") e la versione.
+    expect(screen.getByTestId("player")).toHaveAttribute("data-seed", "s0:numeri:v1");
+    expect(screen.queryByText(avvisoNumeri)).toBeNull();
+  });
+
+  it("esercizi diversi per studente e numeri diversi: l'anteprima dice entrambe le cose", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(within(gruppoEsercizi()).getByRole("radio", { name: "Diversi per ogni studente" }));
+    await waitFor(() => expect(chiamate("/api/esercizi/compiti/estrai").at(-1)!.modo).toBe("STUDENTE"), ATTESA);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Anteprima come la vedono i ragazzi" })).toBeEnabled(), ATTESA);
+    fireEvent.click(screen.getByRole("button", { name: "Anteprima come la vedono i ragazzi" }));
+    expect(screen.getByText("Esempio: ogni studente avrà la sua estrazione")).toBeInTheDocument();
+    expect(screen.getByText("I numeri e l'ordine delle risposte che vedi sono un esempio: ogni studente avrà i suoi.")).toBeInTheDocument();
+  });
+
+  it("l'anteprima di un compito non parla di numeri", async () => {
+    rendi();
+    await attendiRiepilogo();
+    fireEvent.click(screen.getByRole("button", { name: "Anteprima come la vedono i ragazzi" }));
+    expect(screen.queryByText(/I numeri e l'ordine delle risposte/)).toBeNull();
   });
 });

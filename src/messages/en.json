@@ -2034,7 +2034,22 @@
         "erroreFormularioNonTrovato": "The formula sheet can no longer be found: remove it and upload it again.",
         "erroreFormularioTipo": "The formula sheet must be an image (PNG, JPG, WebP) or a PDF.",
         "erroreFormularioGrande": "The file is too large: 10 MB at most.",
-        "erroreFormularioCaricamento": "Could not upload the formula sheet. Try again."
+        "erroreFormularioCaricamento": "Could not upload the formula sheet. Try again.",
+        "modoLegenda": "Which exercises each student gets",
+        "modoClasse": "The same for the whole class",
+        "modoStudente": "Different for each student",
+        "modoStudenteAiuto": "Each student gets their own draw from the «at random» blocks.",
+        "numeriLegenda": "Numbers and answer order",
+        "numeriDiversi": "Different for each student",
+        "numeriDiversiAiuto": "Same exercise, but the values and the order of the answers change from student to student: harder to copy.",
+        "numeriUguali": "The same for everyone",
+        "numeriUgualiAiuto": "Everyone sees the same values and the answers in the same order: only one solution to mark.",
+        "numeriNota": "Of the {totale, plural, one {# exercise} other {# exercises}} in this test: {numeri} with variable numbers, {ordine} with only the answers shuffled.",
+        "numeriNotaEsempio": "Of the {totale, plural, one {# exercise} other {# exercises}} in this test: {numeri} with variable numbers, {ordine} with only the answers shuffled (in the sample draw).",
+        "numeriNotaZero": "No exercise in this test has variable numbers or shuffled answers: this choice changes nothing.",
+        "numeriAnteprima": "The numbers and the order of the answers you see are an example: each student will get their own.",
+        "numeriRiepilogoUguali": "Numbers and answer order: the same for everyone",
+        "numeriRiepilogoDiversi": "Numbers and answer order: different for each student"
       },
       "docente": {
         "torna": "Back to assignments",
