@@ -81,6 +81,9 @@ export type DatiVerifica = {
   calcolatrice: ModoStrumento;
   formulario: ModoStrumento;
   formularioFile?: string;
+  /** Con `true` ogni studente trova gli stessi numeri nelle variabili;
+   * assente vale `false`, il comportamento di sempre (numeri diversi). */
+  numeriUguali?: boolean;
 };
 
 export type MotivoAssegnaCompito =
@@ -466,6 +469,7 @@ export async function assegnaCompito(input: InputAssegna): Promise<EsitoAssegnaC
           calcolatrice: v.calcolatrice,
           formulario: v.formulario,
           formularioFile: v.formularioFile ?? null,
+          numeriUguali: v.numeriUguali ?? false,
           layout,
         },
       });

@@ -180,6 +180,18 @@ describe("POST /api/esercizi/compiti", () => {
     expect(arg.verifica).toEqual({ ...verifica, avvioProgrammatoAt: new Date("2026-11-10T08:00:00.000Z") });
   });
 
+  it("numeriUguali: inoltrato se booleano, 400 invalid_body altrimenti", async () => {
+    const verifica = { durataMinuti: 50, calcolatrice: "NESSUNO", formulario: "NESSUNO" };
+    const r = await POST(richiesta({ ...corpoValido, tipo: "VERIFICA", verifica: { ...verifica, numeriUguali: true } }));
+    expect(r.status).toBe(201);
+    expect(vi.mocked(assegnaCompito).mock.calls[0]![0].verifica).toMatchObject({ numeriUguali: true });
+    vi.mocked(assegnaCompito).mockClear();
+    const male = await POST(richiesta({ ...corpoValido, tipo: "VERIFICA", verifica: { ...verifica, numeriUguali: "si" } }));
+    expect(male.status).toBe(400);
+    expect(await male.json()).toMatchObject({ error: "invalid_body" });
+    expect(assegnaCompito).not.toHaveBeenCalled();
+  });
+
   it("400 per i campi della verifica fuori forma nei blocchi", async () => {
     for (const blocchi of [
       [{ tipo: "raccolta", contenitoreId: "r1", quanti: 3, punti: 0.3 }],
