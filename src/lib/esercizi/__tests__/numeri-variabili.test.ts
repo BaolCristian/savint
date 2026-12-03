@@ -84,6 +84,11 @@ describe("cosaVaria", () => {
     expect(cosaVaria(domanda({}, [gapfill]))).toEqual(SOLO_ORDINE);
   });
 
+  it("anche le chiavi minuscole shufflechoices / shuffleanswers, che il motore accetta (tryGet)", () => {
+    expect(cosaVaria(domanda({}, [sceltaMultipla({ shufflechoices: true })]))).toEqual(SOLO_ORDINE);
+    expect(cosaVaria(domanda({}, [sceltaMultipla({ shuffleanswers: true })]))).toEqual(SOLO_ORDINE);
+  });
+
   it("variabile sorteggiata e opzioni mescolate: variano entrambi", () => {
     expect(cosaVaria(domanda({ a: "random(1..9)" }, [sceltaMultipla({ shuffleChoices: true })]))).toEqual({
       numeri: true,

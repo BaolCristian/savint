@@ -36,8 +36,15 @@ const CHIAMATA_SORTEGGIO = new RegExp(`\\b(?:${FUNZIONI_SORTEGGIO.join("|")})\\s
 
 /** Le chiavi con cui una parte a scelta mescola le opzioni: il motore
  * (parts/multiple-response-part.ts) chiama `deal` col generatore della
- * domanda quando il valore è vero, nel senso di JavaScript. */
-const CHIAVI_MESCOLA = ["shuffleChoices", "shuffleAnswers"];
+ * domanda quando il valore è vero, nel senso di JavaScript. Scritte in
+ * minuscolo e confrontate con la chiave in minuscolo: il motore legge le
+ * impostazioni con `tryGet` (parts/part-base.ts), che accetta anche
+ * `shufflechoices` / `shuffleanswers`. Mancarle sarebbe il falso negativo
+ * caro: nel modo CLASSE la scelta si spegnerebbe («non cambia nulla») con
+ * gli studenti che vedono le risposte in ordine diverso. Altre grafie
+ * (`ShuffleChoices`) il motore non le legge: contarle è un falso positivo,
+ * che costa poco. */
+const CHIAVI_MESCOLA = ["shufflechoices", "shuffleanswers"];
 
 function oggetto(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -57,7 +64,7 @@ function sorteggia(v: unknown): boolean {
 function mescola(v: unknown): boolean {
   if (Array.isArray(v)) return v.some(mescola);
   if (oggetto(v)) {
-    return Object.entries(v).some(([chiave, valore]) => (CHIAVI_MESCOLA.includes(chiave) && !!valore) || mescola(valore));
+    return Object.entries(v).some(([chiave, valore]) => (CHIAVI_MESCOLA.includes(chiave.toLowerCase()) && !!valore) || mescola(valore));
   }
   return false;
 }
