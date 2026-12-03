@@ -15,6 +15,7 @@ import {
   type EventoInput,
   type ProvaAperta,
 } from "../prova-verifica";
+import { semeNumeriUguali } from "../seme-numeri";
 
 // Un gancio che gira subito dopo la `sincronizzaVerifica` della prova: per
 // infilare un «Chiudi» del docente fra la lettura e la scrittura.
@@ -106,7 +107,7 @@ afterAll(pulisci);
 // Il layout del Task 4: un blocco raccolta da 3 (2 per chi ha «meno
 // esercizi») e un blocco scelti [e5, e6] con e6 escluso per i PDP. Senza
 // misure 5 esercizi, con «meno esercizi» le posizioni [0, 1, 3].
-async function creaVerifica(over: Partial<DatiVerifica> = {}): Promise<string> {
+async function creaVerifica(over: Partial<DatiVerifica> = {}, modo: "CLASSE" | "STUDENTE" = "CLASSE"): Promise<string> {
   const esito = await assegnaCompito({
     classeId,
     teacherId: docenteId,
@@ -114,7 +115,7 @@ async function creaVerifica(over: Partial<DatiVerifica> = {}): Promise<string> {
       { tipo: "raccolta", contenitoreId: raccoltaId, quanti: 3, quantiPdp: 2, punti: 2 },
       { tipo: "scelti", esercizioIds: [e(5), e(6)], nonPerPdp: [e(6)], punti: 1 },
     ],
-    modo: "CLASSE",
+    modo,
     seme: "seme-prova",
     tipo: "VERIFICA",
     verifica: { durataMinuti: 60, calcolatrice: "SOLO_PDP", formulario: "NESSUNO", ...over },
@@ -276,6 +277,68 @@ describe("entraNellaProva", () => {
     );
     const riga = await prisma.provaVerifica.findUniqueOrThrow({ where: { compitoId_studentId: { compitoId: id, studentId: studenti[1]! } } });
     expect(riga.posizioni).toEqual([0, 1, 3]);
+  });
+
+  describe("numeri uguali o diversi per studente", () => {
+    // `numeriUguali` si scrive direttamente: l'assegnazione non lo chiede
+    // ancora (arriva con l'API).
+    const conNumeri = async (id: string, numeriUguali: boolean) => {
+      await prisma.verifica.update({ where: { compitoId: id }, data: { numeriUguali } });
+      expect(await avviaVerifica(id, docenteId, T0)).toEqual({ ok: true });
+      return (await prisma.compito.findUniqueOrThrow({ where: { id } })).drawSeed;
+    };
+    const semiPerVersione = async (id: string, studentId: string) =>
+      new Map(
+        (await prisma.tentativo.findMany({ where: { compitoId: id, studentId } })).map((t) => [t.esercizioVersioneId, t.seed]),
+      );
+
+    it("numeriUguali: due studenti hanno, versione per versione, lo stesso seme comune", async () => {
+      const id = await creaVerifica();
+      const drawSeed = await conNumeri(id, true);
+      await entra(id, studenti[0]!);
+      await entra(id, studenti[1]!);
+      const a = await semiPerVersione(id, studenti[0]!);
+      const b = await semiPerVersione(id, studenti[1]!);
+      expect(a.size).toBe(5);
+      expect([...b.entries()]).toEqual([...a.entries()]);
+      for (const [versioneId, seme] of a) expect(seme).toBe(semeNumeriUguali(drawSeed, versioneId));
+    });
+
+    it("numeriUguali: in un recupero con «meno esercizi» i tentativi che ha hanno il seme del primo", async () => {
+      await prisma.misurePdp.create({ data: { classeId, studentId: studenti[1]!, menoEsercizi: true } });
+      const id = await creaVerifica();
+      await conNumeri(id, true);
+      await entra(id, studenti[0]!);
+      expect(await chiudiVerifica(id, docenteId, dopo(5))).toEqual({ ok: true });
+      expect(await avviaRecupero(id, docenteId, [studenti[1]!], dopo(120))).toEqual({ ok: true });
+      expect((await entra(id, studenti[1]!, dopo(121))).esercizi).toHaveLength(3);
+      const a = await semiPerVersione(id, studenti[0]!);
+      const b = await semiPerVersione(id, studenti[1]!);
+      expect(b.size).toBe(3);
+      for (const [versioneId, seme] of b) expect(seme).toBe(a.get(versioneId));
+    });
+
+    it("numeriUguali nel modo STUDENTE: ogni tentativo ha il seme comune della sua versione", async () => {
+      const id = await creaVerifica({}, "STUDENTE");
+      const drawSeed = await conNumeri(id, true);
+      for (const s of [studenti[0]!, studenti[1]!]) {
+        await entra(id, s);
+        const semi = await semiPerVersione(id, s);
+        expect(semi.size).toBe(5);
+        for (const [versioneId, seme] of semi) expect(seme).toBe(semeNumeriUguali(drawSeed, versioneId));
+      }
+    });
+
+    it("numeriUguali false (com'era): sulla stessa versione i semi dei due studenti sono diversi", async () => {
+      const id = await creaVerifica();
+      await conNumeri(id, false);
+      await entra(id, studenti[0]!);
+      await entra(id, studenti[1]!);
+      const a = await semiPerVersione(id, studenti[0]!);
+      const b = await semiPerVersione(id, studenti[1]!);
+      expect(b.size).toBe(5);
+      for (const [versioneId, seme] of b) expect(seme).not.toBe(a.get(versioneId));
+    });
   });
 
   it("lo stato restituito non porta punteggi", async () => {

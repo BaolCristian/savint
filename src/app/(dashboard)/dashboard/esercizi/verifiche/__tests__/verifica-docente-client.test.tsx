@@ -53,6 +53,8 @@ function monitoraggio(o: { stato?: MonitoraggioJson["verifica"]["stato"]; righe?
       formulario: "TUTTI",
       formularioFile: "f-abc.pdf",
       layout: [],
+      numeriUguali: false,
+      drawSeed: "seme-v1",
       stato,
     },
     titolo: "Equazioni",
