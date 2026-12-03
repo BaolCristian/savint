@@ -81,6 +81,8 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
   misureIniziali: MisuraVerificaJson[] | null;
 }) {
   const t = useTranslations("esercizi.verifica.docente");
+  // Il riepilogo della scelta dei numeri è lo stesso testo della creazione.
+  const tCreazione = useTranslations("esercizi.verifica.creazione");
   const locale = useLocale() === "en" ? "en" : "it";
   const router = useRouter();
   const api = `/api/esercizi/verifiche/${compitoId}`;
@@ -245,6 +247,9 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
           </div>
           <h1 className="text-2xl font-semibold break-words">{dati.titolo}</h1>
           <p className="text-sm text-muted-foreground">{t("classe", { classe: dati.classe })}</p>
+          <p className="text-sm text-muted-foreground">
+            {dati.verifica.numeriUguali ? tCreazione("numeriRiepilogoUguali") : tCreazione("numeriRiepilogoDiversi")}
+          </p>
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {preparata ? (

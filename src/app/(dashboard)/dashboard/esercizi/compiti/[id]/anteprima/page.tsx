@@ -49,6 +49,9 @@ export default async function Page({
       ritiratoAt: true,
       modo: true,
       drawnVersionIds: true,
+      tipo: true,
+      drawSeed: true,
+      verifica: { select: { numeriUguali: true } },
       batteria: { select: { name: true } },
       classe: { select: { name: true } },
     },
@@ -80,8 +83,15 @@ export default async function Page({
   const righe = await versioniConContenuto(versionIds);
   const esercizi = versionIds.flatMap((v) => {
     const r = righe.get(v);
-    return r ? [{ esercizioId: r.esercizioId, titolo: r.titolo, content: r.content }] : [];
+    // La versione serve al player per il seme dei numeri uguali: è la
+    // stessa che userà ogni studente.
+    return r ? [{ esercizioId: r.esercizioId, versioneId: v, titolo: r.titolo, content: r.content }] : [];
   });
+
+  // Solo una verifica con «numeri uguali» ha un seme comune: l'anteprima
+  // mostra allora i numeri veri che avranno gli studenti. Altrimenti ogni
+  // studente ha i suoi, e l'anteprima resta un esempio.
+  const semeComune = compito.tipo === "VERIFICA" && compito.verifica?.numeriUguali ? compito.drawSeed : undefined;
 
   const locale = (await getLocale()) === "en" ? "en" : "it";
 
@@ -127,7 +137,7 @@ export default async function Page({
 
       {(compito.modo !== "STUDENTE" || studenteId) && (
         <div className="max-w-4xl rounded-xl border-2 border-brand-green p-4">
-          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} />
+          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} semeComune={semeComune} />
         </div>
       )}
     </div>

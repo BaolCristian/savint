@@ -35,7 +35,7 @@ const riga = (o: Partial<Riga> & { studentId: string; nome: string }): Riga => (
   ...o,
 });
 
-function monitoraggio(o: { stato?: MonitoraggioJson["verifica"]["stato"]; righe?: Riga[]; recuperiAperti?: number; avvioProgrammatoAt?: string | null } = {}): MonitoraggioJson {
+function monitoraggio(o: { numeriUguali?: boolean; stato?: MonitoraggioJson["verifica"]["stato"]; righe?: Riga[]; recuperiAperti?: number; avvioProgrammatoAt?: string | null } = {}): MonitoraggioJson {
   const stato = o.stato ?? "IN_CORSO";
   return {
     verifica: {
@@ -53,7 +53,7 @@ function monitoraggio(o: { stato?: MonitoraggioJson["verifica"]["stato"]; righe?
       formulario: "TUTTI",
       formularioFile: "f-abc.pdf",
       layout: [],
-      numeriUguali: false,
+      numeriUguali: o.numeriUguali ?? false,
       drawSeed: "seme-v1",
       stato,
     },
@@ -116,6 +116,20 @@ function rendi(iniziale: MonitoraggioJson, misure: MisuraVerificaJson[] | null =
     </NextIntlClientProvider>,
   );
 }
+
+describe("VerificaDocenteClient — scelta dei numeri", () => {
+  it("numeri uguali: lo dice accanto alla classe", () => {
+    rendi(monitoraggio({ numeriUguali: true }));
+    expect(screen.getByText("Numeri e ordine delle risposte: uguali per tutti")).toBeInTheDocument();
+    expect(screen.queryByText("Numeri e ordine delle risposte: diversi per ogni studente")).not.toBeInTheDocument();
+  });
+
+  it("numeri diversi: dice che ogni studente ha i suoi", () => {
+    rendi(monitoraggio({ numeriUguali: false }));
+    expect(screen.getByText("Numeri e ordine delle risposte: diversi per ogni studente")).toBeInTheDocument();
+    expect(screen.queryByText("Numeri e ordine delle risposte: uguali per tutti")).not.toBeInTheDocument();
+  });
+});
 
 describe("VerificaDocenteClient — monitoraggio in corso", () => {
   it("mostra stato, risposte, tempo residuo con l'extra e le uscite di ogni studente", () => {
