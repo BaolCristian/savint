@@ -1,11 +1,12 @@
-// Riconosce un esercizio i cui numeri cambiano col seme: serve alla verifica
-// per dire al docente quanti esercizi hanno davvero numeri variabili (e per
-// spegnere la scelta «uguali o diversi» quando non ce n'è nessuno).
+// Riconosce che cosa cambia col seme in un esercizio: serve alla verifica per
+// dire al docente quanti esercizi hanno davvero numeri variabili e quanti
+// solo le opzioni in ordine diverso (e per spegnere la scelta «uguali o
+// diversi» quando non cambia nulla).
 // Modulo puro, senza import dal server né dal motore: lo usa anche il client.
 //
 // Un falso positivo costa poco (la scelta resta attiva senza effetto); un
 // falso negativo no (il docente crederebbe che i numeri siano uguali per
-// tutti). Per questo, nel dubbio, la risposta è sempre «variabile».
+// tutti). Per questo, nel dubbio, i numeri sono sempre «variabili».
 
 /**
  * Le funzioni JME che consumano il generatore seminato. Copiate dal motore:
@@ -42,18 +43,21 @@ function oggetto(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** Cerca, in tutto l'albero, un testo che chiama una funzione di sorteggio
- * o una parte che mescola le opzioni. Tutto l'albero e non solo le
- * variabili: il seme lo consumano anche le `{...}` nel testo e nelle
- * consegne, le funzioni della domanda e le parti annidate (gap, passaggi). */
-function cercaSorteggio(v: unknown): boolean {
+/** Un testo, in tutto l'albero, chiama una funzione di sorteggio? Tutto
+ * l'albero e non solo le variabili: il seme lo consumano anche le `{...}`
+ * nel testo e nelle consegne, le funzioni della domanda e le parti annidate. */
+function sorteggia(v: unknown): boolean {
   if (typeof v === "string") return CHIAMATA_SORTEGGIO.test(v);
-  if (Array.isArray(v)) return v.some(cercaSorteggio);
+  if (Array.isArray(v)) return v.some(sorteggia);
+  if (oggetto(v)) return Object.values(v).some(sorteggia);
+  return false;
+}
+
+/** Una parte, a qualunque profondità (gap, passaggi), mescola le opzioni? */
+function mescola(v: unknown): boolean {
+  if (Array.isArray(v)) return v.some(mescola);
   if (oggetto(v)) {
-    for (const [chiave, valore] of Object.entries(v)) {
-      if (CHIAVI_MESCOLA.includes(chiave) && valore) return true;
-      if (cercaSorteggio(valore)) return true;
-    }
+    return Object.entries(v).some(([chiave, valore]) => (CHIAVI_MESCOLA.includes(chiave) && !!valore) || mescola(valore));
   }
   return false;
 }
@@ -78,19 +82,28 @@ function domandaLeggibile(q: Record<string, unknown>): boolean {
   return true;
 }
 
+/** Che cosa cambia col seme, tenuto distinto perché al docente si dice
+ * separatamente: i numeri sorteggiati e l'ordine delle opzioni mescolate.
+ * Un Vero/Falso con le righe mescolate non ha «numeri variabili». */
+export type CosaVaria = { numeri: boolean; ordineOpzioni: boolean };
+
+// Nel dubbio il dubbio lo porta `numeri`: dire anche «opzioni mescolate» di
+// un contenuto che non si sa leggere sarebbe inventare.
+const NEL_DUBBIO: CosaVaria = { numeri: true, ordineOpzioni: false };
+
 /**
- * I numeri di questo esercizio cambiano col seme? `content` è il contenuto
- * di una `EsercizioVersione`, cioè il blocco `question` Numbas (seed.ts);
- * si accetta anche il file intero `{ savint, question }`. `false` solo se il
- * contenuto è leggibile e non sorteggia né mescola nulla. Non lancia mai.
+ * Che cosa cambia col seme in questo esercizio? `content` è il contenuto di
+ * una `EsercizioVersione`, cioè il blocco `question` Numbas (seed.ts); si
+ * accetta anche il file intero `{ savint, question }`. `numeri: false` solo
+ * se il contenuto è leggibile e non sorteggia nulla. Non lancia mai.
  */
-export function haNumeriVariabili(content: unknown): boolean {
+export function cosaVaria(content: unknown): CosaVaria {
   try {
-    if (!oggetto(content)) return true;
+    if (!oggetto(content)) return { ...NEL_DUBBIO };
     const q = "savint" in content && "question" in content ? content.question : content;
-    if (!oggetto(q) || !domandaLeggibile(q)) return true;
-    return cercaSorteggio(q);
+    if (!oggetto(q) || !domandaLeggibile(q)) return { ...NEL_DUBBIO };
+    return { numeri: sorteggia(q), ordineOpzioni: mescola(q) };
   } catch {
-    return true;
+    return { ...NEL_DUBBIO };
   }
 }
