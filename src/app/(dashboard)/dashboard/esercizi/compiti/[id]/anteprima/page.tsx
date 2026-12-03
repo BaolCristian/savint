@@ -62,6 +62,7 @@ export default async function Page({
   const t = await getTranslations("esercizi.nuovoCompito.dettaglio");
   const tNc = await getTranslations("esercizi.nuovoCompito");
   const tUi = await getTranslations("teacherExercisesUi");
+  const tCreazione = await getTranslations("esercizi.verifica.creazione");
 
   let iscritti: { id: string; nome: string }[] = [];
   let studenteId: string | null = null;
@@ -92,6 +93,11 @@ export default async function Page({
   // mostra allora i numeri veri che avranno gli studenti. Altrimenti ogni
   // studente ha i suoi, e l'anteprima resta un esempio.
   const semeComune = compito.tipo === "VERIFICA" && compito.verifica?.numeriUguali ? compito.drawSeed : undefined;
+  // Una verifica «diversi» si raggiunge da qui (link nella pagina della
+  // verifica): senza questo avviso il docente prenderebbe i numeri
+  // dell'esempio per quelli che vedranno gli studenti. Un compito resta
+  // com'era: nessun avviso.
+  const avviso = compito.tipo === "VERIFICA" && semeComune === undefined ? tCreazione("numeriAnteprima") : undefined;
 
   const locale = (await getLocale()) === "en" ? "en" : "it";
 
@@ -137,7 +143,7 @@ export default async function Page({
 
       {(compito.modo !== "STUDENTE" || studenteId) && (
         <div className="max-w-4xl rounded-xl border-2 border-brand-green p-4">
-          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} semeComune={semeComune} />
+          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} avviso={avviso} semeComune={semeComune} />
         </div>
       )}
     </div>

@@ -21,7 +21,7 @@ vi.mock("next-intl/server", () => ({
     valori ? `${chiave}:${JSON.stringify(valori)}` : chiave),
   getLocale: vi.fn(async () => "it"),
 }));
-const anteprimaProps = vi.hoisted(() => ({ ultime: null as null | { semeComune?: string; esercizi: { versioneId?: string }[] } }));
+const anteprimaProps = vi.hoisted(() => ({ ultime: null as null | { semeComune?: string; avviso?: string | string[]; esercizi: { versioneId?: string }[] } }));
 // Il componente vero resta com'è (gli altri test leggono il suo player): qui
 // si registra soltanto che cosa la pagina gli passa.
 vi.mock("@/components/esercizi/compito/anteprima-compito", async (importaOriginale) => {
@@ -147,9 +147,38 @@ describe("anteprima di un compito assegnato", () => {
     expect(anteprimaProps.ultime?.semeComune).toBeUndefined();
   });
 
+  it("verifica con numeri diversi: avvisa che i numeri visti sono un esempio", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: false } } as never);
+    await rendi();
+    expect([anteprimaProps.ultime?.avviso].flat()).toContain("numeriAnteprima");
+    expect(screen.getByText("numeriAnteprima")).toBeInTheDocument();
+  });
+
+  it("verifica con numeri uguali: nessun avviso, i numeri sono quelli veri", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: true } } as never);
+    await rendi();
+    expect([anteprimaProps.ultime?.avviso].flat().filter(Boolean)).toEqual([]);
+  });
+
+  it("verifica con numeri uguali, modo diverse per studente: le versioni dello studente col seme comune", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({
+      ...COMPITO, tipo: "VERIFICA", modo: "STUDENTE", drawnVersionIds: [], verifica: { numeriUguali: true },
+    } as never);
+    vi.mocked(versioniDelloStudente).mockResolvedValue(["v4", "v3"]);
+    await rendi();
+    expect(versioniDelloStudente).toHaveBeenCalledWith("comp1", "s1");
+    expect(anteprimaProps.ultime?.esercizi.map((e) => e.versioneId)).toEqual(["v4", "v3"]);
+    expect(anteprimaProps.ultime?.semeComune).toBe("seme-comp1");
+  });
+
   it("compito: nessun seme comune", async () => {
     await rendi();
     expect(anteprimaProps.ultime?.semeComune).toBeUndefined();
     expect(anteprimaProps.ultime?.esercizi.map((e) => e.versioneId)).toEqual(["v2", "v1"]);
+  });
+
+  it("compito: nessun avviso", async () => {
+    await rendi();
+    expect([anteprimaProps.ultime?.avviso].flat().filter(Boolean)).toEqual([]);
   });
 });

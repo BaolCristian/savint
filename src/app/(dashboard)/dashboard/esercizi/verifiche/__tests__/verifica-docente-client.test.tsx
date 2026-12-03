@@ -129,6 +129,14 @@ describe("VerificaDocenteClient — scelta dei numeri", () => {
     expect(screen.getByText("Numeri e ordine delle risposte: diversi per ogni studente")).toBeInTheDocument();
     expect(screen.queryByText("Numeri e ordine delle risposte: uguali per tutti")).not.toBeInTheDocument();
   });
+
+  it("accanto alla scelta, il link all'anteprima del compito (senza basePath: lo aggiunge Link)", () => {
+    rendi(monitoraggio({ numeriUguali: true }));
+    expect(screen.getByRole("link", { name: "Anteprima come la vedono i ragazzi" })).toHaveAttribute(
+      "href",
+      "/dashboard/esercizi/compiti/v1/anteprima",
+    );
+  });
 });
 
 describe("VerificaDocenteClient — monitoraggio in corso", () => {
