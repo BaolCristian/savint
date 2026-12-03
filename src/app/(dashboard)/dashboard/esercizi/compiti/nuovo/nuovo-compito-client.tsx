@@ -346,9 +346,15 @@ export function NuovoCompitoClient({
     return { totale: riepilogo.esercizi.length, numeri, ordine };
   }, [riepilogo]);
   const nienteVaria = variabili !== null && variabili.numeri + variabili.ordine === 0;
-  // Ciò che vale davvero: «uguali» senza nulla che cambi col seme non
-  // significherebbe niente, e si manda `false` (il default di sempre).
-  const numeriUgualiEffettivo = numeriUguali && variabili !== null && !nienteVaria;
+  // Il gruppo si spegne solo nel modo CLASSE, dove l'estrazione mostrata è
+  // proprio quella degli studenti: là «uguali» senza nulla che cambi col
+  // seme non significherebbe niente, e si manda `false` (il default di
+  // sempre). Nel modo STUDENTE l'estrazione è un esempio: un esempio senza
+  // nulla di variabile non esclude che altri studenti ne ricevano, quindi la
+  // scelta del docente resta attiva e si manda com'è.
+  const gruppoNumeriSpento = modoMostrato === "CLASSE" && nienteVaria;
+  const numeriUgualiEffettivo =
+    numeriUguali && (modoMostrato === "STUDENTE" || (variabili !== null && !nienteVaria));
   const pronto = aggiornato && riepilogo !== null && riepilogo.sufficiente && riepilogo.esercizi.length > 0;
   const assegnabile = classe !== null && aggiornato && riepilogo !== null && riepilogo.sufficiente && !invio
     && (!salvaModello || nomeModello.trim().length > 0) && verificaPronta;
@@ -1111,7 +1117,7 @@ export function NuovoCompitoClient({
               <>
                 <p className="font-semibold">{tV("totale", { n: totalePunti })}</p>
                 <p>{tV("conMeno", { n: conMeno })}</p>
-                {variabili && !nienteVaria && (
+                {variabili && !gruppoNumeriSpento && (
                   <p>{numeriUgualiEffettivo ? tV("numeriRiepilogoUguali") : tV("numeriRiepilogoDiversi")}</p>
                 )}
                 {conMeno === 0 && <p className="font-medium text-destructive">{tV("pdpVuoto")}</p>}
@@ -1131,7 +1137,7 @@ export function NuovoCompitoClient({
               nome="nc-modo"
               legenda={tV("modoLegenda")}
               opzioni={[
-                { valore: "CLASSE", etichetta: tV("modoClasse") },
+                { valore: "CLASSE", etichetta: tV("modoClasse"), aiuto: tV("modoClasseAiuto") },
                 { valore: "STUDENTE", etichetta: tV("modoStudente"), aiuto: tV("modoStudenteAiuto") },
               ]}
               valore={modo}
@@ -1144,14 +1150,16 @@ export function NuovoCompitoClient({
                 { valore: "DIVERSI", etichetta: tV("numeriDiversi"), aiuto: tV("numeriDiversiAiuto") },
                 { valore: "UGUALI", etichetta: tV("numeriUguali"), aiuto: tV("numeriUgualiAiuto") },
               ]}
-              valore={numeriUguali ? "UGUALI" : "DIVERSI"}
+              // Spento, il gruppo mostra ciò che si manda («diversi»); la
+              // scelta del docente resta sotto e torna quando si riaccende.
+              valore={numeriUguali && !gruppoNumeriSpento ? "UGUALI" : "DIVERSI"}
               onCambia={(v) => setNumeriUguali(v === "UGUALI")}
-              disabilitato={nienteVaria}
+              disabilitato={gruppoNumeriSpento}
               nota={
                 variabili === null
                   ? undefined
                   : nienteVaria
-                    ? tV("numeriNotaZero")
+                    ? tV(modoMostrato === "STUDENTE" ? "numeriNotaEsempioZero" : "numeriNotaZero")
                     : tV(modoMostrato === "STUDENTE" ? "numeriNotaEsempio" : "numeriNota", variabili)
               }
             />

@@ -2037,6 +2037,7 @@
         "erroreFormularioCaricamento": "Non riesco a caricare il formulario. Riprova.",
         "modoLegenda": "Quali esercizi riceve ogni studente",
         "modoClasse": "Gli stessi per tutta la classe",
+        "modoClasseAiuto": "Tutti svolgono gli stessi esercizi.",
         "modoStudente": "Diversi per ogni studente",
         "modoStudenteAiuto": "Ognuno riceve la propria estrazione dai blocchi «a caso».",
         "numeriLegenda": "Numeri e ordine delle risposte",
@@ -2047,6 +2048,7 @@
         "numeriNota": "Su {totale, plural, one {# esercizio} other {# esercizi}} di questa verifica: {numeri} con numeri variabili, {ordine} con le sole risposte in ordine mescolato.",
         "numeriNotaEsempio": "Su {totale, plural, one {# esercizio} other {# esercizi}} di questa verifica: {numeri} con numeri variabili, {ordine} con le sole risposte in ordine mescolato (nell'estrazione di esempio).",
         "numeriNotaZero": "Nessun esercizio di questa verifica ha numeri variabili o risposte mescolate: questa scelta non cambia nulla.",
+        "numeriNotaEsempioZero": "Nell'estrazione di esempio nessun esercizio ha numeri variabili o risposte mescolate, ma altri studenti potrebbero riceverne.",
         "numeriAnteprima": "I numeri e l'ordine delle risposte che vedi sono un esempio: ogni studente avrà i suoi.",
         "numeriRiepilogoUguali": "Numeri e ordine delle risposte: uguali per tutti",
         "numeriRiepilogoDiversi": "Numeri e ordine delle risposte: diversi per ogni studente"

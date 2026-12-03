@@ -763,11 +763,91 @@ describe("NuovoCompitoClient — numeri uguali o diversi", () => {
     fireEvent.click(numeriUguali());
     fireEvent.change(screen.getByLabelText("Quanti esercizi prendere da Percentuali 2ª"), { target: { value: "3" } });
     await screen.findByText(/questa scelta non cambia nulla/, {}, ATTESA);
+    // Spento, il gruppo mostra ciò che si manda: «diversi».
+    expect(numeriDiversi()).toBeChecked();
+    expect(numeriUguali()).not.toBeChecked();
+    expect(numeriDiversi()).toBeDisabled();
+    expect(numeriUguali()).toBeDisabled();
     scriviDurata("50");
     await waitFor(() => expect(crea()).toBeEnabled(), ATTESA);
     fireEvent.click(crea());
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(chiamate("/api/esercizi/compiti")[0].verifica.numeriUguali).toBe(false);
+  });
+
+  it("CLASSE: spento e poi di nuovo con qualcosa di variabile, torna la scelta del docente", async () => {
+    risposteEstrai = (c) => ({
+      status: 200,
+      body: (c.blocchi as { quanti: number }[])[0]!.quanti === 3
+        ? riepilogo({ esercizi: [conContenuto(1, FISSO), conContenuto(2, FISSO), conContenuto(3, FISSO)], totale: 3 })
+        : riepilogo(),
+    });
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(numeriUguali());
+    const quanti = screen.getByLabelText("Quanti esercizi prendere da Percentuali 2ª");
+    fireEvent.change(quanti, { target: { value: "3" } });
+    await screen.findByText(/questa scelta non cambia nulla/, {}, ATTESA);
+    expect(numeriDiversi()).toBeChecked();
+    fireEvent.change(quanti, { target: { value: "2" } });
+    await waitFor(() => expect(numeriUguali()).toBeEnabled(), ATTESA);
+    expect(numeriUguali()).toBeChecked();
+  });
+
+  // Nel modo STUDENTE l'estrazione mostrata è solo un esempio: un esempio
+  // senza nulla di variabile non dice che gli altri studenti non ne avranno.
+  const NOTA_ESEMPIO_ZERO =
+    "Nell'estrazione di esempio nessun esercizio ha numeri variabili o risposte mescolate, ma altri studenti potrebbero riceverne.";
+  async function verificaStudenteSenzaVariabili() {
+    rispondiCon([conContenuto(1, FISSO), conContenuto(2, FISSO)]);
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(within(gruppoEsercizi()).getByRole("radio", { name: "Diversi per ogni studente" }));
+    await waitFor(() => expect(chiamate("/api/esercizi/compiti/estrai").at(-1)!.modo).toBe("STUDENTE"), ATTESA);
+    await within(gruppoNumeri()).findByText(NOTA_ESEMPIO_ZERO, {}, ATTESA);
+  }
+
+  it("STUDENTE, esempio senza nulla di variabile: il gruppo resta attivo e la nota parla dell'esempio", async () => {
+    await verificaStudenteSenzaVariabili();
+    expect(numeriUguali()).toBeEnabled();
+    expect(numeriDiversi()).toBeEnabled();
+    expect(screen.queryByText(/questa scelta non cambia nulla/)).toBeNull();
+  });
+
+  it("STUDENTE, esempio senza nulla di variabile: «Uguali» si manda com'è e il riepilogo lo dice", async () => {
+    await verificaStudenteSenzaVariabili();
+    fireEvent.click(numeriUguali());
+    expect(screen.getByText("Numeri e ordine delle risposte: uguali per tutti")).toBeInTheDocument();
+    scriviDurata("50");
+    await waitFor(() => expect(crea()).toBeEnabled(), ATTESA);
+    fireEvent.click(crea());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(chiamate("/api/esercizi/compiti")[0].verifica.numeriUguali).toBe(true);
+  });
+
+  it("«Gli stessi per tutta la classe» ha il suo aiuto nella verifica, non nel compito", async () => {
+    rendi();
+    await attendiRiepilogo();
+    expect(screen.queryByText("Tutti svolgono gli stessi esercizi.")).toBeNull();
+    passaAVerifica();
+    expect(within(gruppoEsercizi()).getByRole("radio", { name: "Gli stessi per tutta la classe" })).toHaveAccessibleDescription(
+      "Tutti svolgono gli stessi esercizi.",
+    );
+  });
+
+  it("scelto «Uguali» in una verifica e tornati a Compito, il corpo non ha la chiave verifica", async () => {
+    rendi();
+    await attendiRiepilogo();
+    passaAVerifica();
+    fireEvent.click(numeriUguali());
+    fireEvent.click(screen.getByRole("radio", { name: "Compito" }));
+    fireEvent.click(assegna());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const corpo = chiamate("/api/esercizi/compiti")[0];
+    expect(corpo).not.toHaveProperty("verifica");
+    expect(corpo).not.toHaveProperty("tipo");
   });
 
   it("il riepilogo dice la scelta dei numeri", async () => {
