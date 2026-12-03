@@ -125,3 +125,25 @@ Numeri dentro gli esercizi
   compiti.
 - Test della pagina: i due gruppi compaiono solo in Verifica; gruppo
   disattivato a conteggio zero; il corpo inviato porta la scelta.
+
+## Decisioni prese durante la costruzione (2026-12-03)
+
+Prevalgono sul testo sopra dove i due divergono.
+
+- **Numeri e ordine delle risposte sono contati separatamente.** Contando le
+  risposte mescolate come «numeri variabili», 189 esercizi su 200 del
+  catalogo sarebbero risultati variabili. `cosaVaria(content)` restituisce
+  `{ numeri, ordineOpzioni }`; la pagina dice «Su N esercizi di questa
+  verifica: X con numeri variabili, Y con le sole risposte in ordine
+  mescolato.» Il gruppo si chiama «Numeri e ordine delle risposte» e la
+  scelta governa entrambe le cose.
+- **Con «esercizi diversi per ogni studente» la scelta non si disattiva mai**
+  e si salva com'è: il conteggio lì è fatto su un'estrazione di esempio, e
+  altri studenti possono ricevere esercizi variabili. La disattivazione (con
+  `numeriUguali: false` inviato e «Diversi» mostrato come selezionato) resta
+  solo con «gli stessi per tutta la classe» quando nulla varia.
+- **«Gli stessi per tutta la classe»** ha la riga d'aiuto «Tutti svolgono gli
+  stessi esercizi.»
+- **La riga di rilettura** sta nella pagina delle verifiche
+  (`/dashboard/esercizi/verifiche/[id]`): la pagina del compito reindirizza
+  lì ogni verifica.
