@@ -6,6 +6,15 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
+
+/** Il nome della crocetta per i lettori di schermo, nella lingua
+ * dell'interfaccia. Un componente a sé: la traduzione si chiede solo quando
+ * la crocetta c'è davvero (finestra aperta), non a ogni montaggio. */
+function EtichettaChiudi() {
+  const t = useTranslations("common")
+  return <span className="sr-only">{t("close")}</span>
+}
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -72,7 +81,7 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <EtichettaChiudi />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

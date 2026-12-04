@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
 import messaggiIt from "@/messages/it.json";
 
 const refresh = vi.fn();
@@ -49,13 +50,17 @@ function chiamate(f: ReturnType<typeof finto>, metodo: string) {
 }
 
 async function apri(props: Partial<Parameters<typeof CondividiDialog>[0]> = {}) {
+  // Il provider serve solo alla crocetta di DialogContent (common.close):
+  // nell'app c'è sempre, dal layout radice.
   render(
-    <CondividiDialog
-      risorsa={{ tipo: "esercizio", id: "e1" }}
-      titolo="Equazioni di primo grado"
-      testi={T}
-      {...props}
-    />,
+    <NextIntlClientProvider locale="it" messages={messaggiIt}>
+      <CondividiDialog
+        risorsa={{ tipo: "esercizio", id: "e1" }}
+        titolo="Equazioni di primo grado"
+        testi={T}
+        {...props}
+      />
+    </NextIntlClientProvider>,
   );
   const argomento = props.risorsa?.tipo === "argomento";
   await userEvent.click(screen.getByRole("button", { name: argomento ? T.condividiArgomento : T.condividi }));
