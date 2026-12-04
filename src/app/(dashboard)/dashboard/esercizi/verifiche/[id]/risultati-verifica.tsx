@@ -328,7 +328,7 @@ function PannelloCella({ api, aperta, locale, onSalvato }: {
         <DialogDescription>{t("pannelloDescrizione")}</DialogDescription>
       </DialogHeader>
       {erroreDettaglio && <p role="alert" className="text-sm text-destructive">{t("erroreDettaglio")}</p>}
-      {dettaglio && <RevisioneEsercizio seed={dettaglio.seed} content={dettaglio.content} state={dettaglio.state} locale={locale} />}
+      {dettaglio && <RevisioneEsercizio seed={dettaglio.seed} content={dettaglio.content} state={dettaglio.state} locale={locale} vistaDocente />}
       <form onSubmit={invia} noValidate className="flex flex-wrap items-end gap-2 border-t pt-4">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-punti`} className="text-sm">{t("punti", { max: formattaPunti(cella.puntiMax, locale) })}</label>

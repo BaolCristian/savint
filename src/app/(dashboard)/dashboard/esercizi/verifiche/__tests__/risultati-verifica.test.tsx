@@ -11,7 +11,9 @@ vi.mock("@/lib/base-path", () => ({
 }));
 // La revisione vera carica il motore: qui basta sapere che riceve la risposta.
 vi.mock("@/components/esercizi/verifica/revisione-esercizio", () => ({
-  RevisioneEsercizio: ({ seed }: { seed: string }) => <div data-testid="revisione">{seed}</div>,
+  RevisioneEsercizio: ({ seed, vistaDocente }: { seed: string; vistaDocente?: boolean }) => (
+    <div data-testid="revisione" data-vista-docente={String(vistaDocente === true)}>{seed}</div>
+  ),
 }));
 
 const API = "/demo/api/esercizi/verifiche/v1";
@@ -103,6 +105,8 @@ describe("RisultatiVerifica", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Esercizio 2 di Carlo Rossi: 1,25 su 2" }));
     const dialogo = await screen.findByRole("dialog");
     expect(await within(dialogo).findByTestId("revisione")).toHaveTextContent("seme-dettaglio");
+    // Il feedback del motore, qui, si legge in terza persona.
+    expect(within(dialogo).getByTestId("revisione")).toHaveAttribute("data-vista-docente", "true");
     expect(chiamate("GET", `${API}/risultati?tentativo=t1`)).toHaveLength(1);
 
     const campo = within(dialogo).getByLabelText("Punti (da 0 a 2, a passi di 0,25)");
