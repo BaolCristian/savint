@@ -3,6 +3,7 @@
  * di cui un utente è membro diretto. Autenticazione: service account con
  * delega a livello di dominio che impersona un account "Lettore gruppi".
  */
+import { readFileSync } from "node:fs";
 import { JWT } from "google-auth-library";
 import { getStudentGateConfig } from "@/lib/config/student-gate";
 
@@ -33,6 +34,20 @@ export interface ListUserGroupsOptions {
   timeoutMs?: number;
 }
 
+/**
+ * Email e chiave privata lette dal JSON del service account. Si passano al
+ * client una per una: con la sola opzione `keyFile` google-auth-library 11
+ * firma la richiesta senza emittente e Google risponde
+ * "invalid_grant: Invalid issuer: null".
+ */
+export function leggiChiave(percorso: string): { email: string; key: string } {
+  const json = JSON.parse(readFileSync(percorso, "utf8")) as { client_email?: unknown; private_key?: unknown };
+  if (typeof json.client_email !== "string" || typeof json.private_key !== "string") {
+    throw new Error("Il file del service account non contiene client_email e private_key: non è una chiave JSON di un account di servizio");
+  }
+  return { email: json.client_email, key: json.private_key };
+}
+
 let jwtClient: JWT | null = null;
 
 /** Access token del service account (impersonando l'admin). Memoizza il client. */
@@ -40,7 +55,7 @@ async function defaultTokenProvider(): Promise<string> {
   const cfg = getStudentGateConfig();
   if (!cfg) throw new Error("Cancello studenti non attivo");
   if (!jwtClient) {
-    jwtClient = new JWT({ keyFile: cfg.serviceAccountKeyFile, scopes: [SCOPE], subject: cfg.adminImpersonate });
+    jwtClient = new JWT({ ...leggiChiave(cfg.serviceAccountKeyFile), scopes: [SCOPE], subject: cfg.adminImpersonate });
   }
   const { token } = await jwtClient.getAccessToken();
   if (!token) throw new Error("Nessun access token ottenuto dal service account");
