@@ -61,6 +61,39 @@ describe("AnteprimaCompito", () => {
     expect(screen.getByText("Esempio: ogni studente avrà la sua estrazione")).toBeInTheDocument();
   });
 
+  it("più avvisi si mostrano tutti, uno per riga", () => {
+    rendi({ avviso: ["Esempio di estrazione", "Numeri di esempio"] });
+    expect(screen.getByText("Esempio di estrazione")).toBeInTheDocument();
+    expect(screen.getByText("Numeri di esempio")).toBeInTheDocument();
+  });
+
+  // Verifica con numeri uguali: l'anteprima deve avere ESATTAMENTE il seme
+  // che avranno gli studenti, cioè quello di `semeNumeriUguali`.
+  it("con semeComune il seme di ogni esercizio è quello comune della sua versione", () => {
+    rendi({
+      semeComune: "s",
+      esercizi: [
+        { ...ESERCIZI[0]!, versioneId: "v1" },
+        { ...ESERCIZI[1]!, versioneId: "v2" },
+      ],
+    });
+    expect(screen.getByTestId("player")).toHaveAttribute("data-seed", "s:numeri:v1");
+    fireEvent.click(screen.getByRole("button", { name: "Avanti" }));
+    expect(screen.getByTestId("player")).toHaveAttribute("data-seed", "s:numeri:v2");
+  });
+
+  it("senza semeComune il seme resta quello di un sorteggio qualunque", () => {
+    rendi({ esercizi: [{ ...ESERCIZI[0]!, versioneId: "v1" }] });
+    const seed = screen.getByTestId("player").getAttribute("data-seed")!;
+    expect(seed).not.toContain(":numeri:");
+    expect(seed).toMatch(/-0$/);
+  });
+
+  it("con semeComune ma senza versioneId il seme resta quello di oggi", () => {
+    rendi({ semeComune: "s" });
+    expect(screen.getByTestId("player").getAttribute("data-seed")).not.toContain(":numeri:");
+  });
+
   it("senza esercizi lo dice, senza player", () => {
     rendi({ esercizi: [] });
     expect(screen.queryByTestId("player")).not.toBeInTheDocument();

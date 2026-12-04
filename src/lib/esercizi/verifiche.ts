@@ -47,6 +47,10 @@ export type VerificaLetta = {
   formulario: ModoStrumento;
   formularioFile: string | null;
   layout: LayoutBlocco[];
+  // Per il seme dei tentativi all'ingresso: con `numeriUguali` è comune a
+  // tutti e nasce da `drawSeed` (vedi seme-numeri.ts).
+  numeriUguali: boolean;
+  drawSeed: string;
   stato: StatoVerifica;
 };
 
@@ -84,6 +88,8 @@ async function leggiVerifica(compitoId: string): Promise<VerificaLetta | null> {
     formulario: v.formulario,
     formularioFile: v.formularioFile,
     layout: v.layout as LayoutBlocco[],
+    numeriUguali: v.numeriUguali,
+    drawSeed: compito.drawSeed,
     stato: statoVerifica(v),
   };
 }

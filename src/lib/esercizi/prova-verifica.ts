@@ -4,6 +4,7 @@ import type { Locale, PartState, QuestionState } from "@savint/engine";
 import { prisma } from "@/lib/db/client";
 import { haTitoloSulCompito } from "./compiti";
 import { ricalcola } from "./marking";
+import { semeNumeriUguali } from "./seme-numeri";
 import { MISURE_VUOTE, type MisurePdpValori } from "./misure-pdp";
 import {
   GRAZIA_MS,
@@ -203,8 +204,11 @@ export async function verificheDelloStudente(
 /**
  * Lo studente entra nella prova (o ci torna). Al primo ingresso si fissano
  * le posizioni (con «meno esercizi» quelle ridotte) e si crea un tentativo
- * per esercizio, con un seme nuovo; le volte successive — anche in un
- * recupero — si rilegge ciò che è salvato: stesse domande, stessi semi.
+ * per esercizio, con un seme casuale nuovo — o, se la verifica dà i numeri
+ * uguali a tutti, con il seme comune della versione (`semeNumeriUguali`),
+ * lo stesso per chiunque la riceva, anche in un recupero o nel modo
+ * STUDENTE; le volte successive — anche in un recupero — si rilegge ciò che
+ * è salvato: stesse domande, stessi semi.
  *
  * Due ingressi concorrenti: la riga nasce una volta (`skipDuplicates`), e
  * la transazione del primo ingresso scrive `entrataAt` condizionata a
@@ -260,6 +264,8 @@ export async function entraNellaProva(
       .map((p) => p.posizione);
     const provaId = prova.id;
     const recuperoAperto = prova.recupero && prova.consegnataAt == null;
+    const semeDelTentativo = (versioneId: string) =>
+      v.numeriUguali ? semeNumeriUguali(v.drawSeed, versioneId) : randomUUID();
     const entrato = await prisma.$transaction(async (tx) => {
       const { count: aperta } = await tx.verifica.updateMany({
         where: { compitoId, chiusaAt: null },
@@ -272,7 +278,7 @@ export async function entraNellaProva(
       });
       if (count === 0) return true;
       await tx.tentativo.createMany({
-        data: posizioni.map((k) => ({ studentId, esercizioVersioneId: versioni[k]!, compitoId, provaId, seed: randomUUID() })),
+        data: posizioni.map((k) => ({ studentId, esercizioVersioneId: versioni[k]!, compitoId, provaId, seed: semeDelTentativo(versioni[k]!) })),
         skipDuplicates: true,
       });
       return true;

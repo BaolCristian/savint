@@ -12,6 +12,8 @@ import { withBasePath } from "@/lib/base-path";
 import { caricaFormulario } from "@/components/esercizi/verifica/carica-formulario";
 import type { Blocco, Riepilogo } from "@/lib/esercizi/estrazione";
 import { DURATA_MAX, DURATA_MIN, durataValida } from "@/lib/esercizi/verifica-regole";
+import { cosaVaria } from "@/lib/esercizi/numeri-variabili";
+import { GruppoScelte } from "./gruppo-scelte";
 
 export type ClasseOpzione = { id: string; nome: string; anno: number | null };
 export type ArgomentoOpzione = { argomento: string; quanti: number };
@@ -223,6 +225,11 @@ export function NuovoCompitoClient({
   const [formulario, setFormulario] = useState<{ file: string; nome: string } | null>(null);
   const [caricaFormularioInCorso, setCaricaFormularioInCorso] = useState(false);
   const [erroreFormulario, setErroreFormulario] = useState<string | null>(null);
+  // Numeri e ordine delle risposte uguali per tutti (solo verifica). Si
+  // tiene la scelta del docente anche quando non ha effetto (nessun
+  // esercizio che cambi col seme): se i blocchi tornano ad averne, la
+  // ritrova com'era.
+  const [numeriUguali, setNumeriUguali] = useState(false);
   const verifica = tipo === "VERIFICA";
 
   const classe = classi.find((c) => c.id === classeId) ?? null;
@@ -318,8 +325,46 @@ export function NuovoCompitoClient({
   // blocchi, che durante un ricalcolo possono non essere più quelli dei
   // controlli (il docente ha appena cambiato modo). Frasi ed etichette del
   // riepilogo seguono QUESTI, non lo stato dei controlli.
-  const corpoMostrato = mostrato ? (JSON.parse(mostrato.chiave) as { blocchi: Blocco[]; modo: Modo }) : null;
+  const corpoMostrato = mostrato ? (JSON.parse(mostrato.chiave) as { blocchi: Blocco[]; modo: Modo; seme: string }) : null;
   const modoMostrato = corpoMostrato?.modo ?? modo;
+  const semeMostrato = corpoMostrato?.seme ?? seme;
+
+  // Che cosa cambia col seme negli esercizi dell'estrazione mostrata: un
+  // esercizio conta fra i «numeri variabili» se sorteggia valori, fra le
+  // «sole risposte mescolate» se non sorteggia ma mescola le opzioni. Il
+  // seme governa entrambe le cose, quindi la scelta del docente pure. Nel
+  // modo "diverse per studente" è il conteggio dell'esempio (la nota lo dice).
+  const variabili = useMemo(() => {
+    if (!riepilogo || riepilogo.esercizi.length === 0) return null;
+    let numeri = 0;
+    let ordine = 0;
+    for (const e of riepilogo.esercizi) {
+      const c = cosaVaria(e.content);
+      if (c.numeri) numeri += 1;
+      else if (c.ordineOpzioni) ordine += 1;
+    }
+    return { totale: riepilogo.esercizi.length, numeri, ordine };
+  }, [riepilogo]);
+  const nienteVaria = variabili !== null && variabili.numeri + variabili.ordine === 0;
+  // Il gruppo si spegne solo nel modo CLASSE, dove l'estrazione mostrata è
+  // proprio quella degli studenti: là «uguali» senza nulla che cambi col
+  // seme non significherebbe niente, e si manda `false` (il default di
+  // sempre). Nel modo STUDENTE l'estrazione è un esempio: un esempio senza
+  // nulla di variabile non esclude che altri studenti ne ricevano, quindi la
+  // scelta del docente resta attiva e si manda com'è.
+  const gruppoNumeriSpento = modoMostrato === "CLASSE" && nienteVaria;
+  const numeriUgualiEffettivo =
+    numeriUguali && (modoMostrato === "STUDENTE" || (variabili !== null && !nienteVaria));
+  // La frase del modo nel riepilogo. Un compito ha le due di sempre (lo
+  // studente ricomincia con numeri nuovi: è vero che cambiano). In una
+  // verifica segue la scelta EFFETTIVA, la stessa che si manda: «i numeri
+  // cambiano» contraddirebbe un «Uguali per tutti» scelto, e col gruppo
+  // spento (modo CLASSE, nulla cambia col seme) dei numeri non si parla.
+  const fraseModo = !verifica
+    ? modoMostrato === "CLASSE" ? t("fraseClasse") : t("fraseStudente")
+    : modoMostrato === "STUDENTE"
+      ? tV(numeriUgualiEffettivo ? "fraseStudenteUguali" : "fraseStudenteDiversi")
+      : tV(gruppoNumeriSpento ? "fraseClasseNienteVaria" : numeriUgualiEffettivo ? "fraseClasseUguali" : "fraseClasseDiversi");
   const pronto = aggiornato && riepilogo !== null && riepilogo.sufficiente && riepilogo.esercizi.length > 0;
   const assegnabile = classe !== null && aggiornato && riepilogo !== null && riepilogo.sufficiente && !invio
     && (!salvaModello || nomeModello.trim().length > 0) && verificaPronta;
@@ -384,6 +429,12 @@ export function NuovoCompitoClient({
           : b,
       ),
     );
+  }
+
+  function cambiaModo(nuovo: Modo) {
+    setModo(nuovo);
+    setAvviso(null);
+    setErrore(null);
   }
 
   function cambiaTipo(nuovo: Tipo) {
@@ -464,6 +515,7 @@ export function NuovoCompitoClient({
               calcolatrice,
               formulario: formulario ? modoFormulario : "NESSUNO",
               ...(formulario ? { formularioFile: formulario.file } : {}),
+              numeriUguali: numeriUgualiEffettivo,
             },
           }
         : null;
@@ -1036,7 +1088,7 @@ export function NuovoCompitoClient({
               {riepilogo.sufficiente ? (
                 <p>
                   <strong className="font-semibold">{t("totale", { n: riepilogo.totale })}</strong>{" "}
-                  {modoMostrato === "CLASSE" ? t("fraseClasse") : t("fraseStudente")}
+                  {fraseModo}
                 </p>
               ) : (
                 <p className="font-semibold text-destructive">
@@ -1075,34 +1127,73 @@ export function NuovoCompitoClient({
               <>
                 <p className="font-semibold">{tV("totale", { n: totalePunti })}</p>
                 <p>{tV("conMeno", { n: conMeno })}</p>
+                {variabili && !gruppoNumeriSpento && (
+                  <p>{numeriUgualiEffettivo ? tV("numeriRiepilogoUguali") : tV("numeriRiepilogoDiversi")}</p>
+                )}
                 {conMeno === 0 && <p className="font-medium text-destructive">{tV("pdpVuoto")}</p>}
               </>
             )}
           </div>
         )}
 
-        <fieldset className="space-y-1.5">
-          <legend className={`${ETICHETTA} mb-1`}>{t("modoLegenda")}</legend>
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-5">
-            {(["CLASSE", "STUDENTE"] as const).map((m) => (
-              <label key={m} className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="nc-modo"
-                  value={m}
-                  checked={modo === m}
-                  onChange={() => {
-                    setModo(m);
-                    setAvviso(null);
-                    setErrore(null);
-                  }}
-                  className="size-4 accent-brand-green"
-                />
-                {m === "CLASSE" ? t("modoClasse") : t("modoStudente")}
-              </label>
-            ))}
+        {/* Una verifica ha DUE decisioni, ciascuna nella sua cornice: quali
+            esercizi riceve ogni studente, e se numeri e ordine delle risposte
+            dentro gli esercizi sono uguali per tutti. Un compito ha solo la
+            prima, con le parole di sempre: lo studente può ricominciare con
+            numeri nuovi, la seconda scelta non avrebbe senso. */}
+        {verifica ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <GruppoScelte<Modo>
+              nome="nc-modo"
+              legenda={tV("modoLegenda")}
+              opzioni={[
+                { valore: "CLASSE", etichetta: tV("modoClasse"), aiuto: tV("modoClasseAiuto") },
+                { valore: "STUDENTE", etichetta: tV("modoStudente"), aiuto: tV("modoStudenteAiuto") },
+              ]}
+              valore={modo}
+              onCambia={cambiaModo}
+            />
+            <GruppoScelte<"DIVERSI" | "UGUALI">
+              nome="nc-numeri"
+              legenda={tV("numeriLegenda")}
+              opzioni={[
+                { valore: "DIVERSI", etichetta: tV("numeriDiversi"), aiuto: tV("numeriDiversiAiuto") },
+                { valore: "UGUALI", etichetta: tV("numeriUguali"), aiuto: tV("numeriUgualiAiuto") },
+              ]}
+              // Spento, il gruppo mostra ciò che si manda («diversi»); la
+              // scelta del docente resta sotto e torna quando si riaccende.
+              valore={numeriUguali && !gruppoNumeriSpento ? "UGUALI" : "DIVERSI"}
+              onCambia={(v) => setNumeriUguali(v === "UGUALI")}
+              disabilitato={gruppoNumeriSpento}
+              nota={
+                variabili === null
+                  ? undefined
+                  : nienteVaria
+                    ? tV(modoMostrato === "STUDENTE" ? "numeriNotaEsempioZero" : "numeriNotaZero")
+                    : tV(modoMostrato === "STUDENTE" ? "numeriNotaEsempio" : "numeriNota", variabili)
+              }
+            />
           </div>
-        </fieldset>
+        ) : (
+          <fieldset className="space-y-1.5">
+            <legend className={`${ETICHETTA} mb-1`}>{t("modoLegenda")}</legend>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-x-5">
+              {(["CLASSE", "STUDENTE"] as const).map((m) => (
+                <label key={m} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="nc-modo"
+                    value={m}
+                    checked={modo === m}
+                    onChange={() => cambiaModo(m)}
+                    className="size-4 accent-brand-green"
+                  />
+                  {m === "CLASSE" ? t("modoClasse") : t("modoStudente")}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         {riepilogo && riepilogo.sufficiente && riepilogo.esercizi.length > 0 && (
           <div className="space-y-2">
@@ -1130,7 +1221,13 @@ export function NuovoCompitoClient({
                   key={riepilogo.esercizi.map((e) => e.versioneId).join(",")}
                   esercizi={riepilogo.esercizi}
                   locale={locale}
-                  avviso={modoMostrato === "STUDENTE" ? t("esempio") : undefined}
+                  avviso={[
+                    ...(modoMostrato === "STUDENTE" ? [t("esempio")] : []),
+                    // Con numeri diversi i valori visti sono solo un esempio;
+                    // con «uguali» sono proprio quelli degli studenti.
+                    ...(verifica && variabili && !nienteVaria && !numeriUgualiEffettivo ? [tV("numeriAnteprima")] : []),
+                  ]}
+                  semeComune={verifica && numeriUgualiEffettivo ? semeMostrato : undefined}
                 />
               </div>
             )}

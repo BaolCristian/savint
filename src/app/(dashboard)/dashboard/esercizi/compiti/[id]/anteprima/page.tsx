@@ -49,6 +49,9 @@ export default async function Page({
       ritiratoAt: true,
       modo: true,
       drawnVersionIds: true,
+      tipo: true,
+      drawSeed: true,
+      verifica: { select: { numeriUguali: true } },
       batteria: { select: { name: true } },
       classe: { select: { name: true } },
     },
@@ -59,6 +62,7 @@ export default async function Page({
   const t = await getTranslations("esercizi.nuovoCompito.dettaglio");
   const tNc = await getTranslations("esercizi.nuovoCompito");
   const tUi = await getTranslations("teacherExercisesUi");
+  const tCreazione = await getTranslations("esercizi.verifica.creazione");
 
   let iscritti: { id: string; nome: string }[] = [];
   let studenteId: string | null = null;
@@ -80,8 +84,31 @@ export default async function Page({
   const righe = await versioniConContenuto(versionIds);
   const esercizi = versionIds.flatMap((v) => {
     const r = righe.get(v);
-    return r ? [{ esercizioId: r.esercizioId, titolo: r.titolo, content: r.content }] : [];
+    // La versione serve al player per il seme dei numeri uguali: è la
+    // stessa che userà ogni studente.
+    return r ? [{ esercizioId: r.esercizioId, versioneId: v, titolo: r.titolo, content: r.content }] : [];
   });
+
+  // Solo una verifica con «numeri uguali» ha un seme comune: l'anteprima
+  // mostra allora i numeri veri che avranno gli studenti. Altrimenti ogni
+  // studente ha i suoi, e l'anteprima resta un esempio.
+  const semeComune = compito.tipo === "VERIFICA" && compito.verifica?.numeriUguali ? compito.drawSeed : undefined;
+  // Una verifica «diversi» si raggiunge da qui (link nella pagina della
+  // verifica): senza questo avviso il docente prenderebbe i numeri
+  // dell'esempio per quelli che vedranno gli studenti. Un compito resta
+  // com'era: nessun avviso.
+  const avviso = compito.tipo === "VERIFICA" && semeComune === undefined ? tCreazione("numeriAnteprima") : undefined;
+
+  // La frase sotto il titolo. Un compito tiene quella di sempre (i numeri
+  // dello studente sono davvero diversi). Una verifica «uguali» mostra i
+  // numeri veri, e lo dice; una «diversi» ha già l'avviso dell'esempio, che
+  // la frase non deve ripetere con altre parole.
+  const spiegazione =
+    compito.tipo !== "VERIFICA"
+      ? t("anteprimaSpiegazione")
+      : semeComune !== undefined
+        ? t("anteprimaSpiegazioneUguali")
+        : t("anteprimaSpiegazioneVerifica");
 
   const locale = (await getLocale()) === "en" ? "en" : "it";
 
@@ -98,7 +125,7 @@ export default async function Page({
         <p className="text-sm text-muted-foreground">
           {t("modo", { modo: compito.modo === "STUDENTE" ? tNc("modoStudente") : tNc("modoClasse") })}
         </p>
-        <p className="max-w-2xl text-sm text-muted-foreground">{t("anteprimaSpiegazione")}</p>
+        <p className="max-w-2xl text-sm text-muted-foreground">{spiegazione}</p>
       </div>
 
       {compito.modo === "STUDENTE" &&
@@ -127,7 +154,7 @@ export default async function Page({
 
       {(compito.modo !== "STUDENTE" || studenteId) && (
         <div className="max-w-4xl rounded-xl border-2 border-brand-green p-4">
-          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} />
+          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} avviso={avviso} semeComune={semeComune} />
         </div>
       )}
     </div>

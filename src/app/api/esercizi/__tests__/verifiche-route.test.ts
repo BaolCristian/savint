@@ -86,7 +86,8 @@ describe("GET /api/esercizi/verifiche/[id]", () => {
       verifica: {
         compitoId: "v1", classeId: "c1", assignedById: "docente1", createdAt: avvio, durataMinuti: 60,
         avvioProgrammatoAt: null, avviataAt: avvio, chiusaAt: null, pubblicataAt: null, minutiExtra: 0,
-        calcolatrice: "SOLO_PDP", formulario: "NESSUNO", formularioFile: null, layout: [], stato: "IN_CORSO",
+        calcolatrice: "SOLO_PDP", formulario: "NESSUNO", formularioFile: null, layout: [], numeriUguali: false, drawSeed: "s",
+        stato: "IN_CORSO",
       },
       titolo: "T",
       classe: "3B",

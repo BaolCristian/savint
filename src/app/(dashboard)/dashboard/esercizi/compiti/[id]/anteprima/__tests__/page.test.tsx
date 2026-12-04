@@ -21,6 +21,18 @@ vi.mock("next-intl/server", () => ({
     valori ? `${chiave}:${JSON.stringify(valori)}` : chiave),
   getLocale: vi.fn(async () => "it"),
 }));
+const anteprimaProps = vi.hoisted(() => ({ ultime: null as null | { semeComune?: string; avviso?: string | string[]; esercizi: { versioneId?: string }[] } }));
+// Il componente vero resta com'è (gli altri test leggono il suo player): qui
+// si registra soltanto che cosa la pagina gli passa.
+vi.mock("@/components/esercizi/compito/anteprima-compito", async (importaOriginale) => {
+  const originale = await importaOriginale<typeof import("@/components/esercizi/compito/anteprima-compito")>();
+  return {
+    AnteprimaCompito: (props: Parameters<typeof originale.AnteprimaCompito>[0]) => {
+      anteprimaProps.ultime = props;
+      return originale.AnteprimaCompito(props);
+    },
+  };
+});
 vi.mock("@/components/esercizi/player/player-esercizio-lazy", () => ({
   PlayerEsercizioLazy: (props: { esercizioId: string }) => <div data-testid="player" data-esercizio-id={props.esercizioId} />,
 }));
@@ -39,12 +51,16 @@ const COMPITO = {
   ritiratoAt: null,
   modo: "CLASSE",
   drawnVersionIds: ["v2", "v1"],
+  tipo: "COMPITO",
+  drawSeed: "seme-comp1",
+  verifica: null,
   batteria: { name: "Equazioni (2)" },
   classe: { name: "2ª B" },
 };
 const riga = (n: number) => [`v${n}`, { versioneId: `v${n}`, esercizioId: `e${n}`, titolo: `Esercizio ${n}`, content: { n } }] as const;
 
 beforeEach(() => {
+  anteprimaProps.ultime = null;
   vi.mocked(redirectUnlessTeacher).mockReset().mockResolvedValue({ user: { id: "doc1" } } as never);
   vi.mocked(haTitoloSulCompito).mockReset().mockResolvedValue(true);
   vi.mocked(prisma.compito.findUnique).mockReset().mockResolvedValue(COMPITO as never);
@@ -116,5 +132,88 @@ describe("anteprima di un compito assegnato", () => {
     expect(screen.getByText("nessunIscritto")).toBeInTheDocument();
     expect(versioniDelloStudente).not.toHaveBeenCalled();
     expect(screen.queryByTestId("player")).not.toBeInTheDocument();
+  });
+
+  it("verifica con numeri uguali: il seme comune è il drawSeed e ogni esercizio porta la sua versione", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: true } } as never);
+    await rendi();
+    expect(anteprimaProps.ultime?.semeComune).toBe("seme-comp1");
+    expect(anteprimaProps.ultime?.esercizi.map((e) => e.versioneId)).toEqual(["v2", "v1"]);
+  });
+
+  it("verifica con numeri diversi: nessun seme comune", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: false } } as never);
+    await rendi();
+    expect(anteprimaProps.ultime?.semeComune).toBeUndefined();
+  });
+
+  it("verifica con numeri diversi: avvisa che i numeri visti sono un esempio", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: false } } as never);
+    await rendi();
+    expect([anteprimaProps.ultime?.avviso].flat()).toContain("numeriAnteprima");
+    expect(screen.getByText("numeriAnteprima")).toBeInTheDocument();
+  });
+
+  it("verifica con numeri uguali: nessun avviso, i numeri sono quelli veri", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: true } } as never);
+    await rendi();
+    expect([anteprimaProps.ultime?.avviso].flat().filter(Boolean)).toEqual([]);
+  });
+
+  it("verifica con numeri uguali, modo diverse per studente: le versioni dello studente col seme comune", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({
+      ...COMPITO, tipo: "VERIFICA", modo: "STUDENTE", drawnVersionIds: [], verifica: { numeriUguali: true },
+    } as never);
+    vi.mocked(versioniDelloStudente).mockResolvedValue(["v4", "v3"]);
+    await rendi();
+    expect(versioniDelloStudente).toHaveBeenCalledWith("comp1", "s1");
+    expect(anteprimaProps.ultime?.esercizi.map((e) => e.versioneId)).toEqual(["v4", "v3"]);
+    expect(anteprimaProps.ultime?.semeComune).toBe("seme-comp1");
+  });
+
+  it("compito: nessun seme comune", async () => {
+    await rendi();
+    expect(anteprimaProps.ultime?.semeComune).toBeUndefined();
+    expect(anteprimaProps.ultime?.esercizi.map((e) => e.versioneId)).toEqual(["v2", "v1"]);
+  });
+
+  it("compito: nessun avviso", async () => {
+    await rendi();
+    expect([anteprimaProps.ultime?.avviso].flat().filter(Boolean)).toEqual([]);
+  });
+
+  // La frase sotto il titolo. `getTranslations` qui restituisce la chiave:
+  // la pagina si prova sulle chiavi, i testi veri sui messaggi.
+  const dettaglio = messaggiIt.esercizi.nuovoCompito.dettaglio as Record<string, string>;
+
+  it("compito: la spiegazione di sempre", async () => {
+    await rendi();
+    expect(screen.getByText("anteprimaSpiegazione")).toBeInTheDocument();
+    expect(dettaglio.anteprimaSpiegazione).toBe(
+      "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano; i numeri dello studente sono diversi.",
+    );
+  });
+
+  it("verifica con numeri uguali: la spiegazione dice che i numeri sono quelli degli studenti", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: true } } as never);
+    await rendi();
+    expect(screen.getByText("anteprimaSpiegazioneUguali")).toBeInTheDocument();
+    expect(screen.queryByText("anteprimaSpiegazione")).not.toBeInTheDocument();
+    expect(dettaglio.anteprimaSpiegazioneUguali).toBe(
+      "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano; numeri e ordine delle risposte sono quelli che vedranno gli studenti.",
+    );
+    expect(dettaglio.anteprimaSpiegazioneUguali).not.toContain("i numeri dello studente sono diversi");
+  });
+
+  it("verifica con numeri diversi: la spiegazione corta, l'avviso dell'esempio dice il resto", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: false } } as never);
+    await rendi();
+    expect(screen.getByText("anteprimaSpiegazioneVerifica")).toBeInTheDocument();
+    expect(screen.queryByText("anteprimaSpiegazione")).not.toBeInTheDocument();
+    expect(screen.getByText("numeriAnteprima")).toBeInTheDocument();
+    expect(dettaglio.anteprimaSpiegazioneVerifica).toBe(
+      "Gli esercizi uno dopo l'altro, come li vede lo studente. Le risposte di prova non si salvano.",
+    );
+    expect(dettaglio.anteprimaSpiegazioneVerifica).not.toContain("i numeri dello studente sono diversi");
   });
 });

@@ -116,6 +116,25 @@ describe("assegnaCompito — tipo VERIFICA", () => {
     expect(c.verifica!.layout).toEqual(layoutAtteso());
   });
 
+  it("numeriUguali: salvato se richiesto, falso se il campo manca", async () => {
+    const uguali = await assegnaCompito(input({ verifica: { durataMinuti: 50, calcolatrice: "NESSUNO", formulario: "NESSUNO", numeriUguali: true } }));
+    const diversi = await assegnaCompito(input({}));
+    expect(uguali.ok && diversi.ok).toBe(true);
+    if (!uguali.ok || !diversi.ok) return;
+    expect((await prisma.verifica.findUniqueOrThrow({ where: { compitoId: uguali.compitoId } })).numeriUguali).toBe(true);
+    expect((await prisma.verifica.findUniqueOrThrow({ where: { compitoId: diversi.compitoId } })).numeriUguali).toBe(false);
+  });
+
+  it("un compito normale con numeriUguali non crea nessuna Verifica", async () => {
+    const esito = await assegnaCompito(
+      input({ tipo: undefined, verifica: { durataMinuti: 50, calcolatrice: "NESSUNO", formulario: "NESSUNO", numeriUguali: true } }),
+    );
+    expect(esito.ok).toBe(true);
+    if (!esito.ok) return;
+    expect((await righe()).verifiche).toBe(0);
+    expect((await prisma.compito.findUniqueOrThrow({ where: { id: esito.compitoId } })).tipo).toBe("COMPITO");
+  });
+
   it("modo STUDENTE: stessa verifica, bacini congelati e un'estrazione per iscritto", async () => {
     const esito = await assegnaCompito(input({ modo: "STUDENTE" }));
     expect(esito.ok).toBe(true);

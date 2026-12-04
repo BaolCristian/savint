@@ -1005,7 +1005,9 @@ enum ModoStrumento {
 // avviata, chiusa, pubblicata. `layout` è il LayoutBlocco[] congelato
 // all'assegnazione (quanti esercizi, punti, sottoinsieme PDP per blocco).
 // `minutiExtra` sono i minuti dati a tutti a prova in corso: non valgono per
-// i recuperi.
+// i recuperi. `numeriUguali`: i numeri variabili sono gli stessi per tutti
+// gli studenti (seme `${drawSeed}:numeri:${esercizioVersioneId}`, vedi
+// seme-numeri.ts); default false = com'era, un seme casuale per studente.
 model Verifica {
   compitoId          String        @id
   durataMinuti       Int
@@ -1018,6 +1020,7 @@ model Verifica {
   formulario         ModoStrumento @default(SOLO_PDP)
   formularioFile     String?
   layout             Json
+  numeriUguali       Boolean       @default(false)
   createdAt          DateTime      @default(now())
   compito            Compito       @relation(fields: [compitoId], references: [id], onDelete: Cascade)
 }

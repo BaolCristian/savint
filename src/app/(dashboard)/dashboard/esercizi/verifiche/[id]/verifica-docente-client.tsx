@@ -81,6 +81,10 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
   misureIniziali: MisuraVerificaJson[] | null;
 }) {
   const t = useTranslations("esercizi.verifica.docente");
+  // Il riepilogo della scelta dei numeri è lo stesso testo della creazione.
+  const tCreazione = useTranslations("esercizi.verifica.creazione");
+  // L'etichetta del link all'anteprima è quella della pagina del compito.
+  const tDettaglio = useTranslations("esercizi.nuovoCompito.dettaglio");
   const locale = useLocale() === "en" ? "en" : "it";
   const router = useRouter();
   const api = `/api/esercizi/verifiche/${compitoId}`;
@@ -245,6 +249,18 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
           </div>
           <h1 className="text-2xl font-semibold break-words">{dati.titolo}</h1>
           <p className="text-sm text-muted-foreground">{t("classe", { classe: dati.classe })}</p>
+          {/* La pagina del compito reindirizza qui ogni verifica: senza
+              questo link il docente non avrebbe modo di vedere i numeri
+              (uguali per tutti) che troveranno gli studenti. `Link`
+              aggiunge da sé il basePath. */}
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p className="text-sm text-muted-foreground">
+              {dati.verifica.numeriUguali ? tCreazione("numeriRiepilogoUguali") : tCreazione("numeriRiepilogoDiversi")}
+            </p>
+            <Link href={`/dashboard/esercizi/compiti/${compitoId}/anteprima`} className="text-sm text-brand-blue hover:underline">
+              {tDettaglio("anteprimaLink")}
+            </Link>
+          </div>
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {preparata ? (

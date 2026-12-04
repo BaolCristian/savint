@@ -32,6 +32,7 @@ const bodySchema = z.object({
       calcolatrice: z.enum(["NESSUNO", "SOLO_PDP", "TUTTI"]),
       formulario: z.enum(["NESSUNO", "SOLO_PDP", "TUTTI"]),
       formularioFile: z.string().min(1).max(100).optional(),
+      numeriUguali: z.boolean().optional(),
     })
     .optional(),
 });
