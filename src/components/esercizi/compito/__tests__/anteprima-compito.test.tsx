@@ -14,6 +14,15 @@ vi.mock("@/components/esercizi/player/player-esercizio-lazy", () => ({
   ),
 }));
 
+// La prova vera: anche qui uno stub che registra le prop.
+vi.mock("@/components/esercizi/verifica/esercizio-verifica", () => ({
+  EsercizioVerifica: (props: { esercizio: { content: unknown; seed: string; state: unknown }; disabilitato: boolean }) => (
+    <div data-testid="esercizio-verifica" data-seed={props.esercizio.seed} data-disabilitato={String(props.disabilitato)}>
+      {JSON.stringify(props.esercizio.content)}
+    </div>
+  ),
+}));
+
 import { AnteprimaCompito } from "../anteprima-compito";
 
 const ESERCIZI = [
@@ -98,5 +107,24 @@ describe("AnteprimaCompito", () => {
     rendi({ esercizi: [] });
     expect(screen.queryByTestId("player")).not.toBeInTheDocument();
     expect(screen.getByText("Nessun esercizio da mostrare.")).toBeInTheDocument();
+  });
+
+  // Una verifica nella prova vera non ha «Invia», punteggio né correzione
+  // (esercizio-verifica.tsx): l'anteprima mostra quella, non il player.
+  it("una verifica si vede come nella prova: EsercizioVerifica, senza player e senza soluzioni", async () => {
+    rendi({
+      verifica: true,
+      esercizi: [{ esercizioId: "e1", titolo: "Lo sconto", content: { advice: "la soluzione", parts: [] } }],
+    });
+    const prova = await screen.findByTestId("esercizio-verifica");
+    expect(screen.queryByTestId("player")).not.toBeInTheDocument();
+    expect(prova).toHaveAttribute("data-disabilitato", "false");
+    // Il contenuto ripulito come per gli studenti (contenutoPerVerifica).
+    expect(prova.textContent).not.toContain("la soluzione");
+  });
+
+  it("una verifica con semeComune usa il seme degli studenti anche nella prova", async () => {
+    rendi({ verifica: true, semeComune: "s", esercizi: [{ ...ESERCIZI[0]!, versioneId: "v1" }] });
+    expect(await screen.findByTestId("esercizio-verifica")).toHaveAttribute("data-seed", "s:numeri:v1");
   });
 });

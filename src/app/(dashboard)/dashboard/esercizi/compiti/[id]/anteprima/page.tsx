@@ -154,7 +154,7 @@ export default async function Page({
 
       {(compito.modo !== "STUDENTE" || studenteId) && (
         <div className="max-w-4xl rounded-xl border-2 border-brand-green p-4">
-          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} avviso={avviso} semeComune={semeComune} />
+          <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} avviso={avviso} semeComune={semeComune} verifica={compito.tipo === "VERIFICA"} />
         </div>
       )}
     </div>
