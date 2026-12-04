@@ -121,12 +121,18 @@ const COLORE_STATO: Record<Riga["stato"], string> = {
  * in locale (`trascorsiMs` dall'ultima lettura) fra un aggiornamento e
  * l'altro; tempo extra PDP e minuti dati si vedono solo qui, dal docente.
  * Le righe recuperabili hanno una casella per il recupero, quelle in
- * recupero ancora aperto «Chiudi recupero». */
-export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, onAzione }: {
+ * recupero ancora aperto «Chiudi recupero».
+ *
+ * `inCorso`: a verifica in corso chi non è entrato può ancora entrare da
+ * sé, e all'avvio lo sono tutti: la fascia «Avvia recupero» con la sua
+ * spiegazione compare solo quando il docente sceglie qualcuno (chi arriva in
+ * ritardo, chi ha consegnato in bianco). A verifica chiusa c'è sempre. */
+export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, inCorso = false, onAzione }: {
   righe: Riga[];
   oraServer: string;
   trascorsiMs: number;
   occupato: boolean;
+  inCorso?: boolean;
   onAzione: (corpo: CorpoAzione) => Promise<boolean>;
 }) {
   const t = useTranslations("esercizi.verifica.docente");
@@ -138,6 +144,7 @@ export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, 
   // aggiornamento (lo studente nel frattempo è entrato) non vale più.
   const daRecuperare = righe.filter((r) => r.recuperabile && scelti.has(r.studentId)).map((r) => r.studentId);
   const conRecupero = righe.some((r) => r.recuperabile);
+  const conFascia = conRecupero && (!inCorso || daRecuperare.length > 0);
 
   function cambiaScelta(studentId: string, scelto: boolean) {
     setScelti((prima) => {
@@ -161,7 +168,7 @@ export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, 
         <p className="text-xs text-muted-foreground">{tM("aggiornato", { ora: formattaOra(new Date(oraServer), locale) })}</p>
       </div>
 
-      {conRecupero && (
+      {conFascia && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm text-brand-ink">
           <Button type="button" size="sm" disabled={occupato || daRecuperare.length === 0} onClick={avviaRecupero}>
             {tM("avviaRecupero", { n: daRecuperare.length })}

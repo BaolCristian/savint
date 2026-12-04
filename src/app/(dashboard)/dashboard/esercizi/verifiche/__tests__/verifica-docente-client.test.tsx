@@ -221,7 +221,6 @@ describe("VerificaDocenteClient — monitoraggio in corso", () => {
 
   it("selezionati due assenti, «Avvia recupero (2)» li manda insieme", async () => {
     rendi(monitoraggio());
-    expect(screen.getByRole("button", { name: "Avvia recupero (0)" })).toBeDisabled();
     // Solo le righe recuperabili hanno la casella.
     expect(screen.queryByRole("checkbox", { name: "Seleziona Carlo Rossi per il recupero" })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "Seleziona Anna Bianchi per il recupero" }));
@@ -229,7 +228,23 @@ describe("VerificaDocenteClient — monitoraggio in corso", () => {
     fireEvent.click(screen.getByRole("button", { name: "Avvia recupero (2)" }));
     await waitFor(() => expect(chiamate("POST", `${API}/azioni`)).toHaveLength(1));
     expect(corpoDi(chiamate("POST", `${API}/azioni`)[0])).toEqual({ azione: "recupero", studentIds: ["s1", "s3"] });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Avvia recupero (0)" })).toBeInTheDocument());
+    // Svuotata la scelta, a prova in corso la fascia torna a sparire.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Avvia recupero/ })).toBeNull());
+  });
+
+  // A prova in corso chi non è entrato può ancora entrare da sé: il recupero
+  // (per chi arriva in ritardo, o ha consegnato in bianco) resta a portata
+  // di casella, ma la fascia con il pulsante e la spiegazione compare solo
+  // quando il docente sceglie qualcuno.
+  it("a prova in corso la fascia del recupero non c'è finché non si sceglie qualcuno", () => {
+    rendi(monitoraggio());
+    expect(screen.queryByRole("button", { name: /Avvia recupero/ })).toBeNull();
+    expect(screen.queryByText(/il suo tempo parte da quando avvii il recupero/)).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleziona Anna Bianchi per il recupero" }));
+    expect(screen.getByRole("button", { name: "Avvia recupero (1)" })).toBeEnabled();
+    expect(screen.getByText(/il suo tempo parte da quando avvii il recupero/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleziona Anna Bianchi per il recupero" }));
+    expect(screen.queryByRole("button", { name: /Avvia recupero/ })).toBeNull();
   });
 
   it("un recupero aperto si chiude dalla sua riga", async () => {
@@ -262,6 +277,15 @@ describe("VerificaDocenteClient — chiusa", () => {
     expect(screen.getByRole("heading", { name: "Risultati" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Chiudi" })).toBeNull();
     expect(screen.queryByRole("button", { name: "+ minuti a tutti" })).toBeNull();
+  });
+
+  it("in CHIUSA la fascia del recupero c'è subito, anche senza scelte", () => {
+    rendi(monitoraggio({
+      stato: "CHIUSA",
+      righe: [riga({ studentId: "s1", nome: "Anna Bianchi", recuperabile: true, secondiResidui: null })],
+    }));
+    expect(screen.getByRole("button", { name: "Avvia recupero (0)" })).toBeDisabled();
+    expect(screen.getByText(/il suo tempo parte da quando avvii il recupero/)).toBeInTheDocument();
   });
 
   it("in CHIUSA con un recupero aperto continua a interrogare", async () => {
