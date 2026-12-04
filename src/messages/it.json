@@ -131,7 +131,14 @@
     "enterAsStudent": "Entra come studente",
     "errorNotAllowed": "Il tuo account non è abilitato: non risulta nei gruppi della scuola. Chiedi alla segreteria di controllare il tuo gruppo.",
     "errorGroupCheckFailed": "Non siamo riusciti a verificare il tuo account con Google. Riprova tra qualche minuto.",
-    "errorGeneric": "Accesso non riuscito. Riprova."
+    "errorGeneric": "Accesso non riuscito. Riprova.",
+    "forTeachers": "Docenti",
+    "forTeachersBody": "quiz, esercizi, compiti e verifiche.",
+    "forStudents": "Studenti",
+    "forStudentsBody": "i compiti e le verifiche della tua classe.",
+    "pinPrompt": "Hai un PIN per un quiz? Non serve accedere.",
+    "pinAction": "Inserisci il PIN",
+    "privacy": "Informativa sulla privacy"
   },
   "student": {
     "areaTitle": "Area studente",

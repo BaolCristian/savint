@@ -125,6 +125,24 @@ export default function LoginPage() {
           </button>
         )}
 
+        {/* Cosa si trova dopo l'accesso, e chi non ne ha bisogno */}
+        <div className="space-y-3 text-left text-sm text-slate-600">
+          <ul className="space-y-1.5">
+            <li>
+              <strong className="text-slate-900">{t("forTeachers")}:</strong> {t("forTeachersBody")}
+            </li>
+            <li>
+              <strong className="text-slate-900">{t("forStudents")}:</strong> {t("forStudentsBody")}
+            </li>
+          </ul>
+          <p className="rounded-2xl bg-brand-blue-50 px-4 py-3">
+            {t("pinPrompt")}{" "}
+            <a href={withBasePath("/")} className="font-semibold text-brand-blue underline underline-offset-2">
+              {t("pinAction")}
+            </a>
+          </p>
+        </div>
+
         {/* Demo Login (Credentials) Button */}
         {devLoginEnabled && (
           <div className="border-t border-slate-200/60 pt-6 space-y-4 text-left">
@@ -158,6 +176,11 @@ export default function LoginPage() {
           </div>
         )}
 
+        <p className="text-xs text-slate-500">
+          <a href={withBasePath("/privacy")} className="underline underline-offset-2 hover:text-brand-blue">
+            {t("privacy")}
+          </a>
+        </p>
       </div>
     </div>
   );

@@ -131,7 +131,14 @@
     "enterAsStudent": "Enter as student",
     "errorNotAllowed": "Your account is not enabled: it is not in the school's groups. Ask the office to check your group.",
     "errorGroupCheckFailed": "We could not verify your account with Google. Please try again in a few minutes.",
-    "errorGeneric": "Sign-in failed. Please try again."
+    "errorGeneric": "Sign-in failed. Please try again.",
+    "forTeachers": "Teachers",
+    "forTeachersBody": "quizzes, exercises, homework and tests.",
+    "forStudents": "Students",
+    "forStudentsBody": "your class homework and tests.",
+    "pinPrompt": "Got a PIN for a quiz? No need to sign in.",
+    "pinAction": "Enter the PIN",
+    "privacy": "Privacy notice"
   },
   "student": {
     "areaTitle": "Student area",
