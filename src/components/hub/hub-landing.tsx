@@ -11,6 +11,40 @@ const WHY_CARDS = [
   { emoji: "🤝", titleKey: "whyShareTitle", bodyKey: "whyShareBody", tint: "bg-brand-magenta-50", accent: "text-brand-magenta" },
 ] as const;
 
+/* Le tre parti del prodotto. Il numero delle domande INVALSI è quello del
+ * catalogo distribuito con SAVINT (content/esercizi/invalsi-*). */
+const WHAT_CARDS = [
+  {
+    emoji: "🎮",
+    titleKey: "whatQuizTitle",
+    bodyKey: "whatQuizBody",
+    points: ["whatQuizPoint1", "whatQuizPoint2", "whatQuizPoint3"],
+    tint: "bg-brand-blue-50",
+    accent: "text-brand-blue",
+    dot: "bg-brand-blue",
+  },
+  {
+    emoji: "✏️",
+    titleKey: "whatExercisesTitle",
+    bodyKey: "whatExercisesBody",
+    points: ["whatExercisesPoint1", "whatExercisesPoint2", "whatExercisesPoint3"],
+    tint: "bg-brand-green-50",
+    accent: "text-brand-green",
+    dot: "bg-brand-green",
+  },
+  {
+    emoji: "📝",
+    titleKey: "whatTestsTitle",
+    bodyKey: "whatTestsBody",
+    points: ["whatTestsPoint1", "whatTestsPoint2", "whatTestsPoint3"],
+    tint: "bg-brand-orange-50",
+    accent: "text-brand-orange",
+    dot: "bg-brand-orange",
+  },
+] as const;
+
+const DOMANDE_INVALSI = 183;
+
 const HOW_STEPS = [
   { n: 1, titleKey: "howStep1Title", bodyKey: "howStep1Body", circle: "bg-brand-blue" },
   { n: 2, titleKey: "howStep2Title", bodyKey: "howStep2Body", circle: "bg-brand-orange" },
@@ -146,8 +180,46 @@ export async function HubLanding() {
         </div>
       </section>
 
-      {/* ── Perché SAVINT ── */}
+      {/* ── Cosa puoi fare ── */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+        <Eyebrow>{t("eyebrowWhat")}</Eyebrow>
+        <h2 className="text-3xl font-black text-slate-900 mb-6">{t("whatTitle")}</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {WHAT_CARDS.map((card) => (
+            <div key={card.titleKey} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <span
+                className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl text-2xl ${card.tint}`}
+                aria-hidden
+              >
+                {card.emoji}
+              </span>
+              <h3 className={`text-lg font-bold mb-1.5 ${card.accent}`}>{t(card.titleKey)}</h3>
+              <p className="text-slate-600 leading-relaxed mb-4">{t(card.bodyKey)}</p>
+              <ul className="space-y-2 text-sm text-slate-700">
+                {card.points.map((k) => (
+                  <li key={k} className="flex items-start gap-2">
+                    <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${card.dot}`} aria-hidden />
+                    {t(k)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-brand-magenta/20 bg-brand-magenta-50 p-6 sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-magenta mb-2">
+            {t("invalsiEyebrow")}
+          </p>
+          <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">{t("invalsiTitle")}</h3>
+          <p className="max-w-3xl text-slate-700 leading-relaxed">
+            {t("invalsiBody", { count: DOMANDE_INVALSI })}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Perché SAVINT ── */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-12">
         <Eyebrow>{t("eyebrowWhy")}</Eyebrow>
         <h2 className="text-3xl font-black text-slate-900 mb-6">{t("whyTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">

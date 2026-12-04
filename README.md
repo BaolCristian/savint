@@ -25,7 +25,7 @@
 
 ## Description
 
-Teachers create quizzes, project them on the interactive whiteboard and students answer in real-time from their phones. Designed to make lessons more engaging and formative assessment more immediate.
+SAVINT brings three tools for the classroom into one place: **live quizzes** that teachers project on the interactive whiteboard while students answer in real time from their phones, **maths exercises** with instant marking that are assigned to a class as homework, and **online tests** that are timed and marked automatically.
 
 > SAVINT is and will always be **free for all schools**. New features will be added progressively to provide an ever-better experience for teachers and students.
 
@@ -37,6 +37,11 @@ Teachers create quizzes, project them on the interactive whiteboard and students
 - **Confidence level**: students indicate how confident they are in their answer, with score bonus or penalty
 - **Excel import**: create quizzes from Excel files, with downloadable template and AI support
 - **Moodle import**: import quizzes from Moodle XML format (multichoice, truefalse, shortanswer, matching, numerical)
+- **Exercises**: a catalogue of maths exercises with variable numbers (each student and each attempt gets different values), instant marking and a worked solution; includes 183 questions from the Italian INVALSI national tests (2011–2015, 2017)
+- **Homework**: assign exercises to a class by topic (drawn at random), from a collection or hand-picked, with opening and due dates; see who completed them and how, exercise by exercise; printable on paper with solutions
+- **Online tests**: timed tests with points per exercise, manual or scheduled start, optional formula sheet and calculator; same or different exercises per student, same or different numbers per student; scores can be adjusted before results are published
+- **Accommodations**: per-student extra time, fewer exercises, calculator and formula sheet
+- **Classes**: read from Google Workspace groups, or created by the teacher with a join code
 - **Teacher dashboard**: create and edit quizzes, session history, advanced statistics
 - **Statistics**: by session, quiz, student, topic, with interactive charts
 - **Sharing**: share quizzes with colleagues with permissions (view/duplicate/edit)
@@ -45,10 +50,11 @@ Teachers create quizzes, project them on the interactive whiteboard and students
 - **Image upload**: upload images in questions or use external URLs
 - **Custom emoticons**: custom avatars for students (just add PNGs to the `public/emoticons/` folder)
 - **Authentication**: login with school Google Workspace
-- **Students recognised from Google groups**: members of the student group or of a class group sign in as students, with no access to the editor or dashboard; classes are read from the groups (foundation of the upcoming Exercises module)
+- **Students recognised from Google groups**: members of the student group or of a class group sign in as students, with no access to the editor or dashboard; classes are read from the groups
 - **Multilingual**: Italian (default) and English, with automatic browser language detection and easy extensibility
 - **Player reconnection**: players who switch apps or lose connection can automatically rejoin within 2 minutes
 - **Session management**: teachers can rejoin active sessions and terminate them from the dashboard; sessions auto-expire after a configurable timeout (default 2 hours)
+- **Time away from the page**: in live quizzes the session detail shows, per player and per question, how often and for how long a student left the quiz page while a question was open
 - **Remove disruptive players**: during the lobby, the teacher can kick a player from the session; the kicked nickname is blocked from rejoining that session
 - **Content moderation**: report system, admin review panel, quiz suspension
 - **Responsive**: optimized for interactive whiteboards (teacher) and phones (students)

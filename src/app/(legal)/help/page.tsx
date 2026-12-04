@@ -4,13 +4,16 @@ export default function HelpPage() {
       <h1>Guida a SAVINT</h1>
 
       <p>
-        <em>Versione 1.0.0 — aggiornato il 16 marzo 2026</em>
+        <em>Versione 1.0.0 — aggiornato il 4 dicembre 2026</em>
       </p>
 
       <p>
-        SAVINT è una piattaforma di quiz interattivi pensata per la didattica.
-        I docenti creano i quiz e li avviano in classe, gli studenti partecipano
-        dai propri dispositivi in tempo reale.
+        SAVINT è una piattaforma per la didattica con tre strumenti: i{" "}
+        <strong>quiz dal vivo</strong>, che il docente avvia in classe e a cui
+        gli studenti partecipano dai propri dispositivi; gli{" "}
+        <strong>esercizi</strong>, che gli studenti svolgono da soli e il
+        docente assegna come compito; le <strong>verifiche online</strong>, a
+        tempo e corrette in automatico.
       </p>
 
       <hr />
@@ -27,7 +30,7 @@ export default function HelpPage() {
             <li><strong>Scelta multipla</strong> — una o più risposte corrette</li>
             <li><strong>Vero / Falso</strong></li>
             <li><strong>Risposta aperta</strong> — lo studente scrive la risposta</li>
-            <li><strong>Ordinamento</strong> — mettere gli elementi nell'ordine corretto</li>
+            <li><strong>Ordinamento</strong> — mettere gli elementi nell&apos;ordine corretto</li>
             <li><strong>Abbinamento</strong> — collegare coppie di elementi</li>
             <li><strong>Trova l&apos;errore</strong> — individuare le righe errate in un testo</li>
             <li><strong>Stima numerica</strong> — indovinare un valore numerico</li>
@@ -70,12 +73,84 @@ export default function HelpPage() {
         Appare la classifica finale con medaglie 🥇🥈🥉 e confetti.
       </p>
 
+      <h3>Dopo la partita</h3>
+      <p>
+        In <strong>Sessioni</strong> trovi ogni partita giocata, con la
+        classifica e il dettaglio domanda per domanda. La colonna{" "}
+        <strong>Uscite dalla scheda</strong> dice quante volte e per quanto
+        tempo ogni giocatore ha lasciato la pagina del quiz mentre una domanda
+        era aperta. È un&apos;indicazione, non una prova: basta una notifica o
+        un cambio di app per farla scattare.
+      </p>
+
       <h3>Importazione quiz</h3>
       <p>Puoi importare quiz da:</p>
       <ul>
         <li><strong>File Excel</strong> — usa il template scaricabile dalla dashboard</li>
         <li><strong>File .qlz</strong> — formato nativo SAVINT (esporta/importa tra docenti)</li>
         <li><strong>Moodle XML</strong> — importa quiz da Moodle</li>
+      </ul>
+
+      <hr />
+
+      <h2>Esercizi, compiti e verifiche (docente)</h2>
+
+      <p>
+        Nel menu <strong>Esercizi</strong> trovi il catalogo degli esercizi di
+        matematica, comprese le domande delle prove INVALSI. In molti esercizi
+        i numeri cambiano a ogni tentativo e da studente a studente; la
+        correzione è immediata.
+      </p>
+
+      <h3>Le classi</h3>
+      <ol>
+        <li>Apri <strong>Classi</strong> e spunta le classi che insegni: potrai assegnare compiti solo a queste.</li>
+        <li>Se la scuola usa i gruppi di Google Workspace, le classi e gli iscritti arrivano da lì.</li>
+        <li>Altrimenti usa <strong>Crea una nuova classe</strong>: ottieni un <strong>codice della classe</strong> da dare agli studenti, che lo inseriscono una sola volta.</li>
+        <li>Con <strong>Misure PDP</strong>, accanto a ogni studente, imposti tempo supplementare, meno esercizi, calcolatrice e formulario: valgono in tutte le verifiche di quella classe.</li>
+      </ol>
+
+      <h3>Assegnare un compito</h3>
+      <ol>
+        <li>Clicca <strong>Nuovo compito</strong> e scegli la classe, con l&apos;eventuale data di apertura e di scadenza.</li>
+        <li>
+          Scegli da dove prendere gli esercizi. Puoi combinare più blocchi:
+          <ul>
+            <li><strong>da un argomento</strong> — indichi quanti prenderne, a caso;</li>
+            <li><strong>da una raccolta</strong> — una tua cartella di esercizi;</li>
+            <li><strong>scelti a mano</strong> — esattamente quelli che vuoi.</li>
+          </ul>
+        </li>
+        <li>Controlla il <strong>riepilogo</strong> e l&apos;<strong>anteprima come la vedono i ragazzi</strong>, poi clicca <strong>Assegna</strong>.</li>
+        <li>In <strong>Compiti</strong> vedi chi ha svolto il compito e con quali risultati, esercizio per esercizio.</li>
+      </ol>
+      <p>
+        Un compito si può anche <strong>stampare</strong> su carta, in più
+        versioni e con le soluzioni per il docente.
+      </p>
+
+      <h3>Preparare una verifica</h3>
+      <ol>
+        <li>In <strong>Nuovo compito</strong>, alla voce <strong>Che cosa prepari</strong>, scegli <strong>Verifica</strong>.</li>
+        <li>Imposta la <strong>durata</strong> e l&apos;<strong>avvio</strong>: quando premi Avvia oppure a un orario.</li>
+        <li>Scegli gli esercizi come per un compito e, per ogni blocco, i <strong>punti per esercizio</strong>.</li>
+        <li>Se vuoi, carica un <strong>formulario</strong> e decidi chi può usare formulario e calcolatrice: nessuno, solo chi ha la misura PDP, tutti.</li>
+        <li>
+          Fai le due scelte sull&apos;estrazione:
+          <ul>
+            <li><strong>Quali esercizi riceve ogni studente</strong> — gli stessi per tutta la classe, oppure diversi per ognuno;</li>
+            <li><strong>Numeri e ordine delle risposte</strong> — diversi per ogni studente (più difficile copiare) oppure uguali per tutti (una sola soluzione da correggere).</li>
+          </ul>
+        </li>
+        <li>Clicca <strong>Crea la verifica</strong>.</li>
+      </ol>
+
+      <h3>Il giorno della verifica</h3>
+      <ul>
+        <li>Dalla pagina della verifica clicca <strong>Avvia</strong>: da quel momento gli studenti possono aprirla.</li>
+        <li>Vedi chi è entrato e chi ha consegnato. Puoi dare minuti in più a tutti e <strong>chiudere</strong> la verifica prima del tempo.</li>
+        <li>Alla fine la correzione è già fatta. Puoi <strong>modificare i punti</strong> di ogni studente, esercizio per esercizio.</li>
+        <li>Gli studenti vedono il risultato solo quando clicchi <strong>Pubblica i risultati</strong>.</li>
       </ul>
 
       <hr />
@@ -109,6 +184,21 @@ export default function HelpPage() {
         <li>Se è abilitata la <strong>confidenza</strong>, indicare alta sicurezza e rispondere correttamente dà un bonus; alta sicurezza con risposta sbagliata dà una penalità.</li>
       </ul>
 
+      <h3>Compiti ed esercizi</h3>
+      <ol>
+        <li>Entra nell&apos;<strong>area studente</strong> con l&apos;account della scuola.</li>
+        <li>La prima volta, se il docente ti ha dato un codice, apri <strong>Hai un codice classe?</strong> e inseriscilo.</li>
+        <li>In <strong>I tuoi compiti</strong> trovi quelli assegnati, con la scadenza. In <strong>Esercizi liberi</strong> puoi allenarti quando vuoi.</li>
+        <li>Dopo ogni risposta vedi subito se è giusta e come si risolve. Puoi ricominciare un esercizio: avrai numeri nuovi.</li>
+      </ol>
+
+      <h3>Verifiche</h3>
+      <ul>
+        <li>La verifica compare nel riquadro <strong>Verifiche</strong> della tua area. Quando il docente la avvia appare il pulsante <strong>Apri la verifica</strong>.</li>
+        <li>Il tempo scorre da quando la verifica è avviata. Puoi passare da un esercizio all&apos;altro e cambiare le risposte finché non consegni.</li>
+        <li>Il risultato lo vedi quando il docente lo pubblica.</li>
+      </ul>
+
       <h3>Connessione</h3>
       <p>
         Se la connessione cade, il sistema tenta di riconnettersi automaticamente.
@@ -123,7 +213,7 @@ export default function HelpPage() {
         <li><strong>Versione</strong>: 1.0.0</li>
         <li><strong>Autore</strong>: Cristian Virgili</li>
         <li><strong>Licenza</strong>: AGPL-3.0</li>
-        <li><strong>Ultimo aggiornamento</strong>: 16 marzo 2026</li>
+        <li><strong>Ultimo aggiornamento</strong>: 4 dicembre 2026</li>
       </ul>
     </article>
   );
