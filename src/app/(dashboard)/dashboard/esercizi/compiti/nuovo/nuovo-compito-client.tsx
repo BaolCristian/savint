@@ -1228,6 +1228,7 @@ export function NuovoCompitoClient({
                     ...(verifica && variabili && !nienteVaria && !numeriUgualiEffettivo ? [tV("numeriAnteprima")] : []),
                   ]}
                   semeComune={verifica && numeriUgualiEffettivo ? semeMostrato : undefined}
+                  verifica={verifica}
                 />
               </div>
             )}

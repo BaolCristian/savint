@@ -13,6 +13,13 @@ vi.mock("@/components/esercizi/player/player-esercizio-lazy", () => ({
   ),
 }));
 
+// La prova vera, che l'anteprima di una verifica mostra al posto del player.
+vi.mock("@/components/esercizi/verifica/esercizio-verifica", () => ({
+  EsercizioVerifica: (props: { esercizio: { seed: string } }) => (
+    <div data-testid="esercizio-verifica" data-seed={props.esercizio.seed} />
+  ),
+}));
+
 import { NuovoCompitoClient, type NuovoCompitoProps } from "../nuovo-compito-client";
 
 const CLASSI = [
@@ -867,10 +874,12 @@ describe("NuovoCompitoClient — numeri uguali o diversi", () => {
     fireEvent.click(screen.getByRole("button", { name: "Anteprima come la vedono i ragazzi" }));
     const avvisoNumeri = "I numeri e l'ordine delle risposte che vedi sono un esempio: ogni studente avrà i suoi.";
     expect(screen.getByText(avvisoNumeri)).toBeInTheDocument();
-    expect(screen.getByTestId("player").getAttribute("data-seed")).not.toContain(":numeri:");
+    // Una verifica si vede come nella prova, non nel player dei compiti.
+    expect((await screen.findByTestId("esercizio-verifica")).getAttribute("data-seed")).not.toContain(":numeri:");
+    expect(screen.queryByTestId("player")).toBeNull();
     fireEvent.click(numeriUguali());
     // Il seme che la pagina manda alla rotta (`seme`, qui "s0") e la versione.
-    expect(screen.getByTestId("player")).toHaveAttribute("data-seed", "s0:numeri:v1");
+    expect(await screen.findByTestId("esercizio-verifica")).toHaveAttribute("data-seed", "s0:numeri:v1");
     expect(screen.queryByText(avvisoNumeri)).toBeNull();
   });
 

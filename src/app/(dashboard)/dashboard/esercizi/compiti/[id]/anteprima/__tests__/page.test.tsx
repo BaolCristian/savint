@@ -21,7 +21,7 @@ vi.mock("next-intl/server", () => ({
     valori ? `${chiave}:${JSON.stringify(valori)}` : chiave),
   getLocale: vi.fn(async () => "it"),
 }));
-const anteprimaProps = vi.hoisted(() => ({ ultime: null as null | { semeComune?: string; avviso?: string | string[]; esercizi: { versioneId?: string }[] } }));
+const anteprimaProps = vi.hoisted(() => ({ ultime: null as null | { verifica?: boolean; semeComune?: string; avviso?: string | string[]; esercizi: { versioneId?: string }[] } }));
 // Il componente vero resta com'è (gli altri test leggono il suo player): qui
 // si registra soltanto che cosa la pagina gli passa.
 vi.mock("@/components/esercizi/compito/anteprima-compito", async (importaOriginale) => {
@@ -35,6 +35,10 @@ vi.mock("@/components/esercizi/compito/anteprima-compito", async (importaOrigina
 });
 vi.mock("@/components/esercizi/player/player-esercizio-lazy", () => ({
   PlayerEsercizioLazy: (props: { esercizioId: string }) => <div data-testid="player" data-esercizio-id={props.esercizioId} />,
+}));
+
+vi.mock("@/components/esercizi/verifica/esercizio-verifica", () => ({
+  EsercizioVerifica: () => <div data-testid="esercizio-verifica" />,
 }));
 
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
@@ -169,6 +173,14 @@ describe("anteprima di un compito assegnato", () => {
     expect(versioniDelloStudente).toHaveBeenCalledWith("comp1", "s1");
     expect(anteprimaProps.ultime?.esercizi.map((e) => e.versioneId)).toEqual(["v4", "v3"]);
     expect(anteprimaProps.ultime?.semeComune).toBe("seme-comp1");
+  });
+
+  it("verifica: l'anteprima è quella della prova, compito: quella di sempre", async () => {
+    await rendi();
+    expect(anteprimaProps.ultime?.verifica).toBeFalsy();
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, tipo: "VERIFICA", verifica: { numeriUguali: true } } as never);
+    await rendi();
+    expect(anteprimaProps.ultime?.verifica).toBe(true);
   });
 
   it("compito: nessun seme comune", async () => {

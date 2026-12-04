@@ -742,7 +742,13 @@ export async function monitoraggioVerifica(
     titolo: compito.batteria.name,
     classe: compito.classe.name,
     oraServer: ora,
-    conTempoResiduo: righe.filter((r) => (r.secondiResidui ?? 0) > 0).length,
+    // Chi ha la prova aperta (entrato o in recupero, non consegnato) e
+    // ancora tempo: quelle che «Chiudi» consegnerebbe. Chi non è mai entrato
+    // ha anche lui un tempo residuo, ma nessuna prova da chiudere.
+    conTempoResiduo: righe.filter((r) => {
+      const p = perStudente.get(r.studentId);
+      return p != null && aperta(p) && (r.secondiResidui ?? 0) > 0;
+    }).length,
     recuperiAperti: righe.filter((r) => r.recupero && perStudente.get(r.studentId)!.consegnataAt == null).length,
     righe,
   };

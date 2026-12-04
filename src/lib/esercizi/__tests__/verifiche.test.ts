@@ -371,6 +371,8 @@ describe("recuperi", () => {
 
     m = (await monitoraggioVerifica(id, docenteId, dopo(31)))!;
     expect(m.recuperiAperti).toBe(2);
+    // Anche il recupero non ancora iniziato (studenti[2]) è una prova
+    // aperta: chiudendo si consegnerebbe, quindi conta.
     expect(m.conTempoResiduo).toBe(2);
     expect(riga(studenti[0]!)).toMatchObject({ recupero: true, stato: "in_corso", scadenza: dopo(30 + 78) });
 
@@ -442,7 +444,9 @@ describe("monitoraggioVerifica", () => {
     });
     expect(riga(studenti[1]!)).toMatchObject({ stato: "non_entrato", risposti: 0, totale: 2, uscite: 0, secondiFuori: 0 });
     expect(riga(studenti[2]!)).toMatchObject({ stato: "non_entrato", totale: 3, scadenza: dopo(60), recuperabile: true });
-    expect(m.conTempoResiduo).toBe(3);
+    // Solo chi ha la prova aperta: i due mai entrati non hanno nulla da
+    // consegnare alla chiusura e non contano fra chi «ha ancora tempo».
+    expect(m.conTempoResiduo).toBe(1);
 
     expect(await monitoraggioVerifica(id, estraneoId, dopo(10))).toBeNull();
   });

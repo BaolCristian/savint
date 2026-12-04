@@ -399,6 +399,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
           oraServer={dati.oraServer}
           trascorsiMs={Math.max(0, adesso - ricevutoAt)}
           occupato={occupato}
+          inCorso={dati.verifica.stato === "IN_CORSO"}
           onAzione={esegui}
         />
       )}

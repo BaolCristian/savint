@@ -42,9 +42,24 @@ export interface RevisioneEsercizioProps {
   content: unknown;
   state: QuestionState | null;
   locale: "it" | "en";
+  /** La pagina del docente: il feedback del motore, scritto per lo studente
+   * («La tua risposta è corretta.»), si legge in terza persona. */
+  vistaDocente?: boolean;
 }
 
 const nessunCambio = () => {};
+
+/** Il feedback del motore in terza persona, per il docente: «La tua
+ * risposta» → «La risposta», «Your answer» → «The answer». Solo queste
+ * parole: il resto del messaggio (e i messaggi scritti dall'autore
+ * dell'esercizio) non cambia. */
+export function feedbackInTerzaPersona(messaggio: string): string {
+  return messaggio
+    .replace(/\bLa tua risposta\b/g, "La risposta")
+    .replace(/\bla tua risposta\b/g, "la risposta")
+    .replace(/\bYour answer\b/g, "The answer")
+    .replace(/\byour answer\b/g, "the answer");
+}
 
 /**
  * Un esercizio della verifica rivisto dopo la consegna, in sola lettura: la
@@ -54,7 +69,7 @@ const nessunCambio = () => {};
  * pagina dei risultati (del docente, o dello studente dopo la
  * pubblicazione), non un ripasso guidato.
  */
-export function RevisioneEsercizio({ seed, content, state, locale }: RevisioneEsercizioProps) {
+export function RevisioneEsercizio({ seed, content, state, locale, vistaDocente = false }: RevisioneEsercizioProps) {
   const t = useTranslations("esercizi.verifica.risultati.revisione");
   const [revisione, setRevisione] = useState<Revisione | null>(null);
   const [errore, setErrore] = useState(false);
@@ -100,7 +115,7 @@ export function RevisioneEsercizio({ seed, content, state, locale }: RevisioneEs
           <div key={pubblica.path} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <InputParte parte={pubblica} valore={risposta} onChange={nessunCambio} disabilitato />
             {feedback.map((voce, i) => (
-              <VoceFeedback key={i} voce={voce} />
+              <VoceFeedback key={i} voce={vistaDocente ? { ...voce, message: feedbackInTerzaPersona(voce.message) } : voce} />
             ))}
             {pubblica.type !== "information" && (
               <div className="rounded-md bg-muted/50 p-3 text-sm">

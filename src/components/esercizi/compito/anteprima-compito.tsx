@@ -1,11 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlayerEsercizioLazy } from "@/components/esercizi/player/player-esercizio-lazy";
 import { semeNumeriUguali } from "@/lib/esercizi/seme-numeri";
+import { contenutoPerVerifica } from "@/lib/esercizi/verifica-regole";
+
+/** L'esercizio della prova di verifica, lo stesso che vede lo studente
+ * (niente «Invia», punteggio né correzione). Pigro come il player: porta con
+ * sé il motore, che non deve entrare nel primo caricamento della pagina. */
+const EsercizioVerifica = dynamic(
+  () => import("@/components/esercizi/verifica/esercizio-verifica").then((m) => m.EsercizioVerifica),
+  { ssr: false },
+);
+
+/** Le risposte di prova dell'anteprima non vanno da nessuna parte. */
+function nessunSalvataggio() {}
 
 /** Un sorteggio per i numeri dell'anteprima — stessa tecnica di
  * `nuovoSorteggio` in anteprima-docente-client.tsx: non un identificatore
@@ -39,6 +52,11 @@ export type EsercizioInAnteprima = { esercizioId: string; versioneId?: string; t
  * `versioneId` usa `semeNumeriUguali(semeComune, versioneId)`, cioè proprio
  * il seme che avranno gli studenti: i numeri visti sono i loro.
  *
+ * `verifica`: l'anteprima di una verifica mostra ogni esercizio come nella
+ * prova (`EsercizioVerifica`, contenuto ripulito da `contenutoPerVerifica`):
+ * senza «Invia», punteggio né correzione, che lo studente non vede fino
+ * alla pubblicazione. Le risposte restano nel componente, non si salvano.
+ *
  * Un solo seme per tutta l'anteprima, scelto al montaggio: chi cambia
  * l'estrazione rimonta il componente (`key`), e un esercizio rivisto con
  * "Indietro" ha gli stessi numeri di prima. */
@@ -47,11 +65,13 @@ export function AnteprimaCompito({
   locale,
   avviso,
   semeComune,
+  verifica = false,
 }: {
   esercizi: EsercizioInAnteprima[];
   locale: "it" | "en";
   avviso?: string | string[];
   semeComune?: string;
+  verifica?: boolean;
 }) {
   const t = useTranslations("esercizi.nuovoCompito.anteprimaCompito");
   const [indice, setIndice] = useState(0);
@@ -101,16 +121,32 @@ export function AnteprimaCompito({
           seme diverso, se il docente passa da numeri diversi a uguali con
           l'anteprima aperta — deve rimontarlo da capo. */}
       <div key={`${i}-${corrente.esercizioId}-${seed}`} className="rounded-lg border bg-background p-2 sm:p-3">
-        <PlayerEsercizioLazy
-          tentativoId={`anteprima-compito-${i}-${corrente.esercizioId}-${sorteggio}`}
-          esercizioId={corrente.esercizioId}
-          seed={seed}
-          content={corrente.content}
-          statoIniziale={null}
-          lastActivityAt={new Date()}
-          locale={locale}
-          soloLocale
-        />
+        {verifica ? (
+          <EsercizioVerifica
+            esercizio={{
+              tentativoId: `anteprima-compito-${i}-${corrente.esercizioId}-${sorteggio}`,
+              numero: i + 1,
+              seed,
+              content: contenutoPerVerifica(corrente.content),
+              state: null,
+            }}
+            locale={locale}
+            disabilitato={false}
+            onStato={nessunSalvataggio}
+            onUscitaCampo={nessunSalvataggio}
+          />
+        ) : (
+          <PlayerEsercizioLazy
+            tentativoId={`anteprima-compito-${i}-${corrente.esercizioId}-${sorteggio}`}
+            esercizioId={corrente.esercizioId}
+            seed={seed}
+            content={corrente.content}
+            statoIniziale={null}
+            lastActivityAt={new Date()}
+            locale={locale}
+            soloLocale
+          />
+        )}
       </div>
     </section>
   );
