@@ -205,4 +205,6 @@ export interface ClientToServerEvents {
   changeAvatar: (data: { avatar: string }) => void;
   /** Host only: stop the game and delete it with all its answers */
   cancelGame: () => void;
+  /** Presenza del giocatore durante la domanda */
+  ps: (data: { on: boolean }) => void;
 }

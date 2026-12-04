@@ -266,8 +266,9 @@ model Question {
   options           Json
   confidenceEnabled Boolean      @default(false)
 
-  quiz    Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  answers Answer[]
+  quiz      Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers   Answer[]
+  presences PlayerPresence[]
 }
 
 model QuizShare {
@@ -295,8 +296,9 @@ model Session {
   createdAt DateTime      @default(now())
 
   quiz    Quiz     @relation(fields: [quizId], references: [id])
-  host    User     @relation(fields: [hostId], references: [id])
-  answers Answer[]
+  host      User             @relation(fields: [hostId], references: [id])
+  answers   Answer[]
+  presences PlayerPresence[]
 }
 
 model Answer {
@@ -311,6 +313,20 @@ model Answer {
   score           Int
   confidenceLevel Int?
   createdAt       DateTime @default(now())
+
+  session  Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionId, playerName])
+}
+
+model PlayerPresence {
+  id         String @id @default(cuid())
+  sessionId  String
+  questionId String
+  playerName String
+  count      Int
+  totalMs    Int
 
   session  Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)

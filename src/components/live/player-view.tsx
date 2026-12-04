@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ANSWER_TILES, CONFETTI_COLORS, GAME, PODIUM_TIMELINE } from "@/lib/game-theme";
 import { useSocket } from "@/lib/socket/client";
+import { usePresenza } from "./usa-presenza";
 import { fetchCustomEmoticons, buildCategories, randomEmoji, isCustomAvatar } from "@/lib/emoji-avatars";
 import { useSearchParams } from "next/navigation";
 import { withBasePath } from "@/lib/base-path";
@@ -631,6 +632,12 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     setPlayerStats(null);
     setPodium(null);
   }, [socket, t]);
+
+  usePresenza(
+    phase === "question" && !submitted && !testMode,
+    (on) => socket?.emit("ps", { on }),
+    questionData?.questionIndex,
+  );
 
   /* ---------- render phases ---------- */
 

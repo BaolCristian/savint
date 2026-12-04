@@ -3,6 +3,15 @@ import { Server as SocketIOServer, Socket } from "socket.io";
 import { prisma } from "@/lib/db/client";
 import { applyConfidence, scoreAnswer } from "@/lib/scoring";
 import { classificaGeneraleDopo } from "@/lib/live-classifica";
+import {
+  puoRegistrare,
+  segnaVia,
+  segnaTornato,
+  chiudiTutti,
+  righe,
+  type RegistroPresenze,
+} from "@/lib/live-presenza";
+import { salvaPresenze } from "@/lib/live-presenza-db";
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -85,6 +94,8 @@ interface GameState {
    */
   answeredBy: Set<string>;
   confidenceBy: Set<string>;
+  /** Presenza dei giocatori nella domanda in corso; salvata a fine domanda */
+  presenze: RegistroPresenze;
 }
 
 const games = new Map<string, GameState>(); // keyed by sessionId
@@ -403,6 +414,7 @@ export function setupSocketHandlers(io: TypedIO) {
             phase: "lobby",
             answeredBy: new Set(),
             confidenceBy: new Set(),
+            presenze: new Map(),
           });
         }
 
@@ -457,6 +469,10 @@ export function setupSocketHandlers(io: TypedIO) {
           });
           recoveredScore = dbAnswers.reduce((sum, a) => sum + a.score, 0);
         }
+
+        // A player back on a new socket is present again: close any interval
+        // the old, dead socket left open (it will never send the return).
+        if (existingPlayer) segnaTornato(game.presenze, playerName, Date.now());
 
         // Add / update player
         game.players.set(playerName, {
@@ -630,6 +646,7 @@ export function setupSocketHandlers(io: TypedIO) {
       // await, so a second message sent together with the first stops here.
       if (game.answeredBy.has(currentPlayerName)) return;
       game.answeredBy.add(currentPlayerName);
+      segnaTornato(game.presenze, currentPlayerName, Date.now());
 
       // Already in the database (e.g. answered before a server restart)
       const existingAnswer = await prisma.answer.findUnique({
@@ -777,6 +794,32 @@ export function setupSocketHandlers(io: TypedIO) {
     });
 
     // ------------------------------------------------------------------
+    // ps — presenza del giocatore durante la domanda, finché non risponde
+    // ------------------------------------------------------------------
+    socket.on("ps", (data) => {
+      if (!currentSessionId || !currentPlayerName) return;
+      const game = games.get(currentSessionId);
+      if (!game) return;
+      // Only the player's current socket speaks for them (not a kicked or
+      // superseded one)
+      if (game.players.get(currentPlayerName)?.socketId !== socket.id) return;
+      const on = (data as { on?: unknown } | null | undefined)?.on;
+      if (on === true) {
+        segnaTornato(game.presenze, currentPlayerName, Date.now());
+      } else if (on === false) {
+        if (
+          puoRegistrare({
+            phase: game.phase,
+            playerName: currentPlayerName,
+            haRisposto: game.answeredBy.has(currentPlayerName),
+          })
+        ) {
+          segnaVia(game.presenze, currentPlayerName, Date.now());
+        }
+      }
+    });
+
+    // ------------------------------------------------------------------
     // showResults (host only)
     // ------------------------------------------------------------------
     socket.on("showResults", async () => {
@@ -793,6 +836,11 @@ export function setupSocketHandlers(io: TypedIO) {
       if (!game) return;
 
       try {
+        // Stopped while a question is open: runShowResults never runs for it,
+        // so its presence is closed and saved here, before the game is dropped
+        const open = game.phase === "in-question" ? game.questions[game.currentQuestionIndex] : undefined;
+        if (open) chiudiPresenze(game, open.id);
+
         await prisma.session.update({
           where: { id: game.sessionId },
           data: { status: "FINISHED", endedAt: new Date() },
@@ -901,6 +949,8 @@ export function setupSocketHandlers(io: TypedIO) {
       // Restore player with updated socket ID
       player.socketId = socket.id;
       game.players.set(playerName, player);
+      // Back on a new socket: close any interval the old socket left open
+      segnaTornato(game.presenze, playerName, Date.now());
 
       currentSessionId = sessionId;
       currentPlayerName = playerName;
@@ -1016,6 +1066,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
       game.kickedNames.add(playerName);
       game.players.delete(playerName);
+      segnaTornato(game.presenze, playerName, Date.now());
       // The token dies with the kick: no way back through rejoinSession
       game.playerTokens.delete(playerName);
 
@@ -1131,6 +1182,7 @@ export function setupSocketHandlers(io: TypedIO) {
       if (!game) return;
 
       game.players.delete(currentPlayerName);
+      segnaTornato(game.presenze, currentPlayerName, Date.now());
       socket.leave(room(currentSessionId));
       // In the waiting room nothing is tied to the name yet: leaving frees
       // it. Once the game has started the token stays, guarding the score.
@@ -1172,6 +1224,8 @@ export function setupSocketHandlers(io: TypedIO) {
       // a dead connection well after the phone has reconnected): this late
       // close must not detach them.
       if (player.socketId !== socket.id) return;
+
+      segnaTornato(game.presenze, currentPlayerName, Date.now());
 
       // Mark player as disconnected (clear socketId so name check works)
       player.socketId = "";
@@ -1251,6 +1305,14 @@ async function buildFinalLeaderboard(game: GameState) {
   return leaderboard;
 }
 
+/** Fine domanda: chiude gli intervalli aperti e salva il registro (non nelle sessioni di prova). */
+function chiudiPresenze(game: GameState, questionId: string) {
+  chiudiTutti(game.presenze, Date.now());
+  if (!game.isTest) {
+    void salvaPresenze(prisma, game.sessionId, questionId, righe(game.presenze));
+  }
+}
+
 /** Run the showResults logic (extracted so test-mode auto-advance can reuse it) */
 async function runShowResults(io: TypedIO, game: GameState) {
   if (game.currentQuestionIndex < 0) return;
@@ -1260,6 +1322,8 @@ async function runShowResults(io: TypedIO, game: GameState) {
   // Closed before anything is sent or awaited: the reveal carries the
   // correct answer, nobody may answer once it is on its way.
   game.phase = "between-questions";
+
+  chiudiPresenze(game, question.id);
 
   try {
     const dbAnswers = await prisma.answer.findMany({
@@ -1382,6 +1446,7 @@ function emitQuestion(io: TypedIO, game: GameState, index: number) {
   game.phase = "in-question";
   game.answeredBy.clear();
   game.confidenceBy.clear();
+  game.presenze.clear();
 
   // Reset per-round deltas
   for (const player of game.players.values()) {

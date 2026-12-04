@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth/config";
 import { prisma } from "@/lib/db/client";
@@ -21,8 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SessionStatsCharts } from "@/components/stats/session-stats-charts";
+import { daSegnalare, riepilogoPerGiocatore, soloPresenze } from "@/lib/live-presenza";
+import { testiPresenza } from "@/lib/live-presenza-testi";
 
 export default async function SessionDetailPage({
   params,
@@ -33,6 +36,7 @@ export default async function SessionDetailPage({
   const t = await getTranslations("sessions");
   const tc = await getTranslations("common");
   const tq = await getTranslations("questionEditor");
+  const tp = testiPresenza(await getLocale());
   const authSession = await auth();
   if (!authSession?.user?.id) redirect("/api/auth/signin");
 
@@ -45,6 +49,7 @@ export default async function SessionDetailPage({
         },
       },
       answers: true,
+      presences: true,
     },
   });
 
@@ -76,6 +81,9 @@ export default async function SessionDetailPage({
       pctCorrect,
       avgTimeMs: avgTime,
       totalAnswers,
+      presenze: session.presences
+        .filter((p) => p.questionId === q.id)
+        .sort((a, b) => a.playerName.localeCompare(b.playerName)),
     };
   });
 
@@ -99,6 +107,18 @@ export default async function SessionDetailPage({
   const leaderboard = [...playerMap.entries()]
     .map(([name, data]) => ({ name, ...data }))
     .sort((a, b) => b.score - a.score);
+
+  // Presenza: riepilogo per giocatore; chi compare solo qui va in fondo con 0 punti
+  const presenzaPerGiocatore = riepilogoPerGiocatore(session.presences, session.answers);
+  const classifica = [
+    ...leaderboard,
+    ...soloPresenze(playerMap.keys(), session.presences).map((name) => ({
+      name,
+      score: 0,
+      correct: 0,
+      total: 0,
+    })),
+  ];
 
   const bestStudent = leaderboard.length > 0 ? leaderboard[0] : null;
   const worstStudent = leaderboard.length > 1 ? leaderboard[leaderboard.length - 1] : null;
@@ -364,7 +384,7 @@ export default async function SessionDetailPage({
             <CardTitle className="text-base">{t("leaderboard")}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {leaderboard.length === 0 ? (
+            {classifica.length === 0 ? (
               <p className="text-muted-foreground text-sm p-4">{t("noParticipants")}</p>
             ) : (
               <Table>
@@ -373,25 +393,42 @@ export default async function SessionDetailPage({
                     <TableHead className="w-10 pl-4">#</TableHead>
                     <TableHead>{t("player")}</TableHead>
                     <TableHead className="text-right">{t("score")}</TableHead>
-                    <TableHead className="text-right pr-4">{t("pctCorrect")}</TableHead>
+                    <TableHead className="text-right">{t("pctCorrect")}</TableHead>
+                    <TableHead className="text-right pr-4">{tp.colonna}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {leaderboard.map((player, idx) => {
+                  {classifica.map((player, idx) => {
                     const playerPct = player.total > 0 ? Math.round((player.correct / player.total) * 100) : 0;
+                    const presenza = presenzaPerGiocatore.get(player.name);
                     return (
                       <TableRow key={player.name}>
                         <TableCell className="pl-4 font-semibold text-muted-foreground">
-                          {idx < 3 ? ["🥇", "🥈", "🥉"][idx] : idx + 1}
+                          {idx >= leaderboard.length ? "—" : idx < 3 ? ["🥇", "🥈", "🥉"][idx] : idx + 1}
                         </TableCell>
                         <TableCell className="font-medium">{player.name}</TableCell>
                         <TableCell className="text-right tabular-nums font-semibold">
                           {player.score.toLocaleString()}
                         </TableCell>
-                        <TableCell className="text-right pr-4">
+                        <TableCell className="text-right">
                           <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${pctBg(playerPct)} ${pctColor(playerPct)}`}>
                             {playerPct}%
                           </span>
+                        </TableCell>
+                        <TableCell className="text-right pr-4 text-xs tabular-nums whitespace-nowrap">
+                          {presenza ? (
+                            <>
+                              <span className={daSegnalare(presenza) ? "font-semibold text-amber-600 dark:text-amber-400" : ""}>
+                                {daSegnalare(presenza) && "⚠ "}
+                                {tp.volte(presenza.count)} · {tp.durata(presenza.totalMs)}
+                              </span>
+                              <span className="block text-[11px] text-muted-foreground">
+                                {tp.inDomande(presenza.domande, totalQuestions)} · {tp.giusteDopo(presenza.giusteDopo, presenza.domande)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
@@ -420,29 +457,45 @@ export default async function SessionDetailPage({
               </TableHeader>
               <TableBody>
                 {questionStats.map((q) => (
-                  <TableRow key={q.number}>
-                    <TableCell className="pl-4 font-semibold text-muted-foreground">{q.number}</TableCell>
-                    <TableCell className="max-w-[200px] lg:max-w-xs truncate" title={q.text}>{q.text}</TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge variant="outline" className="text-xs">
-                        {questionTypeLabel[q.type] ?? q.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {q.totalAnswers > 0 ? (
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${pctBg(q.pctCorrect)} ${pctColor(q.pctCorrect)}`}>
-                          {q.pctCorrect.toFixed(0)}%
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground text-xs">N/A</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right pr-4 tabular-nums text-sm">
-                      {q.totalAnswers > 0
-                        ? `${(q.avgTimeMs / 1000).toFixed(1)}s`
-                        : <span className="text-muted-foreground">N/A</span>}
-                    </TableCell>
-                  </TableRow>
+                  <Fragment key={q.number}>
+                    <TableRow>
+                      <TableCell className="pl-4 font-semibold text-muted-foreground">{q.number}</TableCell>
+                      <TableCell className="max-w-[200px] lg:max-w-xs truncate" title={q.text}>{q.text}</TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant="outline" className="text-xs">
+                          {questionTypeLabel[q.type] ?? q.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {q.totalAnswers > 0 ? (
+                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${pctBg(q.pctCorrect)} ${pctColor(q.pctCorrect)}`}>
+                            {q.pctCorrect.toFixed(0)}%
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">N/A</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right pr-4 tabular-nums text-sm">
+                        {q.totalAnswers > 0
+                          ? `${(q.avgTimeMs / 1000).toFixed(1)}s`
+                          : <span className="text-muted-foreground">N/A</span>}
+                      </TableCell>
+                    </TableRow>
+                    {q.presenze.length > 0 && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell />
+                        <TableCell colSpan={4} className="pt-0 pr-4 text-xs text-muted-foreground whitespace-normal">
+                          <span className="font-medium">{tp.perDomanda}:</span>{" "}
+                          {q.presenze.map((p, i) => (
+                            <span key={p.playerName}>
+                              {i > 0 && ", "}
+                              {p.playerName} ({tp.volte(p.count)} · {tp.durata(p.totalMs)})
+                            </span>
+                          ))}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>
