@@ -258,7 +258,7 @@ describe("ProvaVerificaClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: p.consegna }));
     const dialogo = screen.getByRole("alertdialog");
-    expect(dialogo.textContent).toContain("1 parti senza risposta");
+    expect(dialogo.textContent).toContain("C'è 1 parte senza risposta. Consegnare?");
     fireEvent.click(screen.getByRole("button", { name: p.consegnaConferma }));
     await act(() => vi.advanceTimersByTimeAsync(0));
 

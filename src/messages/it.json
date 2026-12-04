@@ -2302,7 +2302,7 @@
       "fuoriSpiegazione": "L'uscita è stata registrata. La verifica continua e il tempo scorre.",
       "rientra": "Rientra",
       "consegnaTitolo": "Consegnare la verifica?",
-      "consegnaDomanda": "Ci sono {n} parti senza risposta. Consegnare?",
+      "consegnaDomanda": "{n, plural, one {C'è # parte senza risposta} other {Ci sono # parti senza risposta}}. Consegnare?",
       "consegnaTutteRisposte": "Dopo la consegna non potrai più cambiare le risposte.",
       "consegnaConferma": "Sì, consegna",
       "annulla": "Annulla",

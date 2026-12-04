@@ -2302,7 +2302,7 @@
       "fuoriSpiegazione": "The exit has been recorded. The test goes on and time keeps running.",
       "rientra": "Go back",
       "consegnaTitolo": "Hand in the test?",
-      "consegnaDomanda": "There are {n} parts without an answer. Hand in?",
+      "consegnaDomanda": "{n, plural, one {There is # part without an answer} other {There are # parts without an answer}}. Hand in?",
       "consegnaTutteRisposte": "After handing in you can no longer change your answers.",
       "consegnaConferma": "Yes, hand in",
       "annulla": "Cancel",
