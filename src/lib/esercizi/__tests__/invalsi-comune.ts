@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { existsSync, readFileSync } from "fs";
 import path from "path";
 import { jme, loadQuestion, math, variables, type NumbasQuestionJSON, type Question } from "@savint/engine";
@@ -222,6 +222,11 @@ export interface OpzioniProva {
 }
 
 export function provaPacchettoInvalsi({ nome, pacchetto, domande, soluzioni, errori }: OpzioniProva): void {
+  // Una domanda a numeri variabili si prova su SEMI_VARIABILI semi, e ogni
+  // seme carica e corregge l'esercizio da capo: sulla macchina della CI una
+  // sola domanda supera i 5 secondi predefiniti (in locale ne impiega uno
+  // o due). Vale per il file che chiama questa funzione.
+  vi.setConfig({ testTimeout: 60_000 });
   describe(`${nome}: i file`, () => {
     it(`sono ${domande}, uno per domanda, in ordine`, () => {
       expect(pacchetto.map((e) => e.domanda)).toEqual(Array.from({ length: domande }, (_, i) => i + 1));
