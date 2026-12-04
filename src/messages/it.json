@@ -138,7 +138,8 @@
     "forStudentsBody": "i compiti e le verifiche della tua classe.",
     "pinPrompt": "Hai un PIN per un quiz? Non serve accedere.",
     "pinAction": "Inserisci il PIN",
-    "privacy": "Informativa sulla privacy"
+    "privacy": "Informativa sulla privacy",
+    "demoNotice": "Installazione dimostrativa: non inserire dati reali di studenti."
   },
   "student": {
     "areaTitle": "Area studente",

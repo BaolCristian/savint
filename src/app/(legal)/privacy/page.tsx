@@ -4,6 +4,8 @@ export const dynamic = "force-dynamic";
 
 export default function PrivacyPage() {
   const hub = isHubMode();
+  // Installazione dimostrativa (login senza password): non è per classi vere.
+  const demo = !hub && process.env.DEMO_MODE === "true";
   return (
     <article className="prose prose-slate dark:prose-invert max-w-none">
       <h1>Informativa sulla privacy</h1>
@@ -20,6 +22,15 @@ export default function PrivacyPage() {
           installa SAVINT sui propri server è titolare, in modo indipendente,
           dei dati della propria installazione: per quelli vale
           l&apos;informativa della scuola.
+        </p>
+      ) : demo ? (
+        <p>
+          Questa è un&apos;<strong>installazione dimostrativa</strong> di
+          SAVINT, gestita da Cristian Virgili per far provare il sistema. Non è
+          destinata al lavoro con classi vere: <strong>non inserire dati reali
+          di studenti</strong>. Quello che scrivi qui può essere visto da altri
+          visitatori e cancellato in qualsiasi momento. Per usare SAVINT con le
+          tue classi serve l&apos;installazione della tua scuola.
         </p>
       ) : (
         <p>
@@ -77,7 +88,8 @@ export default function PrivacyPage() {
             <li>
               le <strong>misure PDP</strong> che il docente imposta per uno
               studente: tempo supplementare, meno esercizi, uso di calcolatrice
-              e formulario. Sono visibili solo ai docenti della classe.
+              e formulario. Sono visibili solo ai docenti della classe e
+              all&apos;amministratore dell&apos;installazione.
             </li>
           </ul>
         </>
@@ -127,7 +139,7 @@ export default function PrivacyPage() {
       <p>
         I dati vengono conservati per tutta la durata dell&apos;utilizzo della piattaforma.
         Puoi richiedere la cancellazione del tuo account e dei dati associati
-        contattando {hub ? "il gestore del sito" : "la scuola"}.
+        contattando {hub || demo ? "il gestore del sito" : "la scuola"}.
       </p>
 
       <h2>Diritti dell&apos;utente</h2>

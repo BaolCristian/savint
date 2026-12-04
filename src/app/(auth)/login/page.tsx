@@ -152,6 +152,11 @@ export default function LoginPage() {
                 {t("demoLogin")}
               </p>
             </div>
+            {process.env.NODE_ENV !== "development" && (
+              <p className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
+                {t("demoNotice")}
+              </p>
+            )}
             
             {/* Input field with icon */}
             <div className="relative group">

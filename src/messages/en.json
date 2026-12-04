@@ -138,7 +138,8 @@
     "forStudentsBody": "your class homework and tests.",
     "pinPrompt": "Got a PIN for a quiz? No need to sign in.",
     "pinAction": "Enter the PIN",
-    "privacy": "Privacy notice"
+    "privacy": "Privacy notice",
+    "demoNotice": "Demo installation: do not enter real student data."
   },
   "student": {
     "areaTitle": "Student area",
