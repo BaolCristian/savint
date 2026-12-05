@@ -2328,6 +2328,49 @@
       "apri": "Apri la verifica",
       "vediRisultati": "Vedi i risultati",
       "erroreNonSalvate": "Alcune risposte non sono ancora salvate: controlla la connessione e riprova a consegnare."
+    },
+    "elenco": {
+      "titolo": "Compiti e verifiche",
+      "descrizione": "Tutto quello che hai dato alle tue classi. Ogni riga dice che cos'è, a che punto è e qual è il passo successivo.",
+      "tipo": {
+        "COMPITO": "Compito",
+        "VERIFICA": "Verifica"
+      },
+      "filtroTipo": "Mostra",
+      "filtri": {
+        "tutti": "Tutti",
+        "compiti": "Compiti",
+        "verifiche": "Verifiche"
+      },
+      "filtroClasse": "Classe",
+      "tutteLeClassi": "Tutte le classi",
+      "nessuno": "Non hai ancora dato compiti né verifiche. Comincia da «Nuovo compito».",
+      "nessunoFiltro": "Niente con questi filtri.",
+      "esercizi": "{n, plural, one {# esercizio} other {# esercizi}}",
+      "fase": {
+        "da_avviare": "Da avviare",
+        "programmata": "Si avvia da sola: {quando}",
+        "in_corso": "In corso",
+        "da_pubblicare": "Chiusa, risultati da pubblicare",
+        "pubblicata": "Risultati pubblicati",
+        "nuovi_da_pubblicare": "Risultati pubblicati, nuove prove da pubblicare",
+        "non_aperto": "Non ancora aperto: si apre il {data}",
+        "assegnato": "Assegnato",
+        "scaduto": "Scaduto",
+        "completato": "Tutti hanno consegnato"
+      },
+      "consegnate": "{n} su {m} hanno consegnato",
+      "consegnati": "{n} su {m} hanno consegnato",
+      "scadenza": "scadenza {data}",
+      "nessunaScadenza": "senza scadenza",
+      "azione": {
+        "avvia": "Prepara e avvia",
+        "apri": "Apri",
+        "segui": "Segui lo svolgimento",
+        "risultati": "Vedi i risultati"
+      },
+      "azioneDi": "{azione}: {titolo}, {classe}",
+      "vediTutti": "Tutti i compiti e le verifiche"
     }
   },
   "eserciziIngresso": {

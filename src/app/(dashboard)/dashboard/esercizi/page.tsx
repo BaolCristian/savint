@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardPlus, CalendarClock, ArrowRight, Sparkles, FileUp, FilePlus } from "lucide-react";
+import { ChevronRight, ClipboardPlus, ArrowRight, Sparkles, FileUp, FilePlus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { classiDelDocente } from "@/lib/esercizi/classi";
-import { compitiDellaClasse } from "@/lib/esercizi/compiti";
+import { elencoCompitiEVerifiche } from "@/lib/esercizi/elenco-compiti";
 import { AREE, type Area } from "./aree";
+import { ElencoCompiti } from "./compiti/elenco-compiti";
 
-// Quanti compiti gia' dati mostrare qui, per classe. La pagina dei compiti
-// li elenca tutti; qui servono gli ultimi, quelli che il docente ha appena
-// dato o sta per rinnovare. `compitiDellaClasse` li restituisce gia' dal
-// piu' recente, quindi basta tagliare.
-const COMPITI_RECENTI_PER_CLASSE = 3;
+// Quanti compiti e verifiche mostrare qui: gli ultimi dati, quelli che il
+// docente sta seguendo. L'elenco intero è nella pagina «Compiti e
+// verifiche»; qui è lo STESSO elenco (stesse righe, stesso stato, stesso
+// pulsante), solo più corto: prima c'era una seconda versione con un altro
+// aspetto, che non diceva lo stato.
+const RECENTI = 5;
 
 // Task 4 (docente-via-veloce): la pagina non è più cinque riquadri di pari
 // peso. Erano una sequenza obbligata travestita da scelta — dichiarare le
@@ -34,29 +36,19 @@ const COMPITI_RECENTI_PER_CLASSE = 3;
 // conosce già, ma il docente non deve più saperla nominare per assegnare.
 export default async function Page() {
   const session = await redirectUnlessTeacher();
-  const [t, tCompiti, tNuovo, tUi, locale] = await Promise.all([
+  const [t, tCompiti, tNuovo, tUi, tElenco, locale] = await Promise.all([
     getTranslations("esercizi"),
     getTranslations("esercizi.compiti"),
     getTranslations("esercizi.nuovoCompito"),
     getTranslations("teacherExercisesUi"),
+    getTranslations("esercizi.elenco"),
     getLocale(),
   ]);
 
-  // Le classi che il docente ha dichiarato di insegnare: servono per i
-  // compiti gia' dati qui sotto.
+  // Le classi che il docente ha dichiarato di insegnare: senza, nessun
+  // compito da mostrare.
   const insegnate = await classiDelDocente(session.user.id);
-
-  // I compiti gia' dati, classe per classe (`compitiDellaClasse` lavora per
-  // classe), col nome della classe accanto — lo stesso accorpamento della
-  // pagina dei compiti, tagliato ai piu' recenti.
-  const compitiPerClasse = await Promise.all(
-    insegnate.map(async (c) => {
-      const compiti = await compitiDellaClasse(c.id);
-      return compiti.slice(0, COMPITI_RECENTI_PER_CLASSE).map((compito) => ({ ...compito, classe: c.name }));
-    }),
-  );
-  const compiti = compitiPerClasse.flat();
-  const adesso = new Date();
+  const recenti = insegnate.length > 0 ? await elencoCompitiEVerifiche(session.user.id, { limite: RECENTI }) : [];
 
   // Le tappe, nell'ordine in cui si fanno. La raccolta e' facoltativa: un
   // compito si puo' comporre anche pescando per argomento.
@@ -131,50 +123,20 @@ export default async function Page() {
               <AREE.compiti.icona className="h-4 w-4" />
             </span>
             <Link href={AREE.compiti.href} className="inline-flex items-center gap-1 hover:underline">
-              {t("navCompiti")}
+              {tElenco("titolo")}
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>
           </h2>
-          {compiti.length === 0 ? (
+          {recenti.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{tCompiti("nessunCompito")}</p>
           ) : (
-            <ul className="space-y-2">
-              {compiti.map((c) => {
-                const verifica = c.tipo === "VERIFICA";
-                const scaduto = c.dueAt !== null && c.dueAt < adesso;
-                return (
-                  <li
-                    key={c.id}
-                    className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-border border-l-4 bg-card px-4 py-3 text-sm shadow-sm ${
-                      verifica ? "border-l-brand-magenta" : "border-l-brand-orange"
-                    }`}
-                  >
-                    {/* Una verifica ha la sua pagina, come nell'elenco dei compiti. */}
-                    <span className="flex min-w-0 items-center gap-2">
-                      {verifica && (
-                        <span className="rounded-full bg-brand-magenta/10 px-2 py-0.5 text-xs font-semibold text-brand-magenta">
-                          {tCompiti("etichettaVerifica")}
-                        </span>
-                      )}
-                      <Link
-                        href={verifica ? `/dashboard/esercizi/verifiche/${c.id}` : `/dashboard/esercizi/compiti/${c.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {c.batteria} — {c.classe}
-                      </Link>
-                    </span>
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <span className={`inline-flex items-center gap-1 ${scaduto ? "font-medium text-destructive" : ""}`}>
-                        <CalendarClock className="h-3.5 w-3.5" aria-hidden />
-                        {c.dueAt ? tCompiti("compitoScadenza", { quando: c.dueAt.toLocaleDateString(locale) }) : tCompiti("nessunaScadenza")}
-                      </span>
-                      <span aria-hidden>·</span>
-                      <span>{tCompiti("eserciziCount", { n: c.esercizi })}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <ElencoCompiti righe={recenti} t={tElenco} locale={locale === "en" ? "en" : "it"} />
+              <Link href={AREE.compiti.href} className="inline-flex items-center gap-1 text-sm font-medium text-brand-blue hover:underline">
+                {tElenco("vediTutti")}
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </>
           )}
         </section>
       )}

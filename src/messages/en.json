@@ -2328,6 +2328,49 @@
       "apri": "Open the test",
       "vediRisultati": "See the results",
       "erroreNonSalvate": "Some answers are not saved yet: check your connection and try handing in again."
+    },
+    "elenco": {
+      "titolo": "Assignments and tests",
+      "descrizione": "Everything you have given your classes. Each row says what it is, where it stands and what the next step is.",
+      "tipo": {
+        "COMPITO": "Assignment",
+        "VERIFICA": "Test"
+      },
+      "filtroTipo": "Show",
+      "filtri": {
+        "tutti": "All",
+        "compiti": "Assignments",
+        "verifiche": "Tests"
+      },
+      "filtroClasse": "Class",
+      "tutteLeClassi": "All classes",
+      "nessuno": "You have not given any assignments or tests yet. Start from «New assignment».",
+      "nessunoFiltro": "Nothing matches these filters.",
+      "esercizi": "{n, plural, one {# exercise} other {# exercises}}",
+      "fase": {
+        "da_avviare": "Not started yet",
+        "programmata": "Starts automatically: {quando}",
+        "in_corso": "In progress",
+        "da_pubblicare": "Closed, results to publish",
+        "pubblicata": "Results published",
+        "nuovi_da_pubblicare": "Results published, new submissions to publish",
+        "non_aperto": "Not open yet: opens on {data}",
+        "assegnato": "Assigned",
+        "scaduto": "Past due",
+        "completato": "Everyone has handed in"
+      },
+      "consegnate": "{n} of {m} handed in",
+      "consegnati": "{n} of {m} handed in",
+      "scadenza": "due {data}",
+      "nessunaScadenza": "no due date",
+      "azione": {
+        "avvia": "Prepare and start",
+        "apri": "Open",
+        "segui": "Follow the test",
+        "risultati": "See the results"
+      },
+      "azioneDi": "{azione}: {titolo}, {classe}",
+      "vediTutti": "All assignments and tests"
     }
   },
   "eserciziIngresso": {

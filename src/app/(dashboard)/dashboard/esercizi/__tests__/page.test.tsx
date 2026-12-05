@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("@/lib/auth/require-role", () => ({ redirectUnlessTeacher: vi.fn() }));
 vi.mock("@/lib/esercizi/classi", () => ({ classiDelDocente: vi.fn() }));
-vi.mock("@/lib/esercizi/compiti", () => ({ compitiDellaClasse: vi.fn() }));
+vi.mock("@/lib/esercizi/elenco-compiti", () => ({ elencoCompitiEVerifiche: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/esercizi" }));
 // getTranslations restituisce la CHIAVE (con il namespace davanti quando non
 // e' quello di base), cosi' le asserzioni parlano di chiavi e non di frasi.
@@ -17,7 +17,7 @@ vi.mock("next-intl/server", () => ({
 
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { classiDelDocente } from "@/lib/esercizi/classi";
-import { compitiDellaClasse } from "@/lib/esercizi/compiti";
+import { elencoCompitiEVerifiche, type RigaElenco } from "@/lib/esercizi/elenco-compiti";
 import Page from "../page";
 
 const classe = { id: "c1", name: "2A", yearLevel: 2, studenti: 20, codice: null };
@@ -25,7 +25,7 @@ const classe = { id: "c1", name: "2A", yearLevel: 2, studenti: 20, codice: null 
 beforeEach(() => {
   vi.mocked(redirectUnlessTeacher).mockReset().mockResolvedValue({ user: { id: "doc1" } } as never);
   vi.mocked(classiDelDocente).mockReset().mockResolvedValue([classe]);
-  vi.mocked(compitiDellaClasse).mockReset().mockResolvedValue([]);
+  vi.mocked(elencoCompitiEVerifiche).mockReset().mockResolvedValue([]);
 });
 
 async function rendi() {
@@ -84,7 +84,7 @@ describe("hub della sezione esercizi del docente", () => {
     expect(screen.getByRole("link", { name: "navContenitori" })).toHaveAttribute(
       "href", "/dashboard/esercizi/contenitori",
     );
-    expect(screen.getByRole("link", { name: "navCompiti" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "elenco.titolo" })).toHaveAttribute(
       "href", "/dashboard/esercizi/compiti",
     );
     expect(screen.getByRole("link", { name: "navRedazione" })).toHaveAttribute(
@@ -104,44 +104,36 @@ describe("hub della sezione esercizi del docente", () => {
   it("l'ordine della pagina: prima si assegna, poi si legge cosa si e' gia' assegnato, in fondo le tappe per preparare il materiale", async () => {
     const { container } = await rendi();
     const testo = container.textContent ?? "";
-    const ordine = posizioni(testo, ["nuovoCompito.titolo", "navCompiti", "navClassi", "navRedazione", "navContenitori"]);
+    const ordine = posizioni(testo, ["nuovoCompito.titolo", "elenco.titolo", "navClassi", "navRedazione", "navContenitori"]);
 
     expect(ordine.every((p) => p >= 0)).toBe(true);
     expect(ordine).toEqual([...ordine].sort((a, b) => a - b));
   });
 });
 
+const riga = (id: string, tipo: "COMPITO" | "VERIFICA", titolo: string): RigaElenco =>
+  tipo === "VERIFICA"
+    ? {
+        id, tipo, titolo, classeId: "c1", classe: "2A", esercizi: 5, createdAt: new Date(), iscritti: 20, consegnati: 0,
+        statoVerifica: "PREPARATA", avvioProgrammatoAt: null, stato: { fase: "da_avviare", azione: "avvia", scheda: "prepara" },
+      }
+    : {
+        id, tipo, titolo, classeId: "c1", classe: "2A", esercizi: 6, createdAt: new Date(), iscritti: 20, consegnati: 3,
+        opensAt: null, dueAt: null, stato: { fase: "assegnato", azione: "risultati", scheda: "risultati" },
+      };
+
+// «Le stesse cose in più parti»: qui c'era un secondo elenco dei compiti,
+// con un altro aspetto e senza stato. Ora è lo stesso elenco della pagina
+// «Compiti e verifiche», solo più corto.
 describe("i compiti gia' assegnati, sulla pagina invece che dietro un clic", () => {
-  it("elenca i piu' recenti per classe — al massimo tre — con classe, scadenza e quanti esercizi, ciascuno collegato alle sue consegne", async () => {
-    vi.mocked(compitiDellaClasse).mockResolvedValue([
-      { id: "k4", tipo: "COMPITO", batteria: "equazioni (10)", dueAt: new Date("2026-09-20T00:00:00Z"), esercizi: 10 },
-      { id: "k3", tipo: "COMPITO", batteria: "polinomi (4)", dueAt: null, esercizi: 4 },
-      { id: "k2", tipo: "COMPITO", batteria: "Ripasso", dueAt: null, esercizi: 6 },
-      { id: "k1", tipo: "COMPITO", batteria: "Il piu' vecchio", dueAt: null, esercizi: 2 },
-    ]);
+  it("gli ultimi cinque, con lo stesso elenco della pagina «Compiti e verifiche» e un link a tutti", async () => {
+    vi.mocked(elencoCompitiEVerifiche).mockResolvedValue([riga("v1", "VERIFICA", "Equazioni"), riga("k1", "COMPITO", "Ripasso")]);
     await rendi();
-
-    expect(compitiDellaClasse).toHaveBeenCalledWith("c1");
-    const primo = screen.getByRole("link", { name: "equazioni (10) — 2A" });
-    expect(primo).toHaveAttribute("href", "/dashboard/esercizi/compiti/k4");
-    expect(screen.getByRole("link", { name: "Ripasso — 2A" })).toHaveAttribute("href", "/dashboard/esercizi/compiti/k2");
-    expect(screen.queryByText(/Il piu' vecchio/)).toBeNull();
-
-    // Scadenza e conteggio: le stesse chiavi della pagina dei compiti.
-    expect(screen.getByText(/compiti\.compitoScadenza:/)).toBeInTheDocument();
-    expect(screen.getAllByText(/compiti\.nessunaScadenza/)).toHaveLength(2);
-    expect(screen.getByText(/compiti\.eserciziCount:\{"n":10\}/)).toBeInTheDocument();
-  });
-
-  it("una verifica fra i recenti ha l'etichetta «Verifica» e porta alla sua pagina", async () => {
-    vi.mocked(compitiDellaClasse).mockResolvedValue([
-      { id: "v1", tipo: "VERIFICA", batteria: "equazioni (5)", dueAt: null, esercizi: 5 },
-      { id: "k1", tipo: "COMPITO", batteria: "Ripasso", dueAt: null, esercizi: 6 },
-    ]);
-    await rendi();
-    expect(screen.getAllByText("compiti.etichettaVerifica")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "equazioni (5) — 2A" })).toHaveAttribute("href", "/dashboard/esercizi/verifiche/v1");
-    expect(screen.getByRole("link", { name: "Ripasso — 2A" })).toHaveAttribute("href", "/dashboard/esercizi/compiti/k1");
+    expect(elencoCompitiEVerifiche).toHaveBeenCalledWith("doc1", { limite: 5 });
+    expect(screen.getByText("elenco.tipo.VERIFICA")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Equazioni" })).toHaveAttribute("href", "/dashboard/esercizi/verifiche/v1?scheda=prepara");
+    expect(screen.getByRole("link", { name: "Ripasso" })).toHaveAttribute("href", "/dashboard/esercizi/compiti/k1?scheda=risultati");
+    expect(screen.getByRole("link", { name: /elenco\.vediTutti/ })).toHaveAttribute("href", "/dashboard/esercizi/compiti");
   });
 
   it("con classi ma senza compiti dice che non ce ne sono ancora", async () => {
@@ -153,8 +145,8 @@ describe("i compiti gia' assegnati, sulla pagina invece che dietro un clic", () 
     vi.mocked(classiDelDocente).mockResolvedValue([]);
     await rendi();
 
-    expect(compitiDellaClasse).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: "navCompiti" })).toBeNull();
+    expect(elencoCompitiEVerifiche).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "elenco.titolo" })).toBeNull();
     expect(screen.queryByText("compiti.nessunCompito")).toBeNull();
     expect(screen.getByRole("link", { name: "navClassi" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "navRedazione" })).toBeInTheDocument();
@@ -180,16 +172,5 @@ describe("le tappe per arrivare a un compito", () => {
     expect(screen.getByRole("link", { name: "teacherExercisesUi.hub.stepAssignTitle" })).toHaveAttribute(
       "href", "/dashboard/esercizi/compiti/nuovo",
     );
-  });
-
-  it("una scadenza gia' passata e' in rosso, una futura no", async () => {
-    vi.mocked(compitiDellaClasse).mockResolvedValue([
-      { id: "k1", tipo: "COMPITO", batteria: "Vecchio", dueAt: new Date("2000-01-01T00:00:00Z"), esercizi: 1 },
-      { id: "k2", tipo: "COMPITO", batteria: "Nuovo", dueAt: new Date("2999-01-01T00:00:00Z"), esercizi: 1 },
-    ]);
-    await rendi();
-    const [passata, futura] = screen.getAllByText(/compiti\.compitoScadenza:/);
-    expect(passata.className).toContain("text-destructive");
-    expect(futura.className).not.toContain("text-destructive");
   });
 });
