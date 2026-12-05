@@ -30,6 +30,7 @@ const riga = (o: Partial<Riga> & { studentId: string; nome: string }): Riga => (
   minutiExtra: 0,
   uscite: 0,
   secondiFuori: 0,
+  esercizioUscite: [],
   ultimoSalvataggioAt: null,
   recuperabile: false,
   ...o,
@@ -66,7 +67,7 @@ function monitoraggio(o: { numeriUguali?: boolean; stato?: MonitoraggioJson["ver
       riga({ studentId: "s1", nome: "Anna Bianchi", recuperabile: true }),
       riga({
         studentId: "s2", nome: "Carlo Rossi", stato: "in_corso", risposti: 2, secondiResidui: 750, scadenza: "2026-10-23T09:12:30.000Z",
-        tempoExtraPct: 25, minutiExtra: 10, uscite: 3, secondiFuori: 80, ultimoSalvataggioAt: "2026-10-23T08:58:30.000Z",
+        tempoExtraPct: 25, minutiExtra: 10, uscite: 3, secondiFuori: 80, esercizioUscite: [3, 5, 3], ultimoSalvataggioAt: "2026-10-23T08:58:30.000Z",
       }),
       riga({ studentId: "s3", nome: "Dario Verdi", recuperabile: true }),
       riga({ studentId: "s4", nome: "Elena Neri", stato: "consegnato", risposti: 5, secondiResidui: null }),
@@ -109,13 +110,16 @@ afterEach(() => {
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
 });
 
-function rendi(iniziale: MonitoraggioJson, misure: MisuraVerificaJson[] | null = null) {
+function rendi(iniziale: MonitoraggioJson, misure: MisuraVerificaJson[] | null = null, scheda: "prepara" | "svolgimento" | "risultati" | null = null) {
   return render(
     <NextIntlClientProvider locale="it" messages={messaggiIt} timeZone="Europe/Rome">
-      <VerificaDocenteClient compitoId="v1" iniziale={iniziale} misureIniziali={misure} />
+      <VerificaDocenteClient compitoId="v1" iniziale={iniziale} misureIniziali={misure} schedaIniziale={scheda} />
     </NextIntlClientProvider>,
   );
 }
+
+/** Apre una scheda della pagina con un clic, come il docente. */
+const apriScheda = (nome: string) => fireEvent.click(screen.getByRole("tab", { name: nome }));
 
 describe("VerificaDocenteClient — scelta dei numeri", () => {
   it("numeri uguali: lo dice accanto alla classe", () => {
@@ -137,6 +141,18 @@ describe("VerificaDocenteClient — scelta dei numeri", () => {
       "/dashboard/esercizi/compiti/v1/anteprima",
     );
   });
+
+  it.each(["PREPARATA", "IN_CORSO", "CHIUSA", "PUBBLICATA"] as const)(
+    "accanto all'anteprima, il link «Prova come studente» in ogni stato (%s)",
+    (stato) => {
+      rotte[`GET ${API}/risultati`] = () => json({ stato, totalePieno: 0, colonne: [], righe: [] });
+      rendi(monitoraggio({ stato }));
+      expect(screen.getByRole("link", { name: "Prova come studente" })).toHaveAttribute(
+        "href",
+        "/dashboard/esercizi/verifiche/v1/prova",
+      );
+    },
+  );
 });
 
 describe("VerificaDocenteClient — monitoraggio in corso", () => {
@@ -151,6 +167,8 @@ describe("VerificaDocenteClient — monitoraggio in corso", () => {
     expect(within(carlo).getByText("+10 min")).toBeInTheDocument();
     expect(within(carlo).getByText("3 uscite")).toBeInTheDocument();
     expect(within(carlo).getByText("01:20 fuori")).toBeInTheDocument();
+    // In quale esercizio è uscito, ogni volta.
+    expect(within(carlo).getByText("esercizio 3 (2 volte), esercizio 5")).toBeInTheDocument();
     expect(within(tabella).getAllByText("non entrato")).toHaveLength(2);
     expect(screen.getByText("In corso")).toBeInTheDocument();
   });
@@ -253,6 +271,8 @@ describe("VerificaDocenteClient — monitoraggio in corso", () => {
       recuperiAperti: 1,
       righe: [riga({ studentId: "s1", nome: "Anna Bianchi", stato: "in_corso", recupero: true, secondiResidui: 600 })],
     }));
+    // A verifica chiusa si apre Risultati: i recuperi stanno in Svolgimento.
+    apriScheda("Svolgimento");
     fireEvent.click(screen.getByRole("button", { name: "Chiudi recupero di Anna Bianchi" }));
     await waitFor(() => expect(chiamate("POST", `${API}/azioni`)).toHaveLength(1));
     expect(corpoDi(chiamate("POST", `${API}/azioni`)[0])).toEqual({ azione: "chiudiRecupero", studentIds: ["s1"] });
@@ -284,6 +304,7 @@ describe("VerificaDocenteClient — chiusa", () => {
       stato: "CHIUSA",
       righe: [riga({ studentId: "s1", nome: "Anna Bianchi", recuperabile: true, secondiResidui: null })],
     }));
+    apriScheda("Svolgimento");
     expect(screen.getByRole("button", { name: "Avvia recupero (0)" })).toBeDisabled();
     expect(screen.getByText(/il suo tempo parte da quando avvii il recupero/)).toBeInTheDocument();
   });
@@ -301,10 +322,10 @@ describe("VerificaDocenteClient — chiusa", () => {
 });
 
 describe("VerificaDocenteClient — risultati", () => {
-  it("in CHIUSA monta i risultati sotto il monitoraggio e «Pubblica i risultati» manda l'azione pubblica", async () => {
+  it("in CHIUSA si apre da sola la scheda Risultati e «Pubblica i risultati» manda l'azione pubblica", async () => {
     rotte[`GET ${API}/risultati`] = () => json({ stato: "CHIUSA", totalePieno: 4, colonne: [{ posizione: 0, punti: 4 }], righe: [] });
     rendi(monitoraggio({ stato: "CHIUSA" }));
-    expect(screen.getByText("Anna Bianchi")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Risultati" })).toHaveAttribute("aria-selected", "true");
     fireEvent.click(await screen.findByRole("button", { name: "Pubblica i risultati" }));
     await waitFor(() => expect(chiamate("POST", `${API}/azioni`)).toHaveLength(1));
     expect(corpoDi(chiamate("POST", `${API}/azioni`)[0])).toEqual({ azione: "pubblica" });
@@ -327,7 +348,7 @@ describe("VerificaDocenteClient — preparata", () => {
     expect(screen.getByRole("button", { name: "Avvia" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Impostazioni" })).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByText("Preparata")).toBeInTheDocument();
+    expect(screen.getByText("Da avviare")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Apri il formulario" })).toHaveAttribute("href", `${API}/formulario`);
   });
 
@@ -401,5 +422,55 @@ describe("VerificaDocenteClient — preparata", () => {
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Sì, ritira" }));
     await waitFor(() => expect(chiamate("DELETE", "/demo/api/esercizi/compiti/v1")).toHaveLength(1));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard/esercizi/compiti"));
+  });
+});
+
+describe("VerificaDocenteClient — schede", () => {
+  const selezionata = () => screen.getAllByRole("tab").filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent);
+
+  it("tre schede fisse in ogni stato; si apre quella dello stato", () => {
+    rotte[`GET ${API}/risultati`] = () => json({ stato: "PUBBLICATA", totalePieno: 0, colonne: [], righe: [] });
+    for (const [stato, attesa] of [["PREPARATA", "Prepara"], ["IN_CORSO", "Svolgimento"], ["CHIUSA", "Risultati"], ["PUBBLICATA", "Risultati"]] as const) {
+      const { unmount } = rendi(monitoraggio({ stato }), []);
+      expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Prepara", "Svolgimento", "Risultati"]);
+      expect(screen.getByRole("tablist", { name: "Sezioni della verifica" })).toBeInTheDocument();
+      expect(selezionata()).toEqual([attesa]);
+      unmount();
+    }
+  });
+
+  it("la scheda dell'indirizzo vince su quella dello stato; i Risultati prima della chiusura lo dicono", () => {
+    rendi(monitoraggio(), null, "risultati");
+    expect(selezionata()).toEqual(["Risultati"]);
+    expect(screen.getByText(/durante la prova nessun punteggio, neanche per te/)).toBeInTheDocument();
+    expect(chiamate("GET", `${API}/risultati`)).toHaveLength(0);
+  });
+
+  it("cambiare scheda la scrive nell'indirizzo, senza ricaricare", () => {
+    window.history.replaceState(null, "", "/dashboard/esercizi/verifiche/v1");
+    rendi(monitoraggio());
+    apriScheda("Prepara");
+    expect(selezionata()).toEqual(["Prepara"]);
+    expect(window.location.search).toBe("?scheda=prepara");
+    expect(screen.getByText(/La verifica è avviata/)).toBeInTheDocument();
+  });
+
+  it("prima dell'avvio Svolgimento dice che la verifica non è iniziata", () => {
+    rendi(monitoraggio({ stato: "PREPARATA", righe: [] }), []);
+    apriScheda("Svolgimento");
+    expect(screen.getByText(/La verifica non è ancora iniziata/)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("da tastiera: le frecce spostano il fuoco fra le schede, Invio apre", async () => {
+    rendi(monitoraggio());
+    const svolgimento = screen.getByRole("tab", { name: "Svolgimento" });
+    svolgimento.focus();
+    fireEvent.keyDown(svolgimento, { key: "ArrowRight" });
+    const risultati = screen.getByRole("tab", { name: "Risultati" });
+    await waitFor(() => expect(risultati).toHaveFocus());
+    fireEvent.keyDown(risultati, { key: "Enter" });
+    fireEvent.click(risultati);
+    expect(risultati).toHaveAttribute("aria-selected", "true");
   });
 });

@@ -233,7 +233,7 @@ export function CampoJme({
       )}
 
       {esito.stato === "errore" && (
-        <p id={idEco} className={cn("text-xs", haFocus ? "text-muted-foreground" : "text-destructive")}>
+        <p id={idEco} className={cn("text-[13px]", haFocus ? "text-muted-foreground" : "text-destructive")}>
           {esito.messaggio}
         </p>
       )}

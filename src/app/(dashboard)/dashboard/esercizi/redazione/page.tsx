@@ -4,9 +4,9 @@ import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { elencoRedazione } from "@/lib/esercizi/redazione";
 import { puo, utenteDaSessione } from "@/lib/esercizi/accesso";
 import { testiCondivisione } from "@/components/esercizi/condivisione/testi-condivisione";
-import { Button } from "@/components/ui/button";
-import { TeacherExercisesNav } from "../teacher-exercises-nav";
-import { etichetteNav } from "../aree";
+import { BookOpen, CheckCircle2, FileUp, Plus, Sparkles } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { StatoVuoto } from "@/components/esercizi/registro/registro";
 import { IntestazioneArea } from "../intestazione-area";
 import { RedazioneElencoClient, type VoceElenco } from "./redazione-elenco-client";
 
@@ -95,32 +95,41 @@ export default async function Page({
   }));
 
   return (
-    <div className="space-y-4 p-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
+    <div className="space-y-6">
       <IntestazioneArea
         area="esercizi"
         titolo={t("titolo")}
         descrizione={tUi("pages.exercises")}
         azioni={
           <>
-            <Link href="/dashboard/esercizi/redazione/importa">
-              <Button type="button" variant="outline">{t("importa")}</Button>
+            {/* Le azioni che creano esercizi stanno qui, dove gli esercizi
+                vivono (non più nel menu laterale). Una sola in evidenza,
+                scriverne uno nuovo; le altre due leggere accanto. */}
+            <Link href="/dashboard/esercizi/prompt-ia" className={buttonVariants({ variant: "outline", size: "cta" })}>
+              <Sparkles aria-hidden className="text-brand-violet-text" />
+              {t("creaConIa")}
             </Link>
-            <Link href="/dashboard/esercizi/redazione/nuovo">
-              <Button type="button">{t("nuovo")}</Button>
+            <Link href="/dashboard/esercizi/redazione/importa" className={buttonVariants({ variant: "outline", size: "cta" })}>
+              <FileUp aria-hidden />
+              {t("importa")}
+            </Link>
+            <Link href="/dashboard/esercizi/redazione/nuovo" className={buttonVariants({ variant: "brand", size: "cta" })}>
+              <Plus aria-hidden strokeWidth={2.5} />
+              {t("nuovo")}
             </Link>
           </>
         }
       />
 
       {importati !== null && (
-        <p role="status" className="rounded-lg border border-brand-green/40 bg-brand-green/10 p-3 text-sm">
+        <p role="status" className="flex items-start gap-3 rounded-xl bg-brand-green-50 px-4 py-3 text-base text-foreground">
+          <CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0 text-brand-green-text" />
           {t("importati", { importati, saltati })}
         </p>
       )}
 
       {voci.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("nessunEsercizio")}</p>
+        <StatoVuoto icona={BookOpen}>{t("nessunEsercizio")}</StatoVuoto>
       ) : (
         <RedazioneElencoClient
           voci={voci}

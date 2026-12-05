@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BookOpenCheck, ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EtichettaStato } from "@/components/esercizi/registro/registro";
 import { Input } from "@/components/ui/input";
 import type { EsercizioEditor, ParteEditor } from "@/lib/esercizi/editor/modello";
 import type { Mancanza } from "@/lib/esercizi/editor/completezza";
@@ -398,12 +399,14 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue-50 text-brand-blue">
-                <BookOpenCheck className="size-5" aria-hidden="true" />
+              {/* Come l'intestazione di ogni pagina dell'area: il riquadro
+                  col colore della zona Esercizi, il titolo grande. */}
+              <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-blue/10 text-brand-blue sm:flex">
+                <BookOpenCheck className="size-6" aria-hidden="true" />
               </span>
-              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t("titolo")}</h1>
+              <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.01em] md:text-[2.125rem]">{t("titolo")}</h1>
             </div>
-            {modificato && <span className="rounded-full bg-brand-orange-50 px-3 py-1 text-xs font-medium text-brand-ink">{t("modificheNonSalvate")}</span>}
+            {modificato && <EtichettaStato tono="arancio">{t("modificheNonSalvate")}</EtichettaStato>}
           </div>
           <SchedaCatalogo
             meta={editor.meta}
@@ -419,8 +422,8 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
         <>
           <section aria-label={t("sezioni.contenuto")} className="overflow-hidden rounded-xl border bg-card shadow-sm">
             <div className="flex items-center gap-2 border-b bg-brand-blue-50/60 px-5 py-3">
-              <BookOpenCheck className="size-4 text-brand-blue" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-brand-ink">{t("sezioni.contenuto")}</h2>
+              <BookOpenCheck className="size-[18px] text-brand-blue-text" aria-hidden="true" />
+              <h2 className="text-base font-bold text-foreground">{t("sezioni.contenuto")}</h2>
             </div>
             <div className="space-y-5 p-5">
               <div className="flex flex-col gap-1.5">
@@ -453,7 +456,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
                   onChange={(suggerimento) => mutaEditor((ed) => ({ ...ed, suggerimento }))}
                   variabili={nomiVariabili}
                 />
-                <p className="mt-2 text-xs text-muted-foreground">{t("suggerimentoAiuto")}</p>
+                <p className="mt-2 text-[13px] text-muted-foreground">{t("suggerimentoAiuto")}</p>
               </div>
             </div>
           </section>
@@ -469,8 +472,8 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
 
           <section aria-label={t("parti.titolo")} className="overflow-hidden rounded-xl border bg-card shadow-sm">
             <div className="flex items-center gap-2 border-b bg-brand-orange-50 px-5 py-3">
-              <ListChecks className="size-4 text-brand-orange" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-brand-ink">{t("parti.titolo")}</h2>
+              <ListChecks className="size-[18px] text-brand-orange-text" aria-hidden="true" />
+              <h2 className="text-base font-bold text-foreground">{t("parti.titolo")}</h2>
             </div>
 
             <div className={editor.parti.length > 0 ? "space-y-5 p-5" : ""}>
@@ -480,7 +483,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
                 // nessuna etichetta "Parte N" oltre all'ordine nel DOM
                 // (correzione riportata dalla revisione del task precedente).
                 <div key={i} className="space-y-3 border-b pb-5 last:border-b-0 last:pb-0">
-                  <h3 className="text-sm font-semibold text-brand-ink">{t("parti.numeroParte", { numero: i + 1 })}</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{t("parti.numeroParte", { numero: i + 1 })}</h3>
                   {parte.tipo === "numerica" ? (
                     <ParteNumerica
                       parte={parte}
@@ -512,7 +515,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
 
             <div className="flex flex-wrap items-end gap-3 border-t bg-muted/20 p-5">
               <div className="flex flex-col gap-1">
-                <label htmlFor="redazione-nuovo-tipo-parte" className="text-xs font-medium text-muted-foreground">
+                <label htmlFor="redazione-nuovo-tipo-parte" className="text-[13px] font-medium text-muted-foreground">
                   {t("parti.tipo")}
                 </label>
                 <select
@@ -561,16 +564,17 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
       // visione.
       azioni={
         <section aria-label={t("sezioni.azioni")} className="flex flex-wrap items-center justify-end gap-3">
-          <Button className="min-h-10 px-4" type="button" variant="outline" onClick={verifica} disabled={verificando || sceltaMancante}>
+          <Button type="button" variant="outline" size="azione" onClick={verifica} disabled={verificando || sceltaMancante}>
             {verificando ? t("verificaInCorso") : t("verifica")}
           </Button>
-          <Button className="min-h-10 min-w-24 px-5" type="button" onClick={salva} disabled={salvando || sceltaMancante}>
+          {/* Salvare è l'azione principale della pagina: il pulsante pieno. */}
+          <Button className="min-w-24" type="button" variant="brand" size="azione" onClick={salva} disabled={salvando || sceltaMancante}>
             {salvando ? t("salvataggioInCorso") : t("salva")}
           </Button>
-          {salvatoOk && <span className="text-sm text-brand-green">{t("salvato")}</span>}
-          {verificaOk && <span className="text-sm text-brand-green">{t("verificaOk")}</span>}
+          {salvatoOk && <span className="text-[15px] font-bold text-brand-green-text">{t("salvato")}</span>}
+          {verificaOk && <span className="text-[15px] font-bold text-brand-green-text">{t("verificaOk")}</span>}
           {sceltaMancante && (
-            <p role="alert" className="w-full text-sm text-destructive">
+            <p role="alert" className="w-full rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
               {t("salvataggioBloccatoScelta")}
             </p>
           )}

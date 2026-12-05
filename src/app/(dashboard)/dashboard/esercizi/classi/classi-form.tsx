@@ -87,19 +87,25 @@ export function ClassiForm({
 
   return (
     <div className="space-y-4">
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         {classi.map((c) => (
           <li key={c.id}>
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-input p-3 text-sm hover:bg-muted/50">
+            {/* Spuntata: bordo e tinta della zona Classi; la casella dice
+                comunque lo stato, non solo il colore. */}
+            <label
+              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-base transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 ${
+                selezionate.has(c.id) ? "border-brand-teal bg-brand-teal/10" : "border-border hover:bg-muted/60"
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={selezionate.has(c.id)}
                 onChange={() => toggle(c.id)}
-                className="h-4 w-4"
+                className="size-5 shrink-0 accent-brand-teal"
               />
-              <span>
+              <span className="font-bold">
                 {c.name}
-                {c.yearLevel != null && <span className="text-muted-foreground"> · {c.yearLevel}</span>}
+                {c.yearLevel != null && <span className="font-normal text-muted-foreground"> · {c.yearLevel}</span>}
               </span>
             </label>
           </li>
@@ -114,26 +120,28 @@ export function ClassiForm({
         <div
           role="alertdialog"
           aria-label={confermeRimozione[classeDaConfermare]!.titolo}
-          className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+          className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
         >
-          <p className="font-medium">{confermeRimozione[classeDaConfermare]!.titolo}</p>
-          <p className="text-sm text-muted-foreground">{confermeRimozione[classeDaConfermare]!.descrizione}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => setClasseDaConfermare(null)}>
+          <p className="text-base font-bold">{confermeRimozione[classeDaConfermare]!.titolo}</p>
+          <p className="text-[15px] text-muted-foreground">{confermeRimozione[classeDaConfermare]!.descrizione}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button type="button" variant="outline" size="azione" onClick={() => setClasseDaConfermare(null)}>
               {testi.annulla}
             </Button>
-            <Button type="button" variant="destructive" onClick={confermaTogliSpunta}>
+            <Button type="button" variant="destructive" size="azione" onClick={confermaTogliSpunta}>
               {testi.confermaRimozioneAzione}
             </Button>
           </div>
         </div>
       )}
-      <div className="flex items-center gap-3">
-        <Button onClick={salva} disabled={busy}>
+      <div className="flex flex-wrap items-center gap-3">
+        {/* Salvare le classi che insegna è l'azione che conta della pagina:
+            senza, nessun compito. */}
+        <Button variant="brand" size="azione" onClick={salva} disabled={busy}>
           {testi.salva}
         </Button>
-        {esito === "ok" && <span className="text-sm text-brand-green">{testi.salvato}</span>}
-        {esito === "errore" && <span className="text-sm text-destructive">{testi.errore}</span>}
+        {esito === "ok" && <span className="text-[15px] font-bold text-brand-green-text">{testi.salvato}</span>}
+        {esito === "errore" && <span className="text-[15px] font-bold text-destructive">{testi.errore}</span>}
       </div>
     </div>
   );

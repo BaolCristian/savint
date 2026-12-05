@@ -35,7 +35,7 @@ export function GruppoScelte<T extends string>({
       aria-describedby={nota ? idNota : undefined}
       className="min-w-0 space-y-1 rounded-lg border border-input bg-background p-3"
     >
-      <legend className="px-1 text-sm font-semibold">{legenda}</legend>
+      <legend className="px-1 text-[15px] font-bold">{legenda}</legend>
       {opzioni.map((o) => {
         const idAiuto = `${nome}-${o.valore}-aiuto`;
         return (
@@ -54,7 +54,7 @@ export function GruppoScelte<T extends string>({
               <span className={valore === o.valore ? "font-semibold" : undefined}>{o.etichetta}</span>
             </label>
             {o.aiuto && (
-              <p id={idAiuto} className="-mt-2 pb-1 pl-6 text-xs text-muted-foreground">
+              <p id={idAiuto} className="-mt-2 pb-1 pl-6 text-[13px] text-muted-foreground">
                 {o.aiuto}
               </p>
             )}
@@ -62,7 +62,7 @@ export function GruppoScelte<T extends string>({
         );
       })}
       {nota && (
-        <p id={idNota} className="rounded-md bg-brand-green-50 px-2 py-1.5 text-xs text-brand-ink">
+        <p id={idNota} className="rounded-md bg-brand-green-50 px-2 py-1.5 text-[13px] text-foreground">
           {nota}
         </p>
       )}

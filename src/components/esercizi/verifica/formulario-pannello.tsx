@@ -23,12 +23,12 @@ export function FormularioPannello({ src, tipo, aperto, onChiudi }: FormularioPa
     <aside
       role="dialog"
       aria-label={t("formulario")}
-      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl"
+      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-xl flex-col border-l border-border bg-card text-card-foreground shadow-xl"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
-        <h2 className="text-sm font-semibold text-slate-900">{t("formulario")}</h2>
-        <Button type="button" variant="ghost" size="icon" aria-label={t("chiudiFormulario")} onClick={onChiudi}>
-          <X aria-hidden="true" className="size-4" />
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
+        <h2 className="text-lg font-bold">{t("formulario")}</h2>
+        <Button type="button" variant="ghost" size="icon" className="size-11 rounded-xl" aria-label={t("chiudiFormulario")} onClick={onChiudi}>
+          <X aria-hidden="true" className="size-5" />
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">

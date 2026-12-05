@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Lock, Maximize, Timer } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Lock, Maximize, Timer } from "lucide-react";
 import type { QuestionState } from "@savint/engine";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { withBasePath } from "@/lib/base-path";
 import { GRAZIA_MS, haRisposta } from "@/lib/esercizi/verifica-regole";
 // Solo i tipi: prova-verifica.ts legge il database e non entra nel bundle.
 import type { EsercizioProva, IntroProva, ProvaAperta } from "@/lib/esercizi/prova-verifica";
@@ -17,11 +16,12 @@ import { formattaQuando } from "@/components/esercizi/verifica/data-verifica";
 import { EsercizioVerifica } from "@/components/esercizi/verifica/esercizio-verifica";
 import { FormularioPannello } from "@/components/esercizi/verifica/formulario-pannello";
 import { formattaResiduo, millisecondiResidui, scarto as scartoDa } from "@/components/esercizi/verifica/orologio-server";
-import { InvioEventi, useSorveglianza } from "@/components/esercizi/verifica/usa-sorveglianza";
+import { trasportoServer, type RegistroEventi, type RispostaProva, type TrasportoProva } from "@/components/esercizi/verifica/trasporto-prova";
+import { useSorveglianza } from "@/components/esercizi/verifica/usa-sorveglianza";
 
 /** La prova come arriva in JSON: le date sono stringhe ISO. */
 type ProvaJson = Omit<ProvaAperta, "scadenza" | "oraServer"> & { scadenza: string; oraServer: string };
-type Finale = "consegnata" | "tempo_scaduto" | "chiusa";
+export type Finale = "consegnata" | "tempo_scaduto" | "chiusa";
 type Fase =
   | { tipo: "intro"; nonIniziata?: boolean; errore?: boolean }
   | { tipo: "prova" }
@@ -55,7 +55,7 @@ export function esitoDaRisposta(status: number, corpo: CorpoRisposta): EsitoInvi
 const finaleDa = (motivo: string | undefined): Finale =>
   motivo === "tempo_scaduto" ? "tempo_scaduto" : motivo === "consegnata" ? "consegnata" : "chiusa";
 
-const leggiCorpo = (r: Response): Promise<CorpoRisposta> => r.json().catch(() => null);
+const leggiCorpo = (r: RispostaProva): Promise<CorpoRisposta> => r.json().catch(() => null);
 
 /** Le parti di un esercizio senza risposta: dallo stato del motore, o — per
  * un esercizio mai toccato — tutte le parti del contenuto. */
@@ -88,6 +88,13 @@ export interface ProvaVerificaClientProps {
   studentId: string;
   intro: IntroProva;
   locale: "it" | "en";
+  /** Con chi parla la prova: di default le rotte del server. La prova di
+   * esempio del docente passa un trasporto che resta nel browser. */
+  trasporto?: TrasportoProva;
+  /** Una fascia sopra l'introduzione e sopra la prova (la prova di esempio). */
+  fascia?: ReactNode;
+  /** Al posto della schermata finale dello studente. */
+  finale?: (motivo: Finale) => ReactNode;
 }
 
 /**
@@ -97,9 +104,14 @@ export interface ProvaVerificaClientProps {
  * e registra le uscite. Niente di quello che mostra dice se una risposta è
  * giusta: solo «risposto» o «non risposto».
  */
-export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: ProvaVerificaClientProps) {
+export function ProvaVerificaClient({ compitoId, studentId, intro, locale, trasporto: trasportoDato, fascia, finale }: ProvaVerificaClientProps) {
   const t = useTranslations("esercizi.provaStudente");
-  const base = `/api/esercizi/verifiche/${compitoId}`;
+  // Un trasporto solo per tutta la vita della pagina: `useMemo` è solo un
+  // suggerimento (React può scartarne il valore), e un trasporto nuovo
+  // rifarebbe l'effetto di montaggio, la cui pulizia ferma la coda dei
+  // salvataggi: le risposte si perderebbero in silenzio. `useState` invece
+  // tiene il primo.
+  const [trasporto] = useState(() => trasportoDato ?? trasportoServer(compitoId, locale));
 
   const [fase, setFase] = useState<Fase>(() =>
     intro.stato === "consegnata" || intro.stato === "risultati"
@@ -124,7 +136,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   const [formulario, setFormulario] = useState(false);
 
   const codaRef = useRef<CodaSalvataggi | null>(null);
-  const eventiRef = useRef<InvioEventi | null>(null);
+  const eventiRef = useRef<RegistroEventi | null>(null);
   const finitaRef = useRef(false);
   // La coda chiusa dal server (prova finita per lui) e la pagina smontata:
   // fermano i tentativi di consegna allo scadere.
@@ -142,7 +154,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   const inProva = fase.tipo === "prova";
 
   useEffect(() => {
-    const eventi = new InvioEventi({ compitoId });
+    const eventi = trasporto.creaRegistroEventi();
     eventiRef.current = eventi;
     smontataRef.current = false;
     return () => {
@@ -150,7 +162,14 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       eventi.ferma();
       codaRef.current?.ferma();
     };
-  }, [compitoId]);
+  }, [trasporto]);
+
+  // L'esercizio aperto, anche fuori dal render: ogni uscita dice dove si
+  // trovava lo studente (il numero che vede lui; il server lo traduce).
+  const esercizioApertoRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    esercizioApertoRef.current = prova?.esercizi[corrente]?.numero;
+  }, [prova, corrente]);
 
   const { fuori, rientra } = useSorveglianza({
     attiva: inProva,
@@ -158,7 +177,9 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     // Finita la prova non si registra più niente: l'uscita dallo schermo
     // intero alla consegna non è un'uscita.
     onEvento: (e) => {
-      if (!finitaRef.current) eventiRef.current?.aggiungi(e);
+      if (finitaRef.current) return;
+      const esercizio = esercizioApertoRef.current;
+      eventiRef.current?.aggiungi(esercizio === undefined ? e : { ...e, esercizio });
     },
   });
 
@@ -201,12 +222,9 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       compitoId,
       studentId,
       onCambio: suCambioCoda,
+      storage: trasporto.storageCoda,
       invia: async (tentativoId: string, state: QuestionState) => {
-        const r = await fetch(withBasePath(`${base}/prova/risposte`), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", "x-savint-locale": locale },
-          body: JSON.stringify({ tentativoId, state }),
-        });
+        const r = await trasporto.salvaRisposta(tentativoId, state);
         return esitoDaRisposta(r.status, await leggiCorpo(r));
       },
     });
@@ -226,9 +244,9 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   async function entra() {
     setEntrando(true);
     const schermo = chiediSchermoIntero();
-    let r: Response;
+    let r: RispostaProva;
     try {
-      r = await fetch(withBasePath(`${base}/prova`), { method: "POST" });
+      r = await trasporto.entra();
     } catch {
       await schermo;
       esciDaSchermoIntero();
@@ -272,7 +290,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     if (finitaRef.current) return;
     if (coda && coda.pendenti().size > 0) return fallita("erroreNonSalvate");
     try {
-      const r = await fetch(withBasePath(`${base}/prova/consegna`), { method: "POST" });
+      const r = await trasporto.consegna(false);
       if (r.ok) return concludi("consegnata");
       const corpo = await leggiCorpo(r);
       if (r.status === 404 || r.status === 409) return concludi(finaleDa(corpo?.error));
@@ -280,7 +298,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     } catch {
       fallita("erroreConsegna");
     }
-  }, [base, concludi]);
+  }, [trasporto, concludi]);
 
   /** Si torna alla prova dalla schermata del tempo scaduto: il server ha
    * detto che la scadenza non è ancora passata (minuti aggiunti). La coda è
@@ -318,11 +336,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
         if (fermo()) break;
         if (!coda || coda.pendenti().size === 0) {
           try {
-            const r = await fetch(withBasePath(`${base}/prova/consegna`), {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ automatica: true }),
-            });
+            const r = await trasporto.consegna(true);
             const corpo = r.status === 409 ? await leggiCorpo(r) : null;
             if (corpo?.error === "non_scaduta" && corpo.scadenza) {
               aggiornaTempo(corpo.oraServer, corpo.scadenza);
@@ -341,7 +355,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     } finally {
       if (!riaperta) coda?.ferma();
     }
-  }, [base, concludi, aggiornaTempo, riapri]);
+  }, [trasporto, concludi, aggiornaTempo, riapri]);
 
   // Il conto alla rovescia.
   useEffect(() => {
@@ -365,7 +379,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     if (!inProva) return;
     const id = setInterval(async () => {
       try {
-        const r = await fetch(withBasePath(`${base}/prova`), { cache: "no-store" });
+        const r = await trasporto.rileggi();
         const corpo = await leggiCorpo(r);
         if (r.ok && corpo) {
           aggiornaTempo(corpo.oraServer, corpo.scadenza);
@@ -378,7 +392,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       }
     }, POLLING_MS);
     return () => clearInterval(id);
-  }, [inProva, base, aggiornaTempo, concludi]);
+  }, [inProva, trasporto, aggiornaTempo, concludi]);
 
   function vai(i: number) {
     setCorrente(i);
@@ -392,17 +406,20 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   }
 
   if (fase.tipo === "finale") {
+    if (finale) return finale(fase.motivo);
     const titolo = fase.motivo === "tempo_scaduto" ? t("tempoScaduto") : fase.motivo === "consegnata" ? t("consegnata") : t("chiusa");
     const Icona = fase.motivo === "chiusa" ? Lock : CheckCircle2;
     return (
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="space-y-3 border-b border-emerald-100 bg-emerald-50/60 p-6 sm:p-8">
-          <Icona aria-hidden="true" className="mb-4 size-11 text-emerald-600" />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{titolo}</h1>
-          {fase.motivo !== "chiusa" && <p className="text-slate-700">{t("finaleSpiegazione")}</p>}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
+        <div className={`space-y-4 p-5 sm:p-8 ${fase.motivo === "chiusa" ? "bg-muted" : "bg-brand-green-50"}`}>
+          <span aria-hidden="true" className={`flex size-14 items-center justify-center rounded-2xl ${fase.motivo === "chiusa" ? "bg-card text-foreground" : "bg-card text-brand-green-text"}`}>
+            <Icona aria-hidden="true" className="size-8" />
+          </span>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.01em] md:text-[2.125rem]">{titolo}</h1>
+          {fase.motivo !== "chiusa" && <p className="max-w-2xl text-base text-foreground/85 md:text-[17px]">{t("finaleSpiegazione")}</p>}
         </div>
-        <div className="p-6 sm:p-8">
-          <Link href="/studente" className={`${buttonVariants()} min-h-11 w-full rounded-xl sm:w-auto`}>
+        <div className="border-t border-border p-5 sm:p-8">
+          <Link href="/studente" className={`${buttonVariants({ variant: "brand", size: "cta" })} w-full sm:w-auto`}>
             {t("tornaHome")}
           </Link>
         </div>
@@ -413,34 +430,42 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   if (fase.tipo === "intro" || !prova) {
     const introFase = fase.tipo === "intro" ? fase : { tipo: "intro" as const };
     return (
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="space-y-4 border-b border-brand-blue/15 bg-brand-blue/5 p-6 sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {t("introTitolo", { quando: formattaQuando(new Date(intro.quando), locale) })}
-          </h1>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-slate-700">
-            <li className="flex items-center gap-2"><Clock aria-hidden="true" className="size-4 text-brand-blue" />{t("introDurata", { minuti: intro.durataMinuti })}</li>
-            <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="size-4 text-brand-blue" />{t("introEsercizi", { n: intro.esercizi })}</li>
-          </ul>
-        </div>
-        <div className="space-y-5 p-6 sm:p-8">
-          <p className="flex items-start gap-3 rounded-xl border border-brand-orange/30 bg-brand-orange/5 p-4 font-medium text-slate-800">
-            <Maximize aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-orange" />
-            <span>{t("introRegola")}</span>
-          </p>
-          <p className="text-sm text-slate-600">{t("introSalvataggio")}</p>
-          {introFase.nonIniziata && (
-            <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="font-semibold text-slate-900">{t("nonIniziata")}</p>
-              <p className="text-sm text-slate-600">{t("nonIniziataSpiegazione")}</p>
+      <>
+        {fascia}
+        <section className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
+          <div className="flex items-start gap-4 border-b border-border p-5 sm:p-8">
+            <span aria-hidden="true" className="hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-magenta-50 text-brand-magenta-text sm:flex">
+              <ClipboardCheck aria-hidden="true" className="size-6" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-3">
+              <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.01em] md:text-[2.125rem]">
+                {t("introTitolo", { quando: formattaQuando(new Date(intro.quando), locale) })}
+              </h1>
+              <ul className="flex flex-wrap gap-x-6 gap-y-2 text-base text-foreground/85 md:text-[17px]">
+                <li className="flex items-center gap-2"><Clock aria-hidden="true" className="size-[18px] text-muted-foreground" />{t("introDurata", { minuti: intro.durataMinuti })}</li>
+                <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="size-[18px] text-muted-foreground" />{t("introEsercizi", { n: intro.esercizi })}</li>
+              </ul>
             </div>
-          )}
-          {introFase.errore && <p role="alert" className="text-sm font-medium text-red-700">{t("erroreIngresso")}</p>}
-          <Button type="button" className="min-h-11 w-full rounded-xl sm:w-auto" disabled={entrando} onClick={() => void entra()}>
-            {introFase.nonIniziata ? t("riprova") : intro.giaEntrato ? t("riprendi") : t("inizia")}
-          </Button>
-        </div>
-      </section>
+          </div>
+          <div className="space-y-5 p-5 sm:p-8">
+            <p className="flex items-start gap-3 rounded-xl border border-brand-orange/40 bg-brand-orange-50 px-4 py-3.5 text-base font-bold text-foreground">
+              <Maximize aria-hidden="true" className="mt-0.5 size-[22px] shrink-0 text-brand-orange-text" />
+              <span>{t("introRegola")}</span>
+            </p>
+            <p className="text-base text-foreground/85">{t("introSalvataggio")}</p>
+            {introFase.nonIniziata && (
+              <div role="status" className="rounded-xl bg-brand-blue-50 px-4 py-3.5">
+                <p className="text-base font-bold text-brand-blue-text">{t("nonIniziata")}</p>
+                <p className="text-[15px] text-foreground/85">{t("nonIniziataSpiegazione")}</p>
+              </div>
+            )}
+            {introFase.errore && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t("erroreIngresso")}</p>}
+            <Button type="button" className={`h-12 w-full gap-2.5 rounded-xl px-6 text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90 sm:w-auto`} disabled={entrando} onClick={() => void entra()}>
+              {introFase.nonIniziata ? t("riprova") : intro.giaEntrato ? t("riprendi") : t("inizia")}
+            </Button>
+          </div>
+        </section>
+      </>
     );
   }
 
@@ -451,40 +476,41 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   const ultimi = residuo !== null && residuo < ULTIMI_MINUTI_MS;
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-slate-50">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
+    <div className="fixed inset-0 z-30 flex flex-col bg-background text-foreground">
+      {fascia}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-card px-3 py-2.5 sm:px-6">
         <p
           role="timer"
           aria-label={t("tempoResiduo")}
-          className={`flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-lg font-bold tabular-nums ${ultimi ? "bg-red-50 text-red-700" : "text-slate-900"}`}
+          className={`flex min-h-11 items-center gap-2 rounded-xl px-3 font-mono text-xl font-bold tabular-nums ${ultimi ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground"}`}
         >
-          <Timer aria-hidden="true" className="size-4" />
+          <Timer aria-hidden="true" className="size-5" />
           <span>{residuo === null ? "--:--" : formattaResiduo(residuo)}</span>
         </p>
         <p
           aria-live="polite"
-          className={`text-sm ${statoCoda.fase === "non_salvato" ? "font-semibold text-red-700" : "text-slate-500"}`}
+          className={`text-[15px] ${statoCoda.fase === "non_salvato" ? "font-bold text-destructive" : "text-muted-foreground"}`}
         >
           {statoTesto}
         </p>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {prova.calcolatrice && (
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => setCalcolatrice((a) => !a)}>
+            <Button type="button" variant="outline" className="h-11 rounded-xl px-4 text-[15px] font-bold" onClick={() => setCalcolatrice((a) => !a)}>
               {t("calcolatrice")}
             </Button>
           )}
           {prova.formulario && prova.formularioTipo && (
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => setFormulario((a) => !a)}>
+            <Button type="button" variant="outline" className="h-11 rounded-xl px-4 text-[15px] font-bold" onClick={() => setFormulario((a) => !a)}>
               {t("formulario")}
             </Button>
           )}
-          <Button type="button" className="min-h-11" disabled={consegnando} onClick={() => setDialogo(true)}>
+          <Button type="button" className="h-11 rounded-xl px-5 text-[15px] font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90" disabled={consegnando} onClick={() => setDialogo(true)}>
             {t("consegna")}
           </Button>
         </div>
       </header>
 
-      <nav aria-label={t("navigazione")} className="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
+      <nav aria-label={t("navigazione")} className="flex gap-2.5 overflow-x-auto border-b border-border bg-card px-3 py-3 sm:px-6">
         {prova.esercizi.map((e, i) => {
           const risposto = risposti[e.tentativoId] ?? false;
           return (
@@ -494,9 +520,9 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
               aria-label={risposto ? t("esercizioRisposto", { n: e.numero }) : t("esercizioNonRisposto", { n: e.numero })}
               aria-current={i === corrente ? "step" : undefined}
               onClick={() => vai(i)}
-              className={`flex size-11 shrink-0 items-center justify-center rounded-xl border-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 ${
-                risposto ? "border-brand-blue bg-brand-blue text-white" : "border-slate-300 bg-white text-slate-700"
-              } ${i === corrente ? "ring-2 ring-brand-orange ring-offset-2" : ""}`}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-xl border-2 text-base font-bold tabular-nums focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+                risposto ? "border-brand-blue-strong bg-brand-blue-strong text-white" : "border-muted-foreground/50 bg-card text-foreground"
+              } ${i === corrente ? "ring-3 ring-brand-orange ring-offset-2 ring-offset-card" : ""}`}
             >
               {e.numero}
             </button>
@@ -505,8 +531,8 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       </nav>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-          <p className="text-sm font-semibold text-slate-500">{t("esercizioDi", { n: corrente + 1, totale })}</p>
+        <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6 md:py-8">
+          <p className="text-base font-bold text-muted-foreground">{t("esercizioDi", { n: corrente + 1, totale })}</p>
           {/* Tutti montati, nascosti quelli non correnti: le risposte locali non si perdono. */}
           {prova.esercizi.map((e, i) => (
             <div key={e.tentativoId} hidden={i !== corrente}>
@@ -519,24 +545,24 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
               />
             </div>
           ))}
-          <div className="flex justify-between gap-3 pt-2">
-            <Button type="button" variant="outline" className="min-h-11" disabled={corrente === 0} onClick={() => vai(corrente - 1)}>
-              <ChevronLeft aria-hidden="true" className="size-4" />
+          <div className="flex justify-between gap-3 pt-3">
+            <Button type="button" variant="outline" className="h-12 gap-2 rounded-xl px-5 text-base font-bold" disabled={corrente === 0} onClick={() => vai(corrente - 1)}>
+              <ChevronLeft aria-hidden="true" className="size-5" />
               {t("precedente")}
             </Button>
-            <Button type="button" variant="outline" className="min-h-11" disabled={corrente >= totale - 1} onClick={() => vai(corrente + 1)}>
+            <Button type="button" variant="outline" className="h-12 gap-2 rounded-xl px-5 text-base font-bold" disabled={corrente >= totale - 1} onClick={() => vai(corrente + 1)}>
               {t("successivo")}
-              <ChevronRight aria-hidden="true" className="size-4" />
+              <ChevronRight aria-hidden="true" className="size-5" />
             </Button>
           </div>
-          {erroreConsegna && <p role="alert" className="text-sm font-medium text-red-700">{t(erroreConsegna)}</p>}
+          {erroreConsegna && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t(erroreConsegna)}</p>}
         </div>
       </main>
 
       <CalcolatricePannello aperto={calcolatrice} onChiudi={() => setCalcolatrice(false)} />
       {prova.formularioTipo && (
         <FormularioPannello
-          src={withBasePath(`${base}/formulario`)}
+          src={trasporto.indirizzoFormulario}
           tipo={prova.formularioTipo}
           aperto={formulario}
           onChiudi={() => setFormulario(false)}
@@ -544,25 +570,25 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       )}
 
       {dialogo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="consegna-titolo"
             aria-describedby="consegna-testo"
-            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl"
           >
-            <h2 id="consegna-titolo" className="text-lg font-bold text-slate-900">{t("consegnaTitolo")}</h2>
-            <p id="consegna-testo" className="text-slate-700">
+            <h2 id="consegna-titolo" className="text-xl font-bold">{t("consegnaTitolo")}</h2>
+            <p id="consegna-testo" className="text-base text-foreground/85">
               {quanteVuote > 0 ? t("consegnaDomanda", { n: quanteVuote }) : t("consegnaTutteRisposte")}
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" className="min-h-11" disabled={consegnando} onClick={() => setDialogo(false)}>
+              <Button type="button" variant="outline" className="h-12 rounded-xl px-5 text-base font-bold" disabled={consegnando} onClick={() => setDialogo(false)}>
                 {t("annulla")}
               </Button>
               <Button
                 type="button"
-                className="min-h-11"
+                className="h-12 rounded-xl px-5 text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90"
                 disabled={consegnando}
                 onClick={() => void consegna()}
               >
@@ -574,12 +600,12 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       )}
 
       {fuori && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="fuori-titolo" className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 text-center shadow-xl">
-            <Maximize aria-hidden="true" className="mx-auto size-10 text-brand-orange" />
-            <h2 id="fuori-titolo" className="text-lg font-bold text-slate-900">{t("fuoriTitolo")}</h2>
-            <p className="text-sm text-slate-600">{t("fuoriSpiegazione")}</p>
-            <Button type="button" className="min-h-11 w-full" onClick={() => void rientra()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="fuori-titolo" className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-center text-card-foreground shadow-xl">
+            <Maximize aria-hidden="true" className="mx-auto size-10 text-brand-orange-text" />
+            <h2 id="fuori-titolo" className="text-xl font-bold">{t("fuoriTitolo")}</h2>
+            <p className="text-base text-foreground/85">{t("fuoriSpiegazione")}</p>
+            <Button type="button" className="h-12 w-full rounded-xl text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90" onClick={() => void rientra()}>
               {t("rientra")}
             </Button>
           </div>

@@ -1,16 +1,5 @@
 {
   "teacherExercisesUi": {
-    "nav": {
-      "label": "Gestione esercizi",
-      "overview": "Panoramica",
-      "catalog": "Esercizi",
-      "collections": "Raccolte",
-      "assignments": "Compiti",
-      "classes": "Classi",
-      "models": "Modelli",
-      "prepare": "Prepara",
-      "assign": "Assegna"
-    },
     "catalog": {
       "search": "Cerca nel catalogo",
       "year": "Anno",
@@ -64,7 +53,11 @@
       "optional": "facoltativo",
       "classesCount": "{n, plural, one {# classe} other {# classi}}",
       "modelsHint": "Vuoi ridare un compito già usato? Salvalo come modello e riusalo con un clic.",
-      "modelsLink": "Vai ai modelli"
+      "modelsLink": "Vai ai modelli",
+      "actionsLabel": "Altre azioni",
+      "createWithAi": "Crea esercizi con l'IA",
+      "importExercises": "Importa esercizi",
+      "newExercise": "Nuovo esercizio"
     },
     "pages": {
       "exercises": "Gli esercizi che hai scritto, quelli condivisi con te e quelli della scuola. Da qui li apri, li provi e li assegni."
@@ -115,12 +108,11 @@
     "sectionExercises": "Esercizi",
     "createQuizWithAI": "Crea quiz con l'IA",
     "exercisesOverview": "Panoramica",
-    "myExercises": "I miei esercizi",
-    "createExercisesWithAI": "Crea esercizi con l'IA",
-    "importExercises": "Importa esercizi",
-    "assignments": "Compiti",
     "classes": "Classi",
-    "newAssignment": "Nuovo compito"
+    "exercisesCatalog": "Esercizi",
+    "collections": "Raccolte",
+    "models": "Modelli",
+    "assignmentsAndTests": "Compiti e verifiche"
   },
   "login": {
     "loginWithSchoolAccount": "Accedi con il tuo account scolastico",
@@ -1348,7 +1340,8 @@
         "erroreGiaIscritto": "Sei già iscritto a questa classe.",
         "erroreGenerico": "Non è stato possibile completare l'iscrizione. Riprova."
       },
-      "nuovoCompito": "Assegna un compito"
+      "nuovoCompito": "Assegna un compito",
+      "compitiDellaClasse": "Compiti e verifiche"
     },
     "contenitori": {
       "titolo": "Raccolte",
@@ -1880,7 +1873,8 @@
         "importati": "{importati, plural, =0 {Nessun esercizio importato} one {# esercizio importato} other {# esercizi importati}}{saltati, plural, =0 {.} one {, # saltato (non valido, già presente o non salvato).} other {, # saltati (non validi, già presenti o non salvati).}}",
         "assegna": "Assegna",
         "assegnaArgomento": "Assegna questo argomento",
-        "stampaArgomento": "Stampa (PDF)"
+        "stampaArgomento": "Stampa (PDF)",
+        "creaConIa": "Crea con l'IA"
       },
       "importa": {
         "titolo": "Importa esercizi da JSON",
@@ -2190,7 +2184,14 @@
           "chiudiRecupero": "Chiudi recupero",
           "chiudiRecuperoDi": "Chiudi recupero di {nome}",
           "nessunoIscritto": "Nessuno studente iscritto a questa classe.",
-          "aggiornato": "Aggiornato alle {ora}"
+          "aggiornato": "Aggiornato alle {ora}",
+          "sintesi": {
+            "lavorano": "Stanno lavorando",
+            "consegnati": "Hanno consegnato",
+            "nonEntrati": "Non sono entrati",
+            "usciti": "Usciti almeno una volta",
+            "su": "su {m}"
+          }
         },
         "errori": {
           "stato": "La verifica è cambiata nel frattempo: qui sotto lo stato aggiornato.",
@@ -2247,7 +2248,63 @@
           "erroreValore": "Scrivi un numero da 0 a {max}, a passi di 0,25 (per esempio 1,25).",
           "erroreSalvataggio": "Non riesco a salvare i punti. Riprova.",
           "erroreDettaglio": "Non riesco a caricare la risposta.",
-          "chiudi": "Chiudi"
+          "chiudi": "Chiudi",
+          "uscitaIn": "{ora} — uscita ({motivo}), nell'esercizio {n}",
+          "sintesi": {
+            "titolo": "La classe in sintesi",
+            "consegnati": "Hanno consegnato",
+            "consegnatiValore": "{n} su {m}",
+            "media": "Media",
+            "mediaValore": "{media} su {pieno} ({pct}%)",
+            "nessunaMedia": "nessuna consegna",
+            "perEsercizio": "Esercizio per esercizio",
+            "esercizioValore": "media {media} su {max} ({pct}%) · {n, plural, one {# studente} other {# studenti}}",
+            "esercizioVuoto": "nessuno l'ha svolto"
+          },
+          "tabellaTitolo": "Studenti ed esercizi",
+          "tabellaAiuto": "Un clic su un punteggio apre la risposta dello studente e i punti da correggere; un clic sulle uscite le ore di ciascuna.",
+          "frase": {
+            "nessuno": "Nessuno ha ancora consegnato.",
+            "tutti": "Tutti i {m} studenti hanno consegnato. La media della classe è {media} su {pieno}.",
+            "alcuni": "{n, plural, one {# studente su {m} ha consegnato} other {# studenti su {m} hanno consegnato}}. La media della classe è {media} su {pieno}."
+          },
+          "peggiore": "L'esercizio {n}, «{titolo}», è andato male: in media {media} punti su {max}. Forse conviene riprenderlo in classe.",
+          "peggioreColonna": "andato peggio",
+          "riquadri": {
+            "consegnati": "Hanno consegnato",
+            "su": "su {m}",
+            "manca": "manca {nome}",
+            "mancano": "mancano {n}",
+            "tutti": "tutta la classe",
+            "media": "Media della classe",
+            "mediaNota": "il {pct}% dei punti",
+            "nessunaMedia": "–",
+            "votoAlto": "Voto più alto",
+            "fasceVoto": "Quanti studenti per voto, in decimi",
+            "fasciaVoto": "{da}–{a}",
+            "fasciaVotoAria": "voto da {da} a {a}: {n, plural, one {# studente} other {# studenti}}"
+          },
+          "legenda": {
+            "alto": "Tutti o quasi tutti i punti",
+            "medio": "Circa metà",
+            "basso": "Pochi o nessuno",
+            "nota": "Clicca un numero per vedere la risposta e correggere il punteggio."
+          },
+          "mediaClasse": "Media della classe",
+          "mediaEsercizio": "Esercizio {n}, {valore}",
+          "nonConsegnato": "Non ha consegnato la verifica",
+          "suPieno": "/{pieno}",
+          "prima": {
+            "titolo": "Prima di pubblicare",
+            "corrette": "{n, plural, one {La consegna è già corretta} other {Le # consegne sono già corrette}}. Puoi cambiare un punteggio cliccandoci sopra.",
+            "modificate": "{n, plural, one {Hai cambiato a mano # punteggio} other {Hai cambiato a mano # punteggi}}: nella tabella {n, plural, one {è segnato} other {sono segnati}} con la matita.",
+            "uscite": "{nomi} {n, plural, one {è uscito} other {sono usciti}} dalla verifica almeno una volta: le uscite sono nell'ultima colonna.",
+            "assenti": "{nomi} non {n, plural, one {ha} other {hanno}} consegnato: per ora nessun voto da pubblicare.",
+            "recupero": "{nomi} {n, plural, one {sta} other {stanno}} ancora facendo il recupero: lo pubblicherai dopo, con «Pubblica i nuovi».",
+            "nuove": "{n, plural, one {# prova consegnata dopo la pubblicazione aspetta} other {# prove consegnate dopo la pubblicazione aspettano}} di essere pubblicate.",
+            "altri": "{n, plural, one {un altro} other {altri #}}",
+            "pubblicatiTitolo": "Risultati pubblicati"
+          }
         },
         "studente": {
           "titolo": "Risultati della verifica",
@@ -2257,13 +2314,43 @@
           "esercitatiAiuto": "L'allenamento non cambia il risultato della verifica.",
           "nonPubblicati": "Risultati non ancora pubblicati",
           "nonPubblicatiSpiegazione": "La tua verifica è consegnata: vedrai qui punti e correzioni quando il docente li pubblicherà.",
-          "tornaHome": "Torna alla home"
+          "tornaHome": "Torna alla home",
+          "punteggio": "Il tuo punteggio",
+          "pieni": "Esercizi con tutti i punti",
+          "su": "su {m}",
+          "perEsercizio": "Esercizio per esercizio",
+          "perEsercizioAiuto": "Tocca un numero per andare alla correzione di quell'esercizio.",
+          "casella": "Esercizio {n}: {punti} punti su {max}",
+          "casellaBreve": "Es. {n}",
+          "casellaMax": "su {max}",
+          "fascia": {
+            "alto": "Tutti o quasi tutti i punti",
+            "medio": "Circa metà dei punti",
+            "basso": "Pochi punti o nessuno"
+          }
         },
         "revisione": {
           "rispostaAttesa": "Risposta attesa",
           "svolgimento": "Svolgimento",
           "errore": "Non è stato possibile caricare l'esercizio."
         }
+      },
+      "provaEsempio": {
+        "link": "Prova come studente",
+        "fascia": "Prova di esempio: niente viene salvato",
+        "tornaVerifica": "Torna alla verifica",
+        "spiegazione": "La verifica come la vive uno studente senza misure: schermo intero, tempo, consegna e correzione. Le risposte restano in questa pagina e spariscono alla chiusura; la prova non compare fra quelle degli studenti.",
+        "uscite": "{n, plural, =0 {Nessuna uscita registrata durante la prova} one {# uscita registrata durante la prova} other {# uscite registrate durante la prova}}",
+        "consegnataAllaScadenza": "Tempo scaduto: la prova si è consegnata da sé.",
+        "ricomincia": "Ricomincia la prova",
+        "caricamento": "Correzione in corso…",
+        "erroreCorrezione": "Non è stato possibile caricare la correzione.",
+        "riprova": "Riprova"
+      },
+      "uscite": {
+        "esercizio": "esercizio {n}",
+        "esercizioVolte": "esercizio {n} ({volte} volte)",
+        "senzaEsercizio": "{n, plural, one {# senza esercizio} other {# senza esercizio}}"
       }
     },
     "provaStudente": {
@@ -2323,6 +2410,93 @@
       "apri": "Apri la verifica",
       "vediRisultati": "Vedi i risultati",
       "erroreNonSalvate": "Alcune risposte non sono ancora salvate: controlla la connessione e riprova a consegnare."
+    },
+    "elenco": {
+      "titolo": "Compiti e verifiche",
+      "descrizione": "Tutto quello che hai dato alle tue classi. Ogni riga dice che cos'è, a che punto è e qual è il passo successivo.",
+      "tipo": {
+        "COMPITO": "Compito",
+        "VERIFICA": "Verifica"
+      },
+      "filtroTipo": "Mostra",
+      "filtri": {
+        "tutti": "Tutti",
+        "compiti": "Compiti",
+        "verifiche": "Verifiche"
+      },
+      "filtroClasse": "Classe",
+      "tutteLeClassi": "Tutte le classi",
+      "nessuno": "Non hai ancora dato compiti né verifiche. Comincia da «Nuovo compito».",
+      "nessunoFiltro": "Niente con questi filtri.",
+      "esercizi": "{n, plural, one {# esercizio} other {# esercizi}}",
+      "fase": {
+        "da_avviare": "Da avviare",
+        "programmata": "Si avvia da sola: {quando}",
+        "in_corso": "In corso",
+        "da_pubblicare": "Chiusa, risultati da pubblicare",
+        "pubblicata": "Risultati pubblicati",
+        "nuovi_da_pubblicare": "Risultati pubblicati, nuove prove da pubblicare",
+        "non_aperto": "Non ancora aperto: si apre il {data}",
+        "assegnato": "Assegnato",
+        "scaduto": "Scaduto",
+        "completato": "Tutti hanno consegnato"
+      },
+      "consegnate": "{n} su {m} hanno consegnato",
+      "consegnati": "{n} su {m} hanno consegnato",
+      "scadenza": "scadenza {data}",
+      "nessunaScadenza": "senza scadenza",
+      "azione": {
+        "avvia": "Prepara e avvia",
+        "apri": "Apri",
+        "segui": "Segui lo svolgimento",
+        "risultati": "Vedi i risultati",
+        "pubblica": "Pubblica i risultati"
+      },
+      "azioneDi": "{azione}: {titolo}, {classe}",
+      "vediTutti": "Tutti i compiti e le verifiche",
+      "colonne": {
+        "cosa": "Compito o verifica",
+        "classe": "Classe",
+        "percorso": "A che punto è",
+        "consegne": "Consegne"
+      },
+      "tappe": {
+        "prepara": "Prepara",
+        "svolgimento": "Svolgimento",
+        "risultati": "Risultati"
+      },
+      "tappa": {
+        "da_avviare": "Da avviare",
+        "programmata": "Programmata",
+        "in_corso": "In corso",
+        "da_pubblicare": "Da pubblicare",
+        "pubblicata": "Pubblicati",
+        "nuovi_da_pubblicare": "Nuove da pubblicare",
+        "non_aperto": "Si apre il {data}",
+        "assegnato": "In corso",
+        "assegnatoScadenza": "Scade il {data}",
+        "scaduto": "Scaduto",
+        "completato": "Tutti hanno consegnato"
+      },
+      "tappaFatta": "fatto",
+      "nessunaConsegna": "Nessuno ancora"
+    },
+    "schede": {
+      "etichettaVerifica": "Sezioni della verifica",
+      "etichettaCompito": "Sezioni del compito",
+      "torna": "Compiti e verifiche",
+      "prepara": "Prepara",
+      "svolgimento": "Svolgimento",
+      "risultati": "Risultati",
+      "contenuto": "Contenuto",
+      "preparaDopoAvvio": "La verifica è avviata: impostazioni e misure PDP non si cambiano più. Durata, avvio e formulario sono qui sopra; l'anteprima mostra gli esercizi.",
+      "svolgimentoNonIniziato": "La verifica non è ancora iniziata. Quando la avvii (scheda Prepara), qui vedi chi è entrato, a che punto è e le uscite dalla prova.",
+      "svolgimentoProgrammato": "La verifica si avvia da sola: {quando}. Da quel momento qui vedi chi è entrato, a che punto è e le uscite dalla prova.",
+      "risultatiNonIniziata": "La verifica non è ancora iniziata. I risultati compaiono qui quando è chiusa.",
+      "risultatiInCorso": "La verifica è in corso: durante la prova nessun punteggio, neanche per te. I risultati compaiono qui appena la chiudi o finisce il tempo di tutti.",
+      "classe": "Classe {classe}",
+      "consegneTitolo": "Consegne: {n} su {m} hanno finito",
+      "scadenza": "Scadenza"
     }
   },
   "eserciziIngresso": {
@@ -2374,6 +2548,7 @@
     "exercisePosition": "Esercizio {current} di {total}",
     "assignmentSuccess": "Ottimo, passiamo al prossimo esercizio.",
     "assignmentCompletionError": "Non siamo riusciti a registrare il completamento. Riprova.",
-    "assignmentSummary": "Completati: {completed} su {total}."
+    "assignmentSummary": "Completati: {completed} su {total}.",
+    "homeDescription": "Le verifiche, i compiti della tua classe e gli esercizi per allenarti."
   }
 }

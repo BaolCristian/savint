@@ -97,7 +97,7 @@ export function ParteSceltaMultipla({ parte, onChange, onRimuovi }: ParteSceltaM
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("scelta.risposte")}</legend>
-        <p className="text-xs text-muted-foreground">{t("sceltaMultipla.tuttoONiente")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("sceltaMultipla.tuttoONiente")}</p>
         {nessunaCorretta && (
           <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-sm text-destructive">
             {t("sceltaMultipla.nessunaCorretta")}
@@ -136,7 +136,7 @@ export function ParteSceltaMultipla({ parte, onChange, onRimuovi }: ParteSceltaM
                 placeholder={t("sceltaMultipla.spiegazione")}
                 value={parte.spiegazioni?.[i] ?? ""}
                 onChange={(e) => aggiornaSpiegazione(i, e.target.value)}
-                className="ml-7 max-w-md text-xs"
+                className="ml-7 max-w-md text-[13px]"
               />
             </li>
           ))}

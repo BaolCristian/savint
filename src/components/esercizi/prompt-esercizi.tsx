@@ -22,8 +22,10 @@ function quantiNeiLimiti(valore: string): number {
   return Math.min(QUANTI_MAX, Math.max(QUANTI_MIN, n));
 }
 
+// Registro a colori: token del tema (reggono il tema scuro), campi alti
+// quanto un pulsante di riga, fuoco visibile.
 const CLASSE_CAMPO =
-  "w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "h-11 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** Il modulo della pagina "Crea esercizi con l'IA": il docente sceglie
  * argomento, classe e quanti esercizi, copia il prompt per un'IA esterna e
@@ -63,17 +65,19 @@ export function PromptEsercizi() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-          <Sparkles className="size-4 text-amber-500" />
-          {t("titolo")}
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("istruzioni")}</p>
+      <div className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Sparkles aria-hidden className="size-5 text-brand-violet-text" />
+            {t("titolo")}
+          </h2>
+          <p className="text-[15px] text-muted-foreground">{t("istruzioni")}</p>
+        </div>
 
         <div className="space-y-1.5">
           <label
             htmlFor="esercizi-argomento"
-            className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+            className="block text-base font-bold"
           >
             {t("argomento")}
           </label>
@@ -91,7 +95,7 @@ export function PromptEsercizi() {
           <div className="space-y-1.5">
             <label
               htmlFor="esercizi-classe"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-base font-bold"
             >
               {t("classe")}
             </label>
@@ -112,7 +116,7 @@ export function PromptEsercizi() {
           <div className="space-y-1.5">
             <label
               htmlFor="esercizi-quanti"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-base font-bold"
             >
               {t("quanti")}
             </label>
@@ -129,7 +133,7 @@ export function PromptEsercizi() {
               aria-describedby="esercizi-quanti-aiuto"
               className={CLASSE_CAMPO}
             />
-            <p id="esercizi-quanti-aiuto" className="text-xs text-slate-500 dark:text-slate-400">
+            <p id="esercizi-quanti-aiuto" className="text-[13px] text-muted-foreground">
               {t("quantiAiuto")}
             </p>
           </div>
@@ -137,36 +141,40 @@ export function PromptEsercizi() {
       </div>
 
       <div className="relative">
+        {/* Copiare il prompt è l'azione principale della pagina: il pulsante
+            pieno, sopra il testo che copia. */}
         <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-1">
-          <Button variant="outline" size="sm" onClick={copiaPrompt} className="bg-white dark:bg-slate-800">
+          <Button variant="brand" size="azione" onClick={copiaPrompt}>
             {copia === "fatta" ? (
               <>
-                <Check className="size-4 mr-1.5 text-emerald-600" />
+                <Check aria-hidden className="size-[18px]" />
                 {t("copiato")}
               </>
             ) : (
               <>
-                <Copy className="size-4 mr-1.5" />
+                <Copy aria-hidden className="size-[18px]" />
                 {t("copia")}
               </>
             )}
           </Button>
-          {copia === "fallita" && <p className="text-xs text-destructive">{t("copiaNonRiuscita")}</p>}
+          {copia === "fallita" && (
+            <p className="rounded-lg bg-card px-2 py-1 text-[15px] font-bold text-destructive">{t("copiaNonRiuscita")}</p>
+          )}
         </div>
         <pre
           data-testid="prompt-esercizi"
-          className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-5 pr-28 text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-[60vh] overflow-y-auto"
+          className="max-h-[60vh] overflow-x-auto overflow-y-auto rounded-2xl border border-border bg-muted/50 p-5 pt-16 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground/85 sm:pt-5 sm:pr-40"
         >
           {testoPrompt}
         </pre>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-        <Link href="/dashboard/esercizi/redazione/importa" className={buttonVariants({ variant: "outline" })}>
-          <FileUp className="size-4 mr-2" />
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <Link href="/dashboard/esercizi/redazione/importa" className={buttonVariants({ variant: "outline", size: "azione" })}>
+          <FileUp aria-hidden className="size-[18px]" />
           {t("importa")}
         </Link>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("importaSuggerimento")}</p>
+        <p className="text-[15px] text-muted-foreground">{t("importaSuggerimento")}</p>
       </div>
     </div>
   );

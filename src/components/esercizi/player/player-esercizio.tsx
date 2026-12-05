@@ -119,15 +119,15 @@ export function VoceFeedback({ voce }: { voce: FeedbackItem }) {
   const sbagliata = voce.type === "incorrect";
 
   const stile = corretta
-    ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+    ? "border-brand-green/40 bg-brand-green-50 text-foreground"
     : sbagliata
-      ? "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100"
+      ? "border-brand-magenta/40 bg-brand-magenta-50 text-foreground"
       : "border-transparent text-muted-foreground";
 
   return (
-    <div className={`flex items-start gap-2 rounded-md border px-2 py-1 text-sm ${stile}`}>
-      {corretta && <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />}
-      {sbagliata && <XCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />}
+    <div className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-[15px] ${stile}`}>
+      {corretta && <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-green-text" />}
+      {sbagliata && <XCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-magenta-text" />}
       <div className="min-w-0">
         {(corretta || sbagliata) && (
           <span className="sr-only">{corretta ? t("rispostaCorretta") : t("rispostaSbagliata")}: </span>
@@ -180,12 +180,12 @@ export function SpiegazioneParte({
   const prontoPerRisposta = !haSoluzione || soluzioneRivelata;
 
   return (
-    <div className="space-y-2 border-t pt-2">
+    <div className="space-y-3 border-t border-border pt-4">
       {haSoluzione && !soluzioneRivelata && (
         <Button
           type="button"
           variant="outline"
-          className="min-h-11"
+          className="min-h-11 rounded-xl px-4 text-[15px] font-bold"
           aria-expanded={false}
           onClick={onRivelaSoluzione}
         >
@@ -193,7 +193,7 @@ export function SpiegazioneParte({
         </Button>
       )}
       {haSoluzione && soluzioneRivelata && (
-        <div role="status" aria-label={t("mostraSoluzione")} className="rounded-md bg-muted/50 p-3 text-sm">
+        <div role="status" aria-label={t("mostraSoluzione")} className="rounded-xl bg-brand-green-50 px-4 py-3 text-[15px] text-foreground">
           <ContenutoHtml html={adviceHtml} />
         </div>
       )}
@@ -201,7 +201,7 @@ export function SpiegazioneParte({
         <Button
           type="button"
           variant="outline"
-          className="min-h-11"
+          className="min-h-11 rounded-xl px-4 text-[15px] font-bold"
           aria-expanded={false}
           onClick={onRivelaRisposta}
         >
@@ -209,8 +209,8 @@ export function SpiegazioneParte({
         </Button>
       )}
       {prontoPerRisposta && rispostaRivelata && (
-        <div role="status" aria-label={t("rispostaAttesa")} className="rounded-md bg-muted/50 p-3 text-sm">
-          <strong>{t("rispostaAttesa")}: </strong>
+        <div role="status" aria-label={t("rispostaAttesa")} className="rounded-xl bg-brand-blue-50 px-4 py-3 text-[15px] text-foreground">
+          <strong className="text-brand-blue-text">{t("rispostaAttesa")}: </strong>
           <RispostaAttesa parteEngine={parteEngine} partePubblica={parte} />
         </div>
       )}
@@ -283,15 +283,15 @@ export function PlayerEsercizio({
 
   const intestazione = !soloLocale && (
     <header className="min-w-0 space-y-5">
-      <Link href="/studente" className="inline-flex min-h-10 items-center gap-2 rounded-md text-sm font-medium text-slate-600 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"><ArrowLeft aria-hidden="true" className="size-4" />{studentT("backToExercises")}</Link>
+      <Link href="/studente" className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-base font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><ArrowLeft aria-hidden="true" className="size-[18px]" />{studentT("backToExercises")}</Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <p className="mb-2 text-sm font-medium text-brand-blue">{studentT(compito || contesto === "assigned" ? "assignedContext" : "freeContext")}</p>
-        {titolo && <h1 className="break-words text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">{titolo}</h1>}
+        <p className={`mb-2.5 w-fit rounded-full px-3 py-1 text-sm leading-tight font-bold ${compito || contesto === "assigned" ? "bg-brand-green-50 text-brand-green-text" : "bg-brand-blue-50 text-brand-blue-text"}`}>{studentT(compito || contesto === "assigned" ? "assignedContext" : "freeContext")}</p>
+        {titolo && <h1 className="break-words text-[1.75rem] font-bold leading-tight tracking-[-0.01em] md:text-[2.125rem]">{titolo}</h1>}
       </div>
-      {compito && <span className="rounded-full border border-brand-blue/20 bg-white px-3 py-1.5 text-sm font-semibold tabular-nums text-brand-blue">{studentT("exercisePosition", { current: compito.indice, total: compito.totale })}</span>}
+      {compito && <span className="rounded-full bg-brand-blue-50 px-3.5 py-1.5 text-[15px] font-bold tabular-nums text-brand-blue-text">{studentT("exercisePosition", { current: compito.indice, total: compito.totale })}</span>}
       </div>
-      {compito && <div role="progressbar" aria-label={studentT("exercisePosition", { current: compito.indice, total: compito.totale })} aria-valuemin={0} aria-valuemax={compito.totale} aria-valuenow={passaggioCompito ? compito.indice : compito.indice - 1} className="h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-brand-blue motion-safe:transition-[width] motion-safe:duration-300" style={{ width: `${((passaggioCompito ? compito.indice : compito.indice - 1) / compito.totale) * 100}%` }} /></div>}
+      {compito && <div role="progressbar" aria-label={studentT("exercisePosition", { current: compito.indice, total: compito.totale })} aria-valuemin={0} aria-valuemax={compito.totale} aria-valuenow={passaggioCompito ? compito.indice : compito.indice - 1} className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-brand-blue motion-safe:transition-[width] motion-safe:duration-300" style={{ width: `${((passaggioCompito ? compito.indice : compito.indice - 1) / compito.totale) * 100}%` }} /></div>}
     </header>
   );
 
@@ -547,11 +547,11 @@ export function PlayerEsercizio({
   }
 
   if (fase === "caricamento") {
-    return <section className="space-y-4">{intestazione}<p>{t("caricamento")}</p></section>;
+    return <section className="space-y-4">{intestazione}<p className="text-base text-muted-foreground">{t("caricamento")}</p></section>;
   }
 
   if (fase === "errore") {
-    return <section className="space-y-4">{intestazione}<p role="alert">{t("erroreCaricamento")}</p></section>;
+    return <section className="space-y-4">{intestazione}<p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t("erroreCaricamento")}</p></section>;
   }
 
   if (fase === "riepilogo") {
@@ -564,12 +564,14 @@ export function PlayerEsercizio({
     return (
       <section className="space-y-6">
         {intestazione}
-        <div className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-6 sm:p-8">
-        <CheckCircle2 aria-hidden="true" className="size-10 text-emerald-600" />
-        <h2 className="text-xl font-semibold">{t("riepilogo")}</h2>
-        <p>{t("tentativoCompletato")}</p>
+        <div className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-8">
+        <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-2xl bg-brand-green-50 text-brand-green-text">
+          <CheckCircle2 aria-hidden="true" className="size-7" />
+        </span>
+        <h2 className="text-xl font-bold">{t("riepilogo")}</h2>
+        <p className="text-base text-foreground/85">{t("tentativoCompletato")}</p>
         {punteggio && (
-          <p className="text-lg font-semibold tabular-nums text-slate-900">
+          <p className="text-2xl font-bold tabular-nums">
             {t("punteggio")}: {punteggio.score} / {punteggio.maxScore}
           </p>
         )}
@@ -578,15 +580,15 @@ export function PlayerEsercizio({
             l'anteprima ha un proprio modo di ripartire (il bottone "nuovi
             numeri" dell'anteprima, fuori da questo componente). */}
         {!soloLocale && (
-          <div className="flex flex-wrap gap-3">
-            <Link href="/studente" className={buttonVariants({ variant: "outline" })}>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link href="/studente" className={`${buttonVariants({ variant: "outline", size: "azione" })} w-full sm:w-auto`}>
               {t("tornaAgliEsercizi")}
             </Link>
             {/* Un'ancora vera, non un `Link`: aprire un nuovo tentativo è un
                 giro dal server (`avviaORiprendi` ne crea uno con un seme
                 nuovo, visto che questo è ormai chiuso), e una navigazione
                 client verso la rotta su cui siamo già non lo farebbe. */}
-            <a href={withBasePath(`/studente/esercizio/${esercizioId}`)} className={buttonVariants()}>
+            <a href={withBasePath(`/studente/esercizio/${esercizioId}`)} className={`${buttonVariants({ variant: "brand", size: "azione" })} w-full sm:w-auto`}>
               {t("riprovaEsercizio")}
             </a>
           </div>
@@ -614,7 +616,7 @@ export function PlayerEsercizio({
         // dominio). Ma deve essere VISIBILE: senza questa riga il player non
         // diceva nulla che permettesse allo studente di distinguere un
         // tentativo che conta per un compito da uno che non conta più.
-        <p className="text-sm text-muted-foreground">{t("praticaLiberaAvviso")}</p>
+        <p className="text-[15px] text-muted-foreground">{t("praticaLiberaAvviso")}</p>
       )}
       {bannerRipresaVisibile && (
         // `role="status"` (live region "polite"): comparire in silenzio,
@@ -625,16 +627,16 @@ export function PlayerEsercizio({
         // può aver aperto la pagina ed essersi allontanato.
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100"
+          className="flex items-start gap-3 rounded-xl bg-brand-blue-50 px-4 py-3 text-[15px] text-foreground"
         >
-          <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+          <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-blue-text" />
           <span>{t("ripresaTentativo", { quando: quandoRipreso })}</span>
         </div>
       )}
-      <div className="rounded-2xl border border-slate-200 bg-white px-5 py-6 text-base leading-relaxed text-slate-800 sm:px-7 sm:py-8 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"><ContenutoHtml html={statementHtml} /></div>
+      <div className="rounded-2xl border border-border bg-card px-4 py-6 text-[17px] leading-relaxed text-card-foreground sm:px-7 sm:py-8 md:text-lg [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"><ContenutoHtml html={statementHtml} /></div>
       <div className="flex flex-wrap items-center justify-between gap-3">
       {punteggio && (
-        <p className="text-sm font-medium tabular-nums text-slate-500">
+        <p className="text-[15px] font-bold tabular-nums text-muted-foreground">
           {t("punteggio")}: {punteggio.score} / {punteggio.maxScore}
         </p>
       )}
@@ -648,7 +650,7 @@ export function PlayerEsercizio({
         <Button
           type="button"
           variant="ghost"
-          className="min-h-10 gap-2 text-slate-500 hover:text-slate-900"
+          className="min-h-11 gap-2 rounded-xl px-3 text-[15px] font-bold text-muted-foreground hover:text-foreground"
           onClick={() => setDialogoRicominciaAperto(true)}
           disabled={bloccato}
         >
@@ -663,17 +665,18 @@ export function PlayerEsercizio({
           <div
             role="alertdialog"
             aria-label={t("ricominciaTitolo")}
-            className="mt-2 space-y-3 rounded-xl border border-destructive/30 bg-white p-5 text-left"
+            className="mt-2 space-y-3 rounded-2xl border border-destructive/30 bg-card p-5 text-left text-card-foreground"
           >
-            <p className="font-medium">{t("ricominciaTitolo")}</p>
-            <p className="text-sm text-muted-foreground">{t("ricominciaDescrizione")}</p>
+            <p className="text-base font-bold">{t("ricominciaTitolo")}</p>
+            <p className="text-[15px] text-foreground/85">{t("ricominciaDescrizione")}</p>
             {erroreRicomincio && (
-              <p role="alert" className="text-sm text-destructive">{t("erroreRicomincio")}</p>
+              <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t("erroreRicomincio")}</p>
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
+                className="min-h-11 rounded-xl px-4 font-bold"
                 onClick={() => setDialogoRicominciaAperto(false)}
                 disabled={ricominciando}
               >
@@ -682,6 +685,7 @@ export function PlayerEsercizio({
               <Button
                 type="button"
                 variant="destructive"
+                className="min-h-11 rounded-xl px-4 font-bold"
                 onClick={confermaRicomincio}
                 disabled={ricominciando}
               >
@@ -694,7 +698,7 @@ export function PlayerEsercizio({
       )}
       </div>
       {parti.map((parte) => (
-        <div key={parte.path} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 focus-within:border-brand-blue/40 sm:p-7 [&_input]:min-h-11 [&_textarea]:min-h-24">
+        <div key={parte.path} className="space-y-4 rounded-2xl border border-border bg-card p-4 text-base text-card-foreground focus-within:border-brand-blue sm:p-7 md:text-[17px] [&_input]:min-h-11 [&_textarea]:min-h-24">
           <InputParte
             parte={parte}
             valore={risposte[parte.path] ?? null}
@@ -702,7 +706,7 @@ export function PlayerEsercizio({
             disabilitato={inviando[parte.path] === true || bloccato}
           />
           {parte.type !== "information" && (
-            <Button className="min-h-11 w-full rounded-xl px-6 text-sm font-semibold sm:w-auto" onClick={() => inviaParte(parte)} disabled={inviando[parte.path] === true || bloccato}>
+            <Button className="min-h-12 w-full rounded-xl px-6 text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90 sm:w-auto" onClick={() => inviaParte(parte)} disabled={inviando[parte.path] === true || bloccato}>
               {t("invia")}
             </Button>
           )}
@@ -710,9 +714,9 @@ export function PlayerEsercizio({
             <VoceFeedback key={i} voce={f} />
           ))}
           {erroriRete[parte.path] && (
-            <div role="alert" className="space-y-1">
-              <p>{t("erroreRete")}</p>
-              <Button type="button" variant="outline" onClick={() => inviaParte(parte)} disabled={bloccato}>
+            <div role="alert" className="space-y-3 rounded-xl bg-destructive/10 px-4 py-3">
+              <p className="text-base font-bold text-destructive">{t("erroreRete")}</p>
+              <Button type="button" variant="outline" className="min-h-11 rounded-xl px-4 font-bold" onClick={() => inviaParte(parte)} disabled={bloccato}>
                 {t("riprova")}
               </Button>
             </div>
@@ -738,12 +742,12 @@ export function PlayerEsercizio({
         </div>
       ))}
       {soloLocale && tutteRisposte && (
-        <Button onClick={completaEsercizioLocale} disabled={completando}>
+        <Button className="min-h-12 rounded-xl px-6 text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90" onClick={completaEsercizioLocale} disabled={completando}>
           {t("completa")}
         </Button>
       )}
-      {passaggioCompito && <p role="status" className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"><CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />{studentT("assignmentSuccess")}</p>}
-      {erroreCompletamento && <div role="alert" className="space-y-3 rounded-xl border border-destructive/25 bg-white p-4"><p>{studentT("assignmentCompletionError")}</p><Button type="button" variant="outline" disabled={completando} onClick={() => completaAutomaticamente(true)}>{t("riprova")}</Button></div>}
+      {passaggioCompito && <p role="status" className="flex items-center gap-3 rounded-xl bg-brand-green-50 px-4 py-3 text-base font-bold text-brand-green-text"><CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />{studentT("assignmentSuccess")}</p>}
+      {erroreCompletamento && <div role="alert" className="space-y-3 rounded-xl bg-destructive/10 px-4 py-3"><p className="text-base font-bold text-destructive">{studentT("assignmentCompletionError")}</p><Button type="button" variant="outline" className="min-h-11 rounded-xl px-4 font-bold" disabled={completando} onClick={() => completaAutomaticamente(true)}>{t("riprova")}</Button></div>}
     </section>
     </ScopeGrafici.Provider>
   );

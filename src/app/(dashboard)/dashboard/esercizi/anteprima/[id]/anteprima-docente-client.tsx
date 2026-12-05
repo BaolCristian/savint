@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlayerEsercizioLazy } from "@/components/esercizi/player/player-esercizio-lazy";
 
@@ -49,17 +50,18 @@ export function AnteprimaDocenteClient({ esercizioId, content, locale }: Antepri
   const [sorteggio, setSorteggio] = useState<string>(nuovoSorteggio);
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{t("seme", { seme: sorteggio })}</p>
-        <Button type="button" variant="outline" onClick={() => setSorteggio(nuovoSorteggio())}>
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[15px] text-muted-foreground">{t("seme", { seme: sorteggio })}</p>
+        <Button type="button" variant="outline" size="azione" onClick={() => setSorteggio(nuovoSorteggio())}>
+          <Shuffle aria-hidden className="size-[18px]" />
           {t("rigenera")}
         </Button>
       </div>
       {/* `key`: un sorteggio nuovo deve rimontare il player da capo, perché
           carica la domanda una volta sola al montaggio (vedi il commento
           gemello in player-esercizio.tsx e in editor/anteprima.tsx). */}
-      <div key={sorteggio} className="rounded-lg border p-3">
+      <div key={sorteggio} className="rounded-xl border border-border p-4">
         <PlayerEsercizioLazy
           tentativoId={`anteprima-docente-${esercizioId}-${sorteggio}`}
           esercizioId={esercizioId}

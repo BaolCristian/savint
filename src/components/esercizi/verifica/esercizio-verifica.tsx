@@ -168,7 +168,7 @@ export function EsercizioVerifica({ esercizio, locale, disabilitato, onStato, on
     onUscitaCampo();
   }
 
-  if (errore) return <p role="alert">{t("erroreCaricamento")}</p>;
+  if (errore) return <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t("erroreCaricamento")}</p>;
 
   // Il testo si legge ma non si copia (né menu contestuale): niente
   // domande incollate altrove. I campi di risposta restano liberi.
@@ -185,7 +185,7 @@ export function EsercizioVerifica({ esercizio, locale, disabilitato, onStato, on
           onCopy={bloccaCopia}
           onCut={bloccaCopia}
           onContextMenu={bloccaCopia}
-          className="select-none rounded-2xl border border-slate-200 bg-white px-5 py-6 text-base leading-relaxed text-slate-800 sm:px-7 sm:py-8 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
+          className="select-none rounded-2xl border border-border bg-card px-4 py-6 text-[17px] leading-relaxed text-card-foreground sm:px-7 sm:py-8 md:text-lg [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
         >
           <ContenutoHtml html={statementHtml} />
         </div>
@@ -196,7 +196,7 @@ export function EsercizioVerifica({ esercizio, locale, disabilitato, onStato, on
             onCut={bloccaCopia}
             onContextMenu={bloccaCopia}
             onBlur={(e) => esciDalCampo(e, parte.path)}
-            className="select-none space-y-4 rounded-2xl border border-slate-200 bg-white p-5 focus-within:border-brand-blue/40 sm:p-7 [&_input]:min-h-11 [&_input]:select-text [&_textarea]:min-h-24 [&_textarea]:select-text"
+            className="select-none space-y-4 rounded-2xl border border-border bg-card p-4 text-base text-card-foreground focus-within:border-brand-blue sm:p-7 md:text-[17px] [&_input]:min-h-11 [&_input]:select-text [&_textarea]:min-h-24 [&_textarea]:select-text"
           >
             <InputParte
               parte={parte}

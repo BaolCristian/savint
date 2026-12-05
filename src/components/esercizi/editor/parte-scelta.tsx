@@ -145,7 +145,7 @@ export function ParteScelta({ parte, onChange, onRimuovi }: ParteSceltaProps) {
                 placeholder={t("scelta.spiegazione")}
                 value={parte.spiegazioni?.[i] ?? ""}
                 onChange={(e) => aggiornaSpiegazione(i, e.target.value)}
-                className="ml-7 max-w-md text-xs"
+                className="ml-7 max-w-md text-[13px]"
               />
             </li>
           ))}

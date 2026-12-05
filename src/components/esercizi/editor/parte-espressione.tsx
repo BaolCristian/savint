@@ -69,7 +69,7 @@ export function ParteEspressione({ parte, onChange, onRimuovi, nomiVariabili }: 
         </div>
       </div>
 
-      <p className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
+      <p className="rounded-md bg-muted/40 p-2 text-[13px] text-muted-foreground">
         {t("espressione.spiegazioneConfronto")}
       </p>
 

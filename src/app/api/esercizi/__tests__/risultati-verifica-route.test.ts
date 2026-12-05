@@ -61,7 +61,7 @@ describe("GET /api/esercizi/verifiche/[id]/risultati", () => {
         colonne: [{ posizione: 0, punti: 4 }],
         righe: [{
           studentId: "s1", nome: "S1", stato: "consegnato", recupero: false, menoEsercizi: false, celle: [null],
-          ottenuto: 0, totaleStudente: 0, finale: 0, percentuale: 0, uscite: 1, secondiFuori: 0,
+          ottenuto: 0, totaleStudente: 0, finale: 0, percentuale: 0, uscite: 1, secondiFuori: 0, esercizioUscite: [null],
           eventi: [{ tipo: "USCITA", motivo: "SCHEDA", at: new Date("2030-01-10T10:00:00Z"), durataMs: null }], pubblicata: false,
         }],
       },

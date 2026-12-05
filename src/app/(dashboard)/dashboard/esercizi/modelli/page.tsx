@@ -2,9 +2,9 @@ import { getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { elencoModelli } from "@/lib/esercizi/batterie";
 import { utenteDaSessione } from "@/lib/esercizi/accesso";
+import { Layers } from "lucide-react";
+import { StatoVuoto } from "@/components/esercizi/registro/registro";
 import { ModelliClient } from "./modelli-client";
-import { TeacherExercisesNav } from "../teacher-exercises-nav";
-import { etichetteNav } from "../aree";
 import { IntestazioneArea } from "../intestazione-area";
 
 // Nuovo compito, Task 5: i modelli al posto dei "compiti preparati". Sono
@@ -14,18 +14,16 @@ import { IntestazioneArea } from "../intestazione-area";
 export default async function Page() {
   const session = await redirectUnlessTeacher();
   const t = await getTranslations("esercizi.modelli");
-  const tUi = await getTranslations("teacherExercisesUi");
 
   const chi = utenteDaSessione(session);
   const modelli = await elencoModelli(chi);
 
   return (
-    <div className="space-y-4">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
+    <div className="space-y-6">
       <IntestazioneArea area="modelli" titolo={t("titolo")} descrizione={t("descrizione")} />
 
       {modelli.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("nessunModello")}</p>
+        <StatoVuoto icona={Layers}>{t("nessunModello")}</StatoVuoto>
       ) : (
         <ModelliClient
           modelli={modelli.map((m) => ({

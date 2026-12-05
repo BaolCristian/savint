@@ -12,8 +12,8 @@ import type { VerificaJson } from "./verifica-docente-client";
 type ModoStrumento = VerificaJson["calcolatrice"];
 const STRUMENTI: ModoStrumento[] = ["NESSUNO", "SOLO_PDP", "TUTTI"];
 
-const ETICHETTA = "text-sm font-medium";
-const SELECT = "h-10 rounded-lg border border-input bg-background px-3 text-sm";
+const ETICHETTA = "text-[15px] font-bold";
+const SELECT = "h-11 rounded-lg border border-input bg-background px-3 text-base";
 
 const due = (n: number) => String(n).padStart(2, "0");
 
@@ -137,8 +137,8 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
     m === "NESSUNO" ? tC("strumentoNessuno") : m === "SOLO_PDP" ? tC("strumentoSoloPdp") : tC("strumentoTutti");
 
   return (
-    <section aria-labelledby="impostazioni-titolo" className="space-y-4 rounded-xl border-2 border-brand-blue bg-card p-4">
-      <h2 id="impostazioni-titolo" className="text-sm font-semibold uppercase tracking-wide text-brand-blue">
+    <section aria-labelledby="impostazioni-titolo" className="space-y-5 rounded-2xl border border-border border-t-4 border-t-brand-blue bg-card p-5">
+      <h2 id="impostazioni-titolo" className="text-lg font-bold">
         {t("titolo")}
       </h2>
       <form onSubmit={salva} className="space-y-4">
@@ -156,22 +156,22 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
               onChange={(e) => setDurata(e.target.value)}
               aria-describedby="iv-durata-aiuto"
               aria-invalid={(durata.trim() !== "" && !durataOk) || undefined}
-              className="h-10 w-28 tabular-nums"
+              className="h-11 w-28 text-base tabular-nums"
             />
-            <span id="iv-durata-aiuto" className="text-xs text-muted-foreground">
+            <span id="iv-durata-aiuto" className="text-[13px] text-muted-foreground">
               {tC("durataAiuto", { min: DURATA_MIN, max: DURATA_MAX })}
             </span>
           </div>
           <fieldset className="flex flex-col gap-1.5">
             <legend className={`${ETICHETTA} mb-1.5`}>{tC("avvio")}</legend>
             {[false, true].map((aOrario) => (
-              <label key={String(aOrario)} className="flex items-center gap-2 text-sm">
+              <label key={String(aOrario)} className="flex min-h-9 items-center gap-2 text-base">
                 <input
                   type="radio"
                   name="iv-avvio"
                   checked={avvioOrario === aOrario}
                   onChange={() => setAvvioOrario(aOrario)}
-                  className="size-4 accent-brand-blue"
+                  className="size-5 accent-brand-blue"
                 />
                 {aOrario ? tC("avvioOrario") : tC("avvioManuale")}
               </label>
@@ -182,17 +182,17 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
                 value={valoreOrario}
                 onChange={(e) => setOrario(e.target.value)}
                 aria-label={tC("orario")}
-                className="ml-6 h-10 w-56 max-w-[calc(100%-1.5rem)]"
+                className="ml-7 h-11 w-56 max-w-[calc(100%-1.75rem)] text-base"
               />
             )}
           </fieldset>
         </div>
 
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-t border-border pt-3">
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-4 border-t border-border pt-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className={ETICHETTA}>{tC("formulario")}</span>
             {formulario && (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-base">
                 {formulario.nome ? (
                   <span className="truncate font-medium">{formulario.nome}</span>
                 ) : (
@@ -202,7 +202,7 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
                       href={withBasePath(`/api/esercizi/verifiche/${compitoId}/formulario`)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-medium text-brand-blue hover:underline"
+                      className="font-bold text-brand-blue-text hover:underline"
                     >
                       {t("apri")}
                     </a>
@@ -213,7 +213,7 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
                 </Button>
               </div>
             )}
-            <label htmlFor="iv-formulario-file" className="text-sm text-muted-foreground">
+            <label htmlFor="iv-formulario-file" className="text-[15px] text-muted-foreground">
               {formulario ? t("sostituisci") : t("carica")}
             </label>
             <input
@@ -228,9 +228,9 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
                 e.target.value = "";
                 if (file) void scegliFormulario(file);
               }}
-              className="max-w-full text-sm file:mr-3 file:h-9 file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium hover:file:bg-muted"
+              className="max-w-full text-[15px] file:mr-3 file:h-10 file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium hover:file:bg-muted"
             />
-            <span id="iv-formulario-aiuto" className="text-xs text-muted-foreground">
+            <span id="iv-formulario-aiuto" className="text-[13px] text-muted-foreground">
               {caricamento ? tC("formularioCaricamento") : tC("formularioAiuto")}
             </span>
             {erroreFormulario && <span role="alert" className="text-sm text-destructive">{erroreFormulario}</span>}
@@ -239,7 +239,7 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
             <legend className={`${ETICHETTA} mb-1.5`}>{tC("strumenti")}</legend>
             <div className="flex flex-wrap gap-x-5 gap-y-3">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="iv-calcolatrice" className="text-sm text-muted-foreground">{tC("calcolatrice")}</label>
+                <label htmlFor="iv-calcolatrice" className="text-[15px] text-muted-foreground">{tC("calcolatrice")}</label>
                 <select
                   id="iv-calcolatrice"
                   value={calcolatrice}
@@ -250,7 +250,7 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
                 </select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="iv-formulario-modo" className="text-sm text-muted-foreground">{tC("formularioStrumento")}</label>
+                <label htmlFor="iv-formulario-modo" className="text-[15px] text-muted-foreground">{tC("formularioStrumento")}</label>
                 <select
                   id="iv-formulario-modo"
                   value={formulario ? modoFormulario : "NESSUNO"}
@@ -262,7 +262,7 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
                   {STRUMENTI.map((m) => <option key={m} value={m}>{etichettaStrumento(m)}</option>)}
                 </select>
                 {!formulario && (
-                  <span id="iv-formulario-modo-aiuto" className="text-xs text-muted-foreground">{tC("formularioStrumentoAiuto")}</span>
+                  <span id="iv-formulario-modo-aiuto" className="text-[13px] text-muted-foreground">{tC("formularioStrumentoAiuto")}</span>
                 )}
               </div>
             </div>
@@ -270,11 +270,11 @@ export function ImpostazioniVerifica({ compitoId, verifica, onSalvate }: {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={salvando || caricamento}>
+          <Button type="submit" variant="outline" size="azione" disabled={salvando || caricamento}>
             {salvando ? t("salvataggio") : t("salva")}
           </Button>
-          {esito?.ok && <span role="status" className="text-sm text-brand-green">{t("salvate")}</span>}
-          {esito && !esito.ok && <span role="alert" className="text-sm text-destructive">{esito.messaggio}</span>}
+          {esito?.ok && <span role="status" className="text-base font-bold text-brand-green-text">{t("salvate")}</span>}
+          {esito && !esito.ok && <span role="alert" className="text-base font-bold text-destructive">{esito.messaggio}</span>}
         </div>
       </form>
     </section>

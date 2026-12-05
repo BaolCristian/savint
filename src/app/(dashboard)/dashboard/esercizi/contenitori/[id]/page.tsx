@@ -9,10 +9,11 @@ import { prisma } from "@/lib/db/client";
 import { CondividiDialog } from "@/components/esercizi/condivisione/condividi-dialog";
 import { testiCondivisione } from "@/components/esercizi/condivisione/testi-condivisione";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { LinkRitorno } from "@/components/esercizi/registro/registro";
+import { ClipboardPlus, Printer } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ContenitoreDetailClient } from "./contenitore-detail-client";
 import { ModificaRaccolta } from "./modifica-raccolta";
-import { TeacherExercisesNav } from "../../teacher-exercises-nav";
-import { etichetteNav } from "../../aree";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const session = await redirectUnlessTeacher();
@@ -60,12 +61,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
-      <div>
-        <Link href="/dashboard/esercizi/contenitori" className="mb-2 inline-block text-sm text-brand-blue hover:underline">
-          {t("torna")}
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <header className="space-y-3">
+        <LinkRitorno href="/dashboard/esercizi/contenitori">{t("torna")}</LinkRitorno>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <ModificaRaccolta
             contenitoreId={id}
             nome={contenitore.name}
@@ -80,19 +78,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               erroreGenerico: t("erroreGenerico"),
             }}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Nuovo compito, Task 7: dalla raccolta si assegna direttamente
-                — apre il Nuovo compito con un blocco su questa raccolta. A
-                chiunque la veda (assegnare non la modifica), ma non se è
-                vuota: non ci sarebbe niente da pescare. */}
-            {contenitore.esercizi.length > 0 && (
-              <Link href={`/dashboard/esercizi/compiti/nuovo?raccolta=${encodeURIComponent(id)}`} className={buttonVariants()}>
-                {t("assegna")}
-              </Link>
-            )}
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
             {/* L'esercitazione da stampare: tutti gli esercizi della raccolta. */}
             {contenitore.esercizi.length > 0 && (
-              <Link href={`/stampa/esercizi?raccolta=${encodeURIComponent(id)}`} className={buttonVariants({ variant: "outline" })}>
+              <Link href={`/stampa/esercizi?raccolta=${encodeURIComponent(id)}`} className={buttonVariants({ variant: "outline", size: "cta" })}>
+                <Printer aria-hidden />
                 {t("stampa")}
               </Link>
             )}
@@ -100,13 +90,25 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             {puo(contenitore.ruolo, "condividere") && (
               <CondividiDialog risorsa={{ tipo: "contenitore", id }} titolo={contenitore.name} testi={await testiCondivisione()} admin={chi.admin} />
             )}
+            {/* Nuovo compito, Task 7: dalla raccolta si assegna direttamente
+                — apre il Nuovo compito con un blocco su questa raccolta. A
+                chiunque la veda (assegnare non la modifica), ma non se è
+                vuota: non ci sarebbe niente da pescare. È l'azione
+                principale della pagina: il pulsante pieno, per ultimo. */}
+            {contenitore.esercizi.length > 0 && (
+              <Link
+                href={`/dashboard/esercizi/compiti/nuovo?raccolta=${encodeURIComponent(id)}`}
+                className={cn(buttonVariants({ variant: "brand", size: "cta" }), "w-full sm:w-auto")}
+              >
+                <ClipboardPlus aria-hidden />
+                {t("assegna")}
+              </Link>
+            )}
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold">{t("eserciziNelContenitore")}</h2>
-      </div>
+      <h2 className="text-xl font-bold">{t("eserciziNelContenitore")}</h2>
 
       <ContenitoreDetailClient
         contenitoreId={id}

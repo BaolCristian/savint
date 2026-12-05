@@ -12,6 +12,8 @@ const bodySchema = z.object({
     motivo: z.enum(["SCHERMO_INTERO", "SCHEDA", "FOCUS"]).optional(),
     at: z.string().datetime(),
     durataMs: z.number().int().optional(),
+    // L'esercizio aperto (da 1, come lo vede lo studente).
+    esercizio: z.number().int().min(1).max(1000).optional(),
   })).max(MAX_EVENTI),
 });
 

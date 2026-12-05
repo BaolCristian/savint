@@ -19,6 +19,13 @@ export const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // Il pulsante principale della pagina (uno solo): blu pieno del
+        // gufo, scuro quanto basta per il testo bianco in AA, anche in tema
+        // scuro.
+        brand: "bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90",
+        // Un'azione che chiede attenzione (pubblicare): tinta tenue, testo scuro.
+        attenzione:
+          "border-brand-magenta/40 bg-brand-magenta-50 text-brand-magenta-text hover:bg-brand-magenta/15",
       },
       size: {
         default:
@@ -32,6 +39,10 @@ export const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        // Registro a colori: il pulsante di una riga (44 px, testo pieno) e
+        // quello principale della pagina.
+        azione: "h-11 gap-2 rounded-xl px-4 text-[15px] font-bold",
+        cta: "h-12 gap-2.5 rounded-xl px-6 text-base font-bold [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {

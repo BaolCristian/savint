@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, Home, BookOpen, Play, BarChart3, Share2, Sparkles, Library, LogOut, Moon, Sun, ShieldCheck, Globe, Sigma, FileUp, ClipboardList, ClipboardPlus, Users, type LucideIcon } from "lucide-react";
+import { Menu, Home, BookOpen, Play, BarChart3, Share2, Sparkles, Library, LogOut, Moon, Sun, ShieldCheck, Globe, Sigma, FolderOpen, Layers, ClipboardList, Users, type LucideIcon } from "lucide-react";
 import { useTheme } from "@/components/dashboard/theme-provider";
 import { withBasePath } from "@/lib/base-path";
 import { useTranslations } from "next-intl";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { voceAttiva, type VoceConIndirizzo } from "./voce-attiva";
 import {
   Sheet,
   SheetTrigger,
@@ -15,11 +16,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-type VoceMenu = { href: string; label: string; icon: LucideIcon };
+type VoceMenu = VoceConIndirizzo & { label: string; icon: LucideIcon };
 /** Una sezione del menu: con `titolo` diventa un gruppo con intestazione. */
 type SezioneMenu = { titolo?: string; voci: VoceMenu[] };
 
-function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigate?: () => void; hubEnabled?: boolean }) {
+/** Chi è collegato: quanto serve al menu (nome, email, ruolo). */
+type UtenteMenu = { name?: string | null; email?: string | null; role?: string | null } | null | undefined;
+
+function SidebarContent({ user, onNavigate, hubEnabled }: { user: UtenteMenu; onNavigate?: () => void; hubEnabled?: boolean }) {
   const pathname = usePathname();
   const { theme, toggle } = useTheme();
   const t = useTranslations("sidebar");
@@ -28,7 +32,7 @@ function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigat
   // prompt per l'IA; in fondo le voci che non appartengono a nessuna delle
   // due (repository del hub, amministrazione).
   const sezioni: SezioneMenu[] = [
-    { voci: [{ href: "/dashboard", label: "Home", icon: Home }] },
+    { voci: [{ href: "/dashboard", label: "Home", icon: Home, esatta: true }] },
     {
       titolo: t("sectionQuiz"),
       voci: [
@@ -41,16 +45,23 @@ function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigat
       ],
     },
     {
+      // L'unico menu degli esercizi: elenca i LUOGHI, nell'ordine in cui si
+      // lavora (preparare il materiale, poi assegnarlo). Le AZIONI (nuovo
+      // compito, crea con l'IA, importa) sono pulsanti nelle pagine a cui
+      // appartengono e nella Panoramica.
       titolo: t("sectionExercises"),
       voci: [
-        { href: "/dashboard/esercizi", label: t("exercisesOverview"), icon: Sigma },
-        { href: "/dashboard/esercizi/redazione", label: t("myExercises"), icon: BookOpen },
-        { href: "/dashboard/esercizi/prompt-ia", label: t("createExercisesWithAI"), icon: Sparkles },
-        { href: "/dashboard/esercizi/redazione/importa", label: t("importExercises"), icon: FileUp },
-        // Nuovo compito, Task 7: dare un compito ha la sua voce, subito
-        // prima dei compiti già dati.
-        { href: "/dashboard/esercizi/compiti/nuovo", label: t("newAssignment"), icon: ClipboardPlus },
-        { href: "/dashboard/esercizi/compiti", label: t("assignments"), icon: ClipboardList },
+        { href: "/dashboard/esercizi", label: t("exercisesOverview"), icon: Sigma, esatta: true },
+        {
+          href: "/dashboard/esercizi/redazione",
+          label: t("exercisesCatalog"),
+          icon: BookOpen,
+          anche: ["/dashboard/esercizi/prompt-ia", "/dashboard/esercizi/anteprima"],
+        },
+        { href: "/dashboard/esercizi/contenitori", label: t("collections"), icon: FolderOpen },
+        { href: "/dashboard/esercizi/modelli", label: t("models"), icon: Layers, anche: ["/dashboard/esercizi/batterie"] },
+        // Una verifica ha il suo indirizzo, ma sta fra i compiti.
+        { href: "/dashboard/esercizi/compiti", label: t("assignmentsAndTests"), icon: ClipboardList, anche: ["/dashboard/esercizi/verifiche"] },
         { href: "/dashboard/esercizi/classi", label: t("classes"), icon: Users },
       ],
     },
@@ -61,6 +72,9 @@ function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigat
       ],
     },
   ];
+
+  // Una voce sola accesa: quella del luogo che contiene la pagina aperta.
+  const attiva = voceAttiva(pathname, sezioni.flatMap((s) => s.voci));
 
   return (
     <>
@@ -77,7 +91,7 @@ function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigat
         {sezioni.filter((s) => s.voci.length > 0).map((s, i) => {
           const voci = s.voci.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive = attiva === item.href;
             return (
               <Link
                 key={item.href}
@@ -141,7 +155,7 @@ function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigat
   );
 }
 
-export function DashboardSidebar({ user, hubEnabled }: { user: any; hubEnabled?: boolean }) {
+export function DashboardSidebar({ user, hubEnabled }: { user: UtenteMenu; hubEnabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("sidebar");
 

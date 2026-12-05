@@ -5,15 +5,20 @@ import { classiDisponibili, classiDelDocente, iscrittiDellaClasse } from "@/lib/
 import { compitiDellaClasse } from "@/lib/esercizi/compiti";
 import { utenteDaSessione } from "@/lib/esercizi/accesso";
 import { MISURE_VUOTE, haMisure, misureDellaClasse } from "@/lib/esercizi/misure-pdp";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { BarChart3, ClipboardList, ClipboardPlus, Users } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { EtichettaStato, Pannello, StatoVuoto } from "@/components/esercizi/registro/registro";
+import { cn } from "@/lib/utils";
 import { ClassiForm } from "./classi-form";
 import { CreaClasseForm } from "./crea-classe-form";
 import { ClasseCodice } from "./classe-codice";
 import { MisurePdpDialog } from "./misure-pdp-dialog";
-import { TeacherExercisesNav } from "../teacher-exercises-nav";
-import { etichetteNav } from "../aree";
 import { IntestazioneArea } from "../intestazione-area";
+
+/** Un link leggero della scheda di una classe: testo in grassetto, colore
+ * dei collegamenti in AA, fuoco visibile. */
+const LINK =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** Il docente dichiara quali classi insegna, scegliendo fra TUTTE quelle
  * esistenti (`classiDisponibili`, senza rotta HTTP: qui si legge il dominio
@@ -94,7 +99,6 @@ export default async function Page() {
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <IntestazioneArea
         area="classi"
         titolo={t("titolo")}
@@ -106,70 +110,97 @@ export default async function Page() {
         }
       />
 
-      <section className="space-y-3" aria-labelledby="crea-classe">
-        <h2 id="crea-classe" className="text-lg font-semibold">{tUi("classes.createSection")}</h2>
+      <Pannello id="crea-classe" titolo={tUi("classes.createSection")}>
         <CreaClasseForm />
-      </section>
+      </Pannello>
 
       {dettagli.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">{tUi("classes.managementSection")}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <section className="space-y-4" aria-labelledby="codici-iscritti">
+          <h2 id="codici-iscritti" className="text-xl font-bold">{tUi("classes.managementSection")}</h2>
+          {/* Una classe per riga, larga: con 25–30 iscritti l'elenco si
+              legge su più colonne invece di allungare la pagina. */}
+          <div className="space-y-6">
             {dettagli.map((c) => (
-              <Card key={c.id} className="gap-3 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-medium">{c.nome}</p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {/* Nuovo compito, Task 7: un compito a questa classe,
-                        con la classe già scelta. */}
-                    <Link href={`/dashboard/esercizi/compiti/nuovo?classe=${encodeURIComponent(c.id)}`} className="text-sm font-medium text-brand-blue hover:underline">
-                      {t("nuovoCompito")}
+              <section key={c.id} aria-label={c.nome} className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal-text">
+                      <Users className="size-[22px]" />
+                    </span>
+                    <p className="text-xl leading-tight font-bold break-words">{c.nome}</p>
+                    <EtichettaStato tono="verdeacqua">
+                      {c.iscritti.length}
+                      <span className="sr-only"> {t("iscrittiTitolo")}</span>
+                    </EtichettaStato>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    {/* Compiti e verifiche della classe: l'elenco unico, filtrato. */}
+                    <Link href={`/dashboard/esercizi/compiti?classe=${encodeURIComponent(c.id)}`} className={LINK}>
+                      <ClipboardList aria-hidden className="size-4" />
+                      {t("compitiDellaClasse")}
                     </Link>
-                    <Link href={`/dashboard/esercizi/classi/${c.id}/andamento`} className="text-sm text-brand-blue hover:underline">
+                    <Link href={`/dashboard/esercizi/classi/${c.id}/andamento`} className={LINK}>
+                      <BarChart3 aria-hidden className="size-4" />
                       {tE("statistiche.linkAndamento")}
+                    </Link>
+                    {/* Nuovo compito, Task 7: un compito a questa classe,
+                        con la classe già scelta. L'azione della scheda. */}
+                    <Link
+                      href={`/dashboard/esercizi/compiti/nuovo?classe=${encodeURIComponent(c.id)}`}
+                      className={cn(buttonVariants({ variant: "outline", size: "azione" }), "w-full sm:w-auto")}
+                    >
+                      <ClipboardPlus aria-hidden className="size-[18px]" />
+                      {t("nuovoCompito")}
                     </Link>
                   </div>
                 </div>
-                {c.codice && <ClasseCodice classeId={c.id} classeNome={c.nome} codiceIniziale={c.codice} />}
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">{t("iscrittiTitolo")}</p>
-                  {c.iscritti.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t("iscrittiVuoto")}</p>
-                  ) : (
-                    <ul className="space-y-1">
-                      {c.iscritti.map((i) => (
-                        <li key={i.studentId} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="flex items-center gap-2">
-                            <span>{i.nome}</span>
-                            {haMisure(i.misure) && (
-                              <Badge variant="secondary" title={tPdp("segnoTitolo")}>{tPdp("segno")}</Badge>
-                            )}
-                          </span>
-                          <span className="flex items-center gap-3">
-                            <MisurePdpDialog
-                              studentId={i.studentId}
-                              nome={i.nome}
-                              iniziali={i.misure}
-                              endpoint={`/api/esercizi/classi/${c.id}/misure-pdp`}
-                            />
-                            <Badge variant="outline">{i.origine}</Badge>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                <div className={cn("grid gap-6", c.codice && "lg:grid-cols-[17rem_minmax(0,1fr)]")}>
+                  {c.codice && (
+                    <div className="rounded-2xl bg-muted/60 p-4">
+                      <ClasseCodice classeId={c.id} classeNome={c.nome} codiceIniziale={c.codice} />
+                    </div>
                   )}
+                  <div className="min-w-0 space-y-2">
+                    <p className="text-base font-bold">{t("iscrittiTitolo")}</p>
+                    {c.iscritti.length === 0 ? (
+                      <p className="text-[15px] text-muted-foreground">{t("iscrittiVuoto")}</p>
+                    ) : (
+                      <ul className="grid gap-x-8 sm:grid-cols-2 2xl:grid-cols-3">
+                        {c.iscritti.map((i) => (
+                          <li key={i.studentId} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border py-2 text-base">
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span className="font-bold break-words">{i.nome}</span>
+                              {haMisure(i.misure) && (
+                                <span title={tPdp("segnoTitolo")} className="inline-flex rounded-full bg-brand-violet/10 px-2.5 py-0.5 text-sm font-bold text-brand-violet-text">
+                                  {tPdp("segno")}
+                                </span>
+                              )}
+                            </span>
+                            <span className="flex items-center gap-3">
+                              <MisurePdpDialog
+                                studentId={i.studentId}
+                                nome={i.nome}
+                                iniziali={i.misure}
+                                endpoint={`/api/esercizi/classi/${c.id}/misure-pdp`}
+                              />
+                              <span className="text-[13px] text-muted-foreground">{i.origine}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
-              </Card>
+              </section>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {disponibili.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("nessunaClasse")}</p>
+        <StatoVuoto icona={Users}>{t("nessunaClasse")}</StatoVuoto>
       ) : (
-        <section className="space-y-3" aria-labelledby="classi-insegnate">
-          <h2 id="classi-insegnate" className="text-lg font-semibold">{tUi("classes.teachingSection")}</h2>
+        <Pannello id="classi-insegnate" titolo={tUi("classes.teachingSection")}>
           <ClassiForm
             classi={disponibili}
             selezionateIniziali={insegnateIds}
@@ -182,7 +213,7 @@ export default async function Page() {
               annulla: t("annulla"),
             }}
           />
-        </section>
+        </Pannello>
       )}
     </div>
   );

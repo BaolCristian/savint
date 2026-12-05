@@ -120,7 +120,12 @@ export function MisurePdpDialog({
   return (
     <Dialog open={aperta} onOpenChange={cambiaApertura}>
       <DialogTrigger
-        render={<button type="button" className="text-sm text-brand-blue hover:underline" />}
+        render={
+          <button
+            type="button"
+            className="inline-flex min-h-9 items-center rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+        }
         aria-label={etichetta?.accessibile ?? t("pulsanteDi", { nome })}
       >
         {etichetta?.testo ?? t("pulsante")}
@@ -132,10 +137,10 @@ export function MisurePdpDialog({
         </DialogHeader>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("tempoExtra")}</legend>
+          <legend className="text-base font-bold">{t("tempoExtra")}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {[...SCELTE.map((p) => `${p}` as Scelta), "altro" as const].map((valore) => (
-              <label key={valore} className="flex items-center gap-1.5 text-sm">
+              <label key={valore} className="flex min-h-9 items-center gap-2 text-[15px]">
                 <input
                   type="radio"
                   name={`${id}-tempo`}
@@ -149,7 +154,7 @@ export function MisurePdpDialog({
           </div>
           {scelta === "altro" && (
             <div className="space-y-1">
-              <label htmlFor={`${id}-altro`} className="text-sm">{t("altroEtichetta")}</label>
+              <label htmlFor={`${id}-altro`} className="text-[15px]">{t("altroEtichetta")}</label>
               <Input
                 id={`${id}-altro`}
                 type="number"
@@ -159,7 +164,7 @@ export function MisurePdpDialog({
                 step={1}
                 value={altro}
                 onChange={(e) => setAltro(e.target.value)}
-                className="w-28"
+                className="h-11 w-28 rounded-xl text-base md:text-base"
               />
             </div>
           )}
@@ -167,18 +172,18 @@ export function MisurePdpDialog({
 
         <div className="space-y-2">
           {spunte.map((s) => (
-            <label key={s.chiave} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={s.valore} onChange={(e) => s.cambia(e.target.checked)} />
+            <label key={s.chiave} className="flex min-h-9 items-center gap-2.5 text-[15px]">
+              <input className="size-5 shrink-0" type="checkbox" checked={s.valore} onChange={(e) => s.cambia(e.target.checked)} />
               {t(s.chiave)}
             </label>
           ))}
         </div>
 
-        {errore && <p role="alert" className="text-sm text-destructive">{errore}</p>}
+        {errore && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{errore}</p>}
 
         <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>{t("annulla")}</DialogClose>
-          <Button type="button" onClick={salva} disabled={salvando}>
+          <DialogClose render={<Button type="button" variant="outline" size="azione" />}>{t("annulla")}</DialogClose>
+          <Button type="button" size="azione" onClick={salva} disabled={salvando}>
             {salvando ? t("salvataggio") : t("salva")}
           </Button>
         </DialogFooter>

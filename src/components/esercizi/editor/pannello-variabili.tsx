@@ -67,7 +67,7 @@ export function PannelloVariabili({ variabili, onChange, condizione, onChangeCon
         <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">{t("aiuto")}</summary>
         <div className="mt-3 space-y-2 leading-relaxed">
           <p>{t("spiegazioneVar")}</p>
-          <p className="font-mono text-xs">
+          <p className="font-mono text-[13px]">
             {t("fuoriSimplify")}: <code>{ESEMPIO_FUORI_SIMPLIFY}</code>
             {"   ·   "}
             {t("dentroSimplify")}: <code>{ESEMPIO_DENTRO_SIMPLIFY}</code>
@@ -113,7 +113,7 @@ export function PannelloVariabili({ variabili, onChange, condizione, onChangeCon
                     aria-invalid={nomeInvalido}
                     onChange={(e) => aggiorna(i, "nome", e.target.value)}
                   />
-                  {nomeInvalido && <p className="text-xs text-destructive">{t("erroreNome")}</p>}
+                  {nomeInvalido && <p className="text-[13px] text-destructive">{t("erroreNome")}</p>}
                 </div>
                 <div className="flex flex-col gap-1">
                   {/* `invalido`: la definizione mancante è un errore che
@@ -141,7 +141,7 @@ export function PannelloVariabili({ variabili, onChange, condizione, onChangeCon
                     descrittoDa={definizioneMancante ? idErroreDefinizione : undefined}
                   />
                   {definizioneMancante && (
-                    <p id={idErroreDefinizione} className="text-xs text-destructive">
+                    <p id={idErroreDefinizione} className="text-[13px] text-destructive">
                       {t("erroreDefinizione")}
                     </p>
                   )}
@@ -180,7 +180,7 @@ export function PannelloVariabili({ variabili, onChange, condizione, onChangeCon
           value={condizione}
           onChange={(e) => onChangeCondizione(e.target.value)}
         />
-        <p className="text-xs text-muted-foreground">{t("condizioneAiuto")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("condizioneAiuto")}</p>
       </div>
     </section>
   );

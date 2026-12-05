@@ -1,16 +1,5 @@
 {
   "teacherExercisesUi": {
-    "nav": {
-      "label": "Exercise management",
-      "overview": "Overview",
-      "catalog": "Exercises",
-      "collections": "Collections",
-      "assignments": "Assignments",
-      "classes": "Classes",
-      "models": "Templates",
-      "prepare": "Prepare",
-      "assign": "Assign"
-    },
     "catalog": {
       "search": "Search the catalog",
       "year": "Year",
@@ -64,7 +53,11 @@
       "optional": "optional",
       "classesCount": "{n, plural, one {# class} other {# classes}}",
       "modelsHint": "Want to give an assignment again? Save it as a template and reuse it in one click.",
-      "modelsLink": "Go to templates"
+      "modelsLink": "Go to templates",
+      "actionsLabel": "More actions",
+      "createWithAi": "Create exercises with AI",
+      "importExercises": "Import exercises",
+      "newExercise": "New exercise"
     },
     "pages": {
       "exercises": "Exercises you wrote, those shared with you and the school's. Open, try and assign them from here."
@@ -115,12 +108,11 @@
     "sectionExercises": "Exercises",
     "createQuizWithAI": "Create quizzes with AI",
     "exercisesOverview": "Overview",
-    "myExercises": "My exercises",
-    "createExercisesWithAI": "Create exercises with AI",
-    "importExercises": "Import exercises",
-    "assignments": "Assignments",
     "classes": "Classes",
-    "newAssignment": "New assignment"
+    "exercisesCatalog": "Exercises",
+    "collections": "Collections",
+    "models": "Templates",
+    "assignmentsAndTests": "Assignments and tests"
   },
   "login": {
     "loginWithSchoolAccount": "Sign in with your school account",
@@ -1348,7 +1340,8 @@
         "erroreGiaIscritto": "You're already enrolled in this class.",
         "erroreGenerico": "Could not complete enrollment. Please try again."
       },
-      "nuovoCompito": "Give an assignment"
+      "nuovoCompito": "Give an assignment",
+      "compitiDellaClasse": "Assignments and tests"
     },
     "contenitori": {
       "titolo": "Collections",
@@ -1880,7 +1873,8 @@
         "importati": "{importati, plural, =0 {No exercises imported} one {# exercise imported} other {# exercises imported}}{saltati, plural, =0 {.} other {, # skipped (invalid, already present or not saved).}}",
         "assegna": "Assign",
         "assegnaArgomento": "Assign this topic",
-        "stampaArgomento": "Print (PDF)"
+        "stampaArgomento": "Print (PDF)",
+        "creaConIa": "Create with AI"
       },
       "importa": {
         "titolo": "Import exercises from JSON",
@@ -2190,7 +2184,14 @@
           "chiudiRecupero": "Close make-up",
           "chiudiRecuperoDi": "Close make-up of {nome}",
           "nessunoIscritto": "No student enrolled in this class.",
-          "aggiornato": "Updated at {ora}"
+          "aggiornato": "Updated at {ora}",
+          "sintesi": {
+            "lavorano": "Working now",
+            "consegnati": "Submitted",
+            "nonEntrati": "Haven't joined",
+            "usciti": "Left at least once",
+            "su": "of {m}"
+          }
         },
         "errori": {
           "stato": "The test changed in the meantime: the updated status is below.",
@@ -2247,7 +2248,63 @@
           "erroreValore": "Enter a number from 0 to {max}, in steps of 0.25 (for example 1.25).",
           "erroreSalvataggio": "Could not save the points. Try again.",
           "erroreDettaglio": "Could not load the answer.",
-          "chiudi": "Close"
+          "chiudi": "Close",
+          "uscitaIn": "{ora} — left ({motivo}), in exercise {n}",
+          "sintesi": {
+            "titolo": "The class at a glance",
+            "consegnati": "Handed in",
+            "consegnatiValore": "{n} of {m}",
+            "media": "Average",
+            "mediaValore": "{media} of {pieno} ({pct}%)",
+            "nessunaMedia": "no submissions",
+            "perEsercizio": "Exercise by exercise",
+            "esercizioValore": "average {media} of {max} ({pct}%) · {n, plural, one {# student} other {# students}}",
+            "esercizioVuoto": "nobody did it"
+          },
+          "tabellaTitolo": "Students and exercises",
+          "tabellaAiuto": "Click a score to open the student's answer and adjust the points; click the exits to see when each happened.",
+          "frase": {
+            "nessuno": "Nobody has submitted yet.",
+            "tutti": "All {m} students submitted. The class average is {media} out of {pieno}.",
+            "alcuni": "{n, plural, one {# student out of {m} submitted} other {# students out of {m} submitted}}. The class average is {media} out of {pieno}."
+          },
+          "peggiore": "Exercise {n}, “{titolo}”, went badly: on average {media} points out of {max}. It may be worth going over it again in class.",
+          "peggioreColonna": "went worst",
+          "riquadri": {
+            "consegnati": "Submitted",
+            "su": "of {m}",
+            "manca": "{nome} is missing",
+            "mancano": "{n} missing",
+            "tutti": "the whole class",
+            "media": "Class average",
+            "mediaNota": "{pct}% of the points",
+            "nessunaMedia": "–",
+            "votoAlto": "Highest mark",
+            "fasceVoto": "How many students per mark, out of 10",
+            "fasciaVoto": "{da}–{a}",
+            "fasciaVotoAria": "mark {da} to {a}: {n, plural, one {# student} other {# students}}"
+          },
+          "legenda": {
+            "alto": "All or nearly all the points",
+            "medio": "About half",
+            "basso": "Few or none",
+            "nota": "Click a number to see the answer and adjust the score."
+          },
+          "mediaClasse": "Class average",
+          "mediaEsercizio": "Exercise {n}, {valore}",
+          "nonConsegnato": "Did not submit the test",
+          "suPieno": "/{pieno}",
+          "prima": {
+            "titolo": "Before publishing",
+            "corrette": "{n, plural, one {The submission is already marked} other {The # submissions are already marked}}. You can change a score by clicking it.",
+            "modificate": "{n, plural, one {You changed # score by hand} other {You changed # scores by hand}}: the table marks {n, plural, one {it} other {them}} with a pencil.",
+            "uscite": "{nomi} left the test at least once: the exits are in the last column.",
+            "assenti": "{nomi} did not submit: no mark to publish for now.",
+            "recupero": "{nomi} {n, plural, one {is} other {are}} still taking the make-up: you'll publish it later with “Publish the new ones”.",
+            "nuove": "{n, plural, one {# test submitted after publishing is} other {# tests submitted after publishing are}} waiting to be published.",
+            "altri": "{n, plural, one {one other} other {# others}}",
+            "pubblicatiTitolo": "Results published"
+          }
         },
         "studente": {
           "titolo": "Test results",
@@ -2257,13 +2314,43 @@
           "esercitatiAiuto": "Practice does not change the test result.",
           "nonPubblicati": "Results not published yet",
           "nonPubblicatiSpiegazione": "Your test is submitted: you will see points and marking here when the teacher publishes them.",
-          "tornaHome": "Back to home"
+          "tornaHome": "Back to home",
+          "punteggio": "Your score",
+          "pieni": "Exercises with full marks",
+          "su": "out of {m}",
+          "perEsercizio": "Exercise by exercise",
+          "perEsercizioAiuto": "Tap a number to go to that exercise's correction.",
+          "casella": "Exercise {n}: {punti} points out of {max}",
+          "casellaBreve": "Ex. {n}",
+          "casellaMax": "out of {max}",
+          "fascia": {
+            "alto": "All or nearly all the points",
+            "medio": "About half the points",
+            "basso": "Few points or none"
+          }
         },
         "revisione": {
           "rispostaAttesa": "Expected answer",
           "svolgimento": "Worked solution",
           "errore": "Could not load the exercise."
         }
+      },
+      "provaEsempio": {
+        "link": "Try it as a student",
+        "fascia": "Sample attempt: nothing is saved",
+        "tornaVerifica": "Back to the test",
+        "spiegazione": "The test as a student without accommodations takes it: full screen, timer, hand-in and marking. Answers stay on this page and vanish when you close it; the attempt does not appear among the students'.",
+        "uscite": "{n, plural, =0 {No exits recorded during the test} one {# exit recorded during the test} other {# exits recorded during the test}}",
+        "consegnataAllaScadenza": "Time is up: the test was handed in automatically.",
+        "ricomincia": "Start over",
+        "caricamento": "Marking…",
+        "erroreCorrezione": "The marking could not be loaded.",
+        "riprova": "Try again"
+      },
+      "uscite": {
+        "esercizio": "exercise {n}",
+        "esercizioVolte": "exercise {n} ({volte} times)",
+        "senzaEsercizio": "{n, plural, one {# with no exercise} other {# with no exercise}}"
       }
     },
     "provaStudente": {
@@ -2323,6 +2410,93 @@
       "apri": "Open the test",
       "vediRisultati": "See the results",
       "erroreNonSalvate": "Some answers are not saved yet: check your connection and try handing in again."
+    },
+    "elenco": {
+      "titolo": "Assignments and tests",
+      "descrizione": "Everything you have given your classes. Each row says what it is, where it stands and what the next step is.",
+      "tipo": {
+        "COMPITO": "Assignment",
+        "VERIFICA": "Test"
+      },
+      "filtroTipo": "Show",
+      "filtri": {
+        "tutti": "All",
+        "compiti": "Assignments",
+        "verifiche": "Tests"
+      },
+      "filtroClasse": "Class",
+      "tutteLeClassi": "All classes",
+      "nessuno": "You have not given any assignments or tests yet. Start from «New assignment».",
+      "nessunoFiltro": "Nothing matches these filters.",
+      "esercizi": "{n, plural, one {# exercise} other {# exercises}}",
+      "fase": {
+        "da_avviare": "Not started yet",
+        "programmata": "Starts automatically: {quando}",
+        "in_corso": "In progress",
+        "da_pubblicare": "Closed, results to publish",
+        "pubblicata": "Results published",
+        "nuovi_da_pubblicare": "Results published, new submissions to publish",
+        "non_aperto": "Not open yet: opens on {data}",
+        "assegnato": "Assigned",
+        "scaduto": "Past due",
+        "completato": "Everyone has handed in"
+      },
+      "consegnate": "{n} of {m} handed in",
+      "consegnati": "{n} of {m} handed in",
+      "scadenza": "due {data}",
+      "nessunaScadenza": "no due date",
+      "azione": {
+        "avvia": "Prepare and start",
+        "apri": "Open",
+        "segui": "Follow the test",
+        "risultati": "See the results",
+        "pubblica": "Publish the results"
+      },
+      "azioneDi": "{azione}: {titolo}, {classe}",
+      "vediTutti": "All assignments and tests",
+      "colonne": {
+        "cosa": "Assignment or test",
+        "classe": "Class",
+        "percorso": "Where it stands",
+        "consegne": "Submissions"
+      },
+      "tappe": {
+        "prepara": "Prepare",
+        "svolgimento": "In progress",
+        "risultati": "Results"
+      },
+      "tappa": {
+        "da_avviare": "To start",
+        "programmata": "Scheduled",
+        "in_corso": "In progress",
+        "da_pubblicare": "To publish",
+        "pubblicata": "Published",
+        "nuovi_da_pubblicare": "New ones to publish",
+        "non_aperto": "Opens {data}",
+        "assegnato": "In progress",
+        "assegnatoScadenza": "Due {data}",
+        "scaduto": "Past due",
+        "completato": "Everyone submitted"
+      },
+      "tappaFatta": "done",
+      "nessunaConsegna": "None yet"
+    },
+    "schede": {
+      "etichettaVerifica": "Test sections",
+      "etichettaCompito": "Assignment sections",
+      "torna": "Assignments and tests",
+      "prepara": "Prepare",
+      "svolgimento": "In progress",
+      "risultati": "Results",
+      "contenuto": "Content",
+      "preparaDopoAvvio": "The test has started: settings and PDP measures can no longer change. Duration, start and formula sheet are shown above; the preview shows the exercises.",
+      "svolgimentoNonIniziato": "The test has not started yet. Once you start it (Prepare tab), here you see who has joined, how far they are and when they left the test.",
+      "svolgimentoProgrammato": "The test starts automatically: {quando}. From then on, here you see who has joined, how far they are and when they left the test.",
+      "risultatiNonIniziata": "The test has not started yet. Results appear here once it is closed.",
+      "risultatiInCorso": "The test is in progress: no scores during the test, not even for you. Results appear here as soon as you close it or everyone's time is up.",
+      "classe": "Class {classe}",
+      "consegneTitolo": "Submissions: {n} of {m} have finished",
+      "scadenza": "Due date"
     }
   },
   "eserciziIngresso": {
@@ -2374,6 +2548,7 @@
     "exercisePosition": "Exercise {current} of {total}",
     "assignmentSuccess": "Great work, moving to the next exercise.",
     "assignmentCompletionError": "We could not save the completion. Please try again.",
-    "assignmentSummary": "Completed: {completed} of {total}."
+    "assignmentSummary": "Completed: {completed} of {total}.",
+    "homeDescription": "Your tests, your class homework and exercises to practise on."
   }
 }

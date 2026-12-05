@@ -26,7 +26,7 @@ const cella = (posizione: number, o: Partial<Cella> = {}): Cella => ({
 });
 const riga = (o: Partial<Riga> & { studentId: string; nome: string }): Riga => ({
   stato: "consegnato", recupero: false, menoEsercizi: false, celle: [cella(0), cella(1)],
-  ottenuto: 4, totaleStudente: 4, finale: 4, percentuale: 100, uscite: 0, secondiFuori: 0, eventi: [], pubblicata: false, ...o,
+  ottenuto: 4, totaleStudente: 4, finale: 4, percentuale: 100, uscite: 0, secondiFuori: 0, esercizioUscite: [], eventi: [], pubblicata: false, ...o,
 });
 
 function risultati(o: Partial<RisultatiJson> = {}): RisultatiJson {
@@ -38,9 +38,9 @@ function risultati(o: Partial<RisultatiJson> = {}): RisultatiJson {
       riga({ studentId: "s1", nome: "Anna Bianchi" }),
       riga({
         studentId: "s2", nome: "Carlo Rossi", celle: [cella(0), cella(1, { punti: 1.25, manuale: true })],
-        ottenuto: 3.25, finale: 3.25, percentuale: 81.25, uscite: 2, secondiFuori: 75,
+        ottenuto: 3.25, finale: 3.25, percentuale: 81.25, uscite: 2, secondiFuori: 75, esercizioUscite: [2, null],
         eventi: [
-          { tipo: "USCITA", motivo: "SCHEDA", at: "2026-10-23T08:10:00.000Z", durataMs: null },
+          { tipo: "USCITA", motivo: "SCHEDA", at: "2026-10-23T08:10:00.000Z", durataMs: null, esercizio: 2 },
           { tipo: "RIENTRO", motivo: null, at: "2026-10-23T08:11:15.000Z", durataMs: 75_000 },
         ],
       }),
@@ -83,6 +83,60 @@ const chiamate = (metodo: string, url: string) =>
   fetchMock.mock.calls.filter(([u, init]) => u === url && ((init as RequestInit | undefined)?.method ?? "GET") === metodo);
 
 describe("RisultatiVerifica", () => {
+  it("in alto la classe in sintesi: la frase, consegne, media e voto più alto; la media di ogni esercizio in fondo alla tabella", async () => {
+    monta();
+    const sintesi = await screen.findByRole("region", { name: r.sintesi.titolo });
+    expect(within(sintesi).getByText("2 studenti su 3 hanno consegnato. La media della classe è 3,63 su 4.")).toBeInTheDocument();
+    expect(within(sintesi).getByText("manca Dario Verdi")).toBeInTheDocument();
+    expect(within(sintesi).getByText("il 90,63% dei punti")).toBeInTheDocument();
+    expect(within(sintesi).getByText("Anna Bianchi")).toBeInTheDocument();
+    // Nessun esercizio sotto la metà: nessun avviso.
+    expect(within(sintesi).queryByText(/è andato male/)).toBeNull();
+    // Le fasce di voto in decimi: Anna 10, Carlo 8,125.
+    expect(within(sintesi).getByLabelText("voto da 9 a 10: 1 studente")).toBeInTheDocument();
+    expect(within(sintesi).getByLabelText("voto da 7 a 8: 1 studente")).toBeInTheDocument();
+    const tabella = screen.getByRole("table");
+    const media = within(tabella).getByRole("rowheader", { name: r.mediaClasse }).closest("tr")!;
+    expect(within(media).getByLabelText("Esercizio 1, media 2 su 2 (100%) · 2 studenti")).toHaveTextContent("2");
+    expect(within(media).getByLabelText("Esercizio 2, media 1,63 su 2 (81,25%) · 2 studenti")).toHaveTextContent("1,63");
+  });
+
+  it("«Prima di pubblicare»: che cosa controllare, dai dati, e un solo pulsante grande", async () => {
+    monta();
+    const prima = await screen.findByRole("complementary", { name: r.prima.titolo });
+    expect(within(prima).getByText("Le 2 consegne sono già corrette. Puoi cambiare un punteggio cliccandoci sopra.")).toBeInTheDocument();
+    expect(within(prima).getByText(/^Hai cambiato a mano 1 punteggio/)).toBeInTheDocument();
+    expect(within(prima).getByText(/^Carlo Rossi è uscito dalla verifica/)).toBeInTheDocument();
+    expect(within(prima).getByText(/^Dario Verdi non ha consegnato/)).toBeInTheDocument();
+    expect(within(prima).getByRole("button", { name: r.pubblica })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: r.pubblica })).toHaveLength(1);
+  });
+
+  it("l'esercizio andato male: l'avviso sopra la tabella e la sua colonna segnalata", async () => {
+    attuali = risultati({
+      righe: [
+        riga({ studentId: "s1", nome: "Anna Bianchi", celle: [cella(0), cella(1, { punti: 0, titolo: "La ricetta per 8" })], ottenuto: 2, finale: 2, percentuale: 50 }),
+        riga({ studentId: "s2", nome: "Carlo Rossi", celle: [cella(0), cella(1, { punti: 0.5, titolo: "La ricetta per 8" })], ottenuto: 2.5, finale: 2.5, percentuale: 62.5 }),
+      ],
+    });
+    monta();
+    const sintesi = await screen.findByRole("region", { name: r.sintesi.titolo });
+    expect(within(sintesi).getByText(
+      "L'esercizio 2, «La ricetta per 8», è andato male: in media 0,25 punti su 2. Forse conviene riprenderlo in classe.",
+    )).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Esercizio 2.*andato peggio/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Esercizio 1/ })).not.toHaveAccessibleName(/andato peggio/);
+  });
+
+  it("accanto alle uscite, l'esercizio in cui sono avvenute; nel dettaglio orario anche", async () => {
+    monta();
+    const carlo = within(await screen.findByRole("table")).getByText("Carlo Rossi").closest("tr")!;
+    expect(within(carlo).getByText("esercizio 2, 1 senza esercizio")).toBeInTheDocument();
+    fireEvent.click(within(carlo).getByRole("button", { name: "2 uscite" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(within(dialogo).getByText(/uscita \(.*\), nell'esercizio 2/)).toBeInTheDocument();
+  });
+
   it("tabella studenti × esercizi con totale, % e uscite; la cella manuale è evidenziata", async () => {
     monta();
     const tabella = await screen.findByRole("table");
@@ -90,10 +144,10 @@ describe("RisultatiVerifica", () => {
     expect(within(tabella).getByRole("columnheader", { name: /Esercizio 1/ })).toBeInTheDocument();
     const carlo = within(tabella).getByText("Carlo Rossi").closest("tr")!;
     const manuale = within(carlo).getByRole("button", { name: "Esercizio 2 di Carlo Rossi: 1,25 su 2" });
-    expect(manuale.className).toContain("border-brand-orange");
+    expect(manuale.className).toContain("border-brand-blue-strong");
     expect(within(manuale).getByText(r.modificato)).toBeInTheDocument();
     const auto = within(carlo).getByRole("button", { name: "Esercizio 1 di Carlo Rossi: 2 su 2" });
-    expect(auto.className).not.toContain("border-brand-orange");
+    expect(auto.className).not.toContain("border-brand-blue-strong");
     expect(within(carlo).getByText("3,25")).toBeInTheDocument();
     expect(within(carlo).getByText("81,25%")).toBeInTheDocument();
     const dario = within(tabella).getByText("Dario Verdi").closest("tr")!;
@@ -136,7 +190,7 @@ describe("RisultatiVerifica", () => {
     monta();
     fireEvent.click(await screen.findByRole("button", { name: "2 uscite" }));
     const dialogo = await screen.findByRole("dialog");
-    expect(within(dialogo).getByText("10:10:00 — uscita (scheda)")).toBeInTheDocument();
+    expect(within(dialogo).getByText("10:10:00 — uscita (scheda), nell'esercizio 2")).toBeInTheDocument();
     expect(within(dialogo).getByText("10:11:15 — rientro dopo 01:15")).toBeInTheDocument();
   });
 

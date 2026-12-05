@@ -61,18 +61,15 @@ export function IscrizioneClasseForm() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {/* Onda finale, punto 4 (terzo fix): senza un titolo proprio il box
        * si leggeva come parte della sezione degli esercizi, subito sopra
        * (nessun heading intermedio) — un h2 separato lo stacca, sia
        * visivamente sia nella struttura ad heading della pagina. */}
-      <h2 className="text-lg font-bold text-slate-900">{t("titolo")}</h2>
-      <form
-        onSubmit={iscriviti}
-        className="flex flex-wrap items-end gap-3 rounded-3xl border border-white/80 bg-white/70 p-4 shadow-xl shadow-slate-200/50 backdrop-blur-xl"
-      >
-        <div className="flex flex-col gap-1">
-          <label htmlFor="iscrizione-codice" className="text-sm font-medium text-slate-700">
+      <h2 className="text-lg font-bold">{t("titolo")}</h2>
+      <form onSubmit={iscriviti} className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="iscrizione-codice" className="text-[15px] font-bold text-foreground/85">
             {t("campo")}
           </label>
           <Input
@@ -81,15 +78,15 @@ export function IscrizioneClasseForm() {
             onChange={(e) => setCodice(e.target.value)}
             placeholder={t("segnaposto")}
             required
-            className="w-40 uppercase tracking-widest"
+            className="h-11 w-44 rounded-xl bg-card text-lg font-bold uppercase tracking-widest md:text-lg"
           />
         </div>
-        <Button type="submit" disabled={busy || !codice.trim()}>
+        <Button type="submit" variant="brand" size="azione" disabled={busy || !codice.trim()}>
           {t("submit")}
         </Button>
-        {successo && <span className="text-sm text-brand-green">{successo}</span>}
+        {successo && <span className="basis-full text-base font-bold text-brand-green-text">{successo}</span>}
         {errore && (
-          <span role="alert" className="text-sm text-destructive">
+          <span role="alert" className="basis-full rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
             {errore}
           </span>
         )}

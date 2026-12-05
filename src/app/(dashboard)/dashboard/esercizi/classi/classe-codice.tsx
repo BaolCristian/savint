@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { withBasePath } from "@/lib/base-path";
 
@@ -59,35 +60,36 @@ export function ClasseCodice({
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {t("codiceEtichetta")}
-      </p>
-      <p className="select-all font-mono text-4xl font-black uppercase tracking-[0.3em] text-slate-900 sm:text-5xl">
+      <p className="text-sm font-bold text-muted-foreground">{t("codiceEtichetta")}</p>
+      {/* Il codice si detta: grande, a spaziatura larga, nel colore del
+          testo (anche in tema scuro). */}
+      <p className="select-all font-mono text-4xl font-black uppercase tracking-[0.3em] text-foreground">
         {formattato}
       </p>
-      <p className="text-sm text-muted-foreground">{t("codiceIstruzioni")}</p>
-      <Button type="button" variant="outline" size="sm" onClick={() => setConfermaAperta(true)}>
+      <p className="text-[15px] text-muted-foreground">{t("codiceIstruzioni")}</p>
+      <Button type="button" variant="outline" size="azione" onClick={() => setConfermaAperta(true)}>
+        <RefreshCw aria-hidden className="size-[18px]" />
         {t("rigenera")}
       </Button>
       {confermaAperta && (
         <div
           role="alertdialog"
           aria-label={t("rigeneraTitolo", { classe: classeNome })}
-          className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+          className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
         >
-          <p className="font-medium">{t("rigeneraTitolo", { classe: classeNome })}</p>
-          <p className="text-sm text-muted-foreground">{t("rigeneraDescrizione")}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => setConfermaAperta(false)}>
+          <p className="text-base font-bold">{t("rigeneraTitolo", { classe: classeNome })}</p>
+          <p className="text-[15px] text-muted-foreground">{t("rigeneraDescrizione")}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button type="button" variant="outline" size="azione" onClick={() => setConfermaAperta(false)}>
               {t("annulla")}
             </Button>
-            <Button type="button" variant="destructive" disabled={busy} onClick={rigenera}>
+            <Button type="button" variant="destructive" size="azione" disabled={busy} onClick={rigenera}>
               {t("rigeneraAzione")}
             </Button>
           </div>
         </div>
       )}
-      {errore && <p className="text-sm text-destructive">{errore}</p>}
+      {errore && <p className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{errore}</p>}
     </div>
   );
 }

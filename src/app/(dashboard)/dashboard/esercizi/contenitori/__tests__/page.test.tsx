@@ -58,7 +58,7 @@ describe("pagina dei contenitori", () => {
     expect(screen.getByText("descrizione")).toBeInTheDocument();
     expect(screen.queryByText("collections.prepareTitle")).toBeNull();
     expect(screen.queryByRole("link", { name: "collections.prepareAction" })).toBeNull();
-    for (const a of screen.getAllByRole("link")) {
+    for (const a of screen.queryAllByRole("link")) {
       expect(a.getAttribute("href")).not.toContain("/batterie");
     }
   });

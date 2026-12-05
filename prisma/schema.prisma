@@ -1086,14 +1086,19 @@ enum MotivoUscita {
 
 // Modalità verifica: un'uscita dalla prova (schermo intero, scheda, focus) o
 // il rientro, con quanto è durata l'uscita. Sparisce con la prova.
+// `posizione`: l'esercizio aperto in quel momento, come posizione (da 0) nel
+// layout pieno della verifica, cioè la colonna della tabella dei risultati.
+// Null per gli eventi registrati prima che si salvasse, o se il client non
+// l'ha detto.
 model EventoVerifica {
-  id       String             @id @default(cuid())
-  provaId  String
-  tipo     TipoEventoVerifica
-  motivo   MotivoUscita?
-  at       DateTime
-  durataMs Int?
-  prova    ProvaVerifica      @relation(fields: [provaId], references: [id], onDelete: Cascade)
+  id        String             @id @default(cuid())
+  provaId   String
+  tipo      TipoEventoVerifica
+  motivo    MotivoUscita?
+  at        DateTime
+  durataMs  Int?
+  posizione Int?
+  prova     ProvaVerifica      @relation(fields: [provaId], references: [id], onDelete: Cascade)
 
   @@index([provaId, at])
 }

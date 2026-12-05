@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Copy } from "lucide-react";
 import { withBasePath } from "@/lib/base-path";
 
 export interface DuplicaButtonTesti {
@@ -48,11 +48,19 @@ export function DuplicaButton({ esercizioId, testi }: { esercizioId: string; tes
 
   return (
     <div className="space-y-1">
-      <Button type="button" variant="outline" size="sm" onClick={duplica} disabled={inCorso}>
+      {/* Un'azione leggera della riga, come i link accanto (Anteprima,
+          Assegna): testo in grassetto, non un secondo pulsante pieno. */}
+      <button
+        type="button"
+        onClick={duplica}
+        disabled={inCorso}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+      >
+        <Copy aria-hidden className="size-4" />
         {inCorso ? testi.duplicaInCorso : testi.duplica}
-      </Button>
+      </button>
       {errore && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-[15px] font-bold text-destructive">
           {testi.duplicaErrore}
         </p>
       )}

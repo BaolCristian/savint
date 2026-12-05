@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { comeDocente, utenteDaSessione } from "@/lib/esercizi/accesso";
@@ -7,8 +6,9 @@ import { argomentiDisponibili, caricaModello } from "@/lib/esercizi/batterie";
 import { classiDelDocente } from "@/lib/esercizi/classi";
 import { elencoContenitori } from "@/lib/esercizi/contenitori";
 import { eserciziAssegnabili, type Blocco } from "@/lib/esercizi/estrazione";
-import { TeacherExercisesNav } from "../../teacher-exercises-nav";
-import { etichetteNav } from "../../aree";
+import { ClipboardPlus } from "lucide-react";
+import { IntestazionePagina } from "@/components/esercizi/registro/registro";
+import { AREE } from "../../aree";
 import { NuovoCompitoClient } from "./nuovo-compito-client";
 
 type Parametri = { classe?: string; raccolta?: string; argomento?: string; modello?: string; esercizio?: string; tipo?: string };
@@ -51,7 +51,6 @@ const quantiDa = (disponibili: number | undefined) => Math.max(1, Math.min(5, di
 export default async function Page({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await redirectUnlessTeacher();
   const t = await getTranslations("esercizi.nuovoCompito");
-  const tUi = await getTranslations("teacherExercisesUi");
   const tCompiti = await getTranslations("esercizi.compiti");
   const grezzi = (await searchParams) ?? {};
   const p: Parametri = {
@@ -108,14 +107,15 @@ export default async function Page({ searchParams }: { searchParams?: Promise<Re
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
-      <div className="space-y-1">
-        <Link href="/dashboard/esercizi/compiti" className="text-sm text-brand-blue hover:underline">
-          {tCompiti("torna")}
-        </Link>
-        <h1 className="text-2xl font-semibold">{t("titolo")}</h1>
-        <p className="text-sm text-muted-foreground">{t("descrizione")}</p>
-      </div>
+      {/* Il colore e l'icona della zona Compiti; l'azione principale
+          (assegnare) è in fondo alla pagina, dopo il riepilogo. */}
+      <IntestazionePagina
+        icona={ClipboardPlus}
+        tinta={`${AREE.compiti.tenue} ${AREE.compiti.testo}`}
+        ritorno={{ href: "/dashboard/esercizi/compiti", testo: tCompiti("torna") }}
+        titolo={t("titolo")}
+        descrizione={t("descrizione")}
+      />
       <div className="max-w-4xl">
         <NuovoCompitoClient
           classi={classi.map((c) => ({ id: c.id, nome: c.name, anno: c.yearLevel }))}
