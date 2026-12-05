@@ -17,7 +17,7 @@ export function indirizzoRiga(r: Pick<RigaElenco, "id" | "tipo" | "stato">): str
   return `${base}?scheda=${r.stato.scheda}`;
 }
 
-const COLORE_FASE: Record<RigaElenco["stato"]["fase"], string> = {
+export const COLORE_FASE: Record<RigaElenco["stato"]["fase"], string> = {
   da_avviare: "bg-brand-blue-50 text-brand-blue",
   programmata: "bg-brand-blue-50 text-brand-blue",
   in_corso: "bg-brand-orange-50 text-brand-orange",

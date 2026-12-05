@@ -2403,7 +2403,10 @@
       "svolgimentoNonIniziato": "The test has not started yet. Once you start it (Prepare tab), here you see who has joined, how far they are and when they left the test.",
       "svolgimentoProgrammato": "The test starts automatically: {quando}. From then on, here you see who has joined, how far they are and when they left the test.",
       "risultatiNonIniziata": "The test has not started yet. Results appear here once it is closed.",
-      "risultatiInCorso": "The test is in progress: no scores during the test, not even for you. Results appear here as soon as you close it or everyone's time is up."
+      "risultatiInCorso": "The test is in progress: no scores during the test, not even for you. Results appear here as soon as you close it or everyone's time is up.",
+      "classe": "Class {classe}",
+      "consegneTitolo": "Submissions: {n} of {m} have finished",
+      "scadenza": "Due date"
     }
   },
   "eserciziIngresso": {

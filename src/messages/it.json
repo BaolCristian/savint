@@ -2403,7 +2403,10 @@
       "svolgimentoNonIniziato": "La verifica non è ancora iniziata. Quando la avvii (scheda Prepara), qui vedi chi è entrato, a che punto è e le uscite dalla prova.",
       "svolgimentoProgrammato": "La verifica si avvia da sola: {quando}. Da quel momento qui vedi chi è entrato, a che punto è e le uscite dalla prova.",
       "risultatiNonIniziata": "La verifica non è ancora iniziata. I risultati compaiono qui quando è chiusa.",
-      "risultatiInCorso": "La verifica è in corso: durante la prova nessun punteggio, neanche per te. I risultati compaiono qui appena la chiudi o finisce il tempo di tutti."
+      "risultatiInCorso": "La verifica è in corso: durante la prova nessun punteggio, neanche per te. I risultati compaiono qui appena la chiudi o finisce il tempo di tutti.",
+      "classe": "Classe {classe}",
+      "consegneTitolo": "Consegne: {n} su {m} hanno finito",
+      "scadenza": "Scadenza"
     }
   },
   "eserciziIngresso": {

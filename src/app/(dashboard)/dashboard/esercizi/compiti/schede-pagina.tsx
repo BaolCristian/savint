@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type Scheda<T extends string> = { id: T; etichetta: string; contenuto: ReactNode };
@@ -55,4 +55,15 @@ export function SchedePagina<T extends string>({ etichetta, schede, attiva, onCa
       ))}
     </Tabs>
   );
+}
+
+/** Le stesse schede, con lo stato dentro: per una pagina del server (il
+ * compito) che sa solo quale scheda aprire all'inizio. */
+export function SchedeConStato<T extends string>({ etichetta, schede, iniziale }: {
+  etichetta: string;
+  schede: Scheda<T>[];
+  iniziale: T;
+}) {
+  const [attiva, setAttiva] = useState<T>(iniziale);
+  return <SchedePagina etichetta={etichetta} schede={schede} attiva={attiva} onCambia={setAttiva} />;
 }

@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next-intl/server", () => ({
+  getLocale: vi.fn(async () => "it"),
   getTranslations: vi.fn(async () => (chiave: string, valori?: Record<string, unknown>) =>
     valori ? `${chiave}:${JSON.stringify(valori)}` : chiave),
 }));
@@ -42,8 +43,9 @@ beforeEach(() => {
   vi.mocked(statisticheDelCompito).mockReset().mockResolvedValue({ ok: true, iscritti: 0, righe: [] });
 });
 
-async function rendi(id = "comp1") {
-  render(await Page({ params: Promise.resolve({ id }) }));
+// La pagina è a schede (Contenuto, Risultati): `scheda` come dall'indirizzo.
+async function rendi(id = "comp1", scheda?: "contenuto" | "risultati") {
+  render(await Page({ params: Promise.resolve({ id }), searchParams: Promise.resolve(scheda ? { scheda } : {}) }));
 }
 
 describe("pagina di dettaglio di un compito (consegne)", () => {
@@ -312,6 +314,42 @@ describe("pagina di dettaglio di un compito (consegne)", () => {
       expect(screen.getByRole("columnheader", { name: "eserciziCol" })).toBeInTheDocument();
       const riga = screen.getByRole("row", { name: /Lia Bianchi/ });
       expect(within(riga).getByText('haEsercizi:{"n":4}')).toBeInTheDocument();
+    });
+  });
+
+  // Come la pagina di una verifica: stessa intestazione, schede fisse.
+  describe("schede", () => {
+    const aperto = {
+      id: "comp1", classe: { name: "1A" }, batteria: { name: "Frazioni" }, opensAt: null, dueAt: null, ritiratoAt: null, modo: "CLASSE",
+    };
+    const righe = [{ studentId: "s1", nome: "Anna", fatti: 2, totali: 2, punteggio: 2, massimo: 2 }, { studentId: "s2", nome: "Bruno", fatti: 0, totali: 2, punteggio: 0, massimo: 0 }];
+
+    it("intestazione: che cos'è, lo stato in parole, il titolo; due schede, aperta quella dello stato", async () => {
+      vi.mocked(prisma.compito.findUnique).mockResolvedValue(aperto as never);
+      vi.mocked(consegneDelCompito).mockResolvedValue({ ok: true, righe });
+      await rendi();
+      expect(screen.getByRole("heading", { level: 1, name: "Frazioni" })).toBeInTheDocument();
+      expect(screen.getByText("tipo.COMPITO")).toBeInTheDocument();
+      expect(screen.getByText("fase.assegnato")).toBeInTheDocument();
+      expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["contenuto", "risultati"]);
+      expect(screen.getByRole("tab", { name: "risultati" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByText('consegneTitolo:{"n":1,"m":2}')).toBeInTheDocument();
+      expect(screen.queryByLabelText("apertura")).toBeNull();
+    });
+
+    it("?scheda=contenuto apre le date e il ritiro", async () => {
+      vi.mocked(prisma.compito.findUnique).mockResolvedValue(aperto as never);
+      vi.mocked(consegneDelCompito).mockResolvedValue({ ok: true, righe });
+      await rendi("comp1", "contenuto");
+      expect(screen.getByRole("tab", { name: "contenuto" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByLabelText("apertura")).toBeInTheDocument();
+    });
+
+    it("una verifica chiesta sui Risultati arriva ai Risultati della verifica", async () => {
+      vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...aperto, tipo: "VERIFICA" } as never);
+      vi.mocked(consegneDelCompito).mockResolvedValue({ ok: true, righe: [] });
+      vi.mocked(haTitoloSulCompito).mockResolvedValue(true);
+      await expect(rendi("comp1", "risultati")).rejects.toThrow("NEXT_REDIRECT:/dashboard/esercizi/verifiche/comp1?scheda=risultati");
     });
   });
 });
