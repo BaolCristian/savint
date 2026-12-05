@@ -90,20 +90,28 @@ function sottotitolo(r: RigaElenco, t: TestiElenco, locale: "it" | "en"): string
  * che cos'è (icona e tipo), per quale classe, a che punto è del percorso
  * Prepara → Svolgimento → Risultati, quanti hanno consegnato (con la
  * barra) e ha UN pulsante per il passo successivo, che apre la pagina sulla
- * scheda giusta. Su schermi larghi le colonne si allineano sotto
- * un'intestazione; sul telefono ogni riga si impila. Lo stesso elenco nella
- * pagina «Compiti e verifiche» e nella Panoramica.
+ * scheda giusta. Quando il riquadro è largo abbastanza le colonne si
+ * allineano sotto un'intestazione; sotto, la voce si impila in modo
+ * compatto e l'intestazione sparisce. Lo stesso elenco nella pagina
+ * «Compiti e verifiche» e nella Panoramica.
+ *
+ * Le soglie sono sulla larghezza del RIQUADRO (container query), non dello
+ * schermo: la barra laterale e i margini cambiano lo spazio utile. Righe e
+ * intestazione usano la stessa griglia e la stessa soglia (`@4xl`, 56rem),
+ * così non c'è mai un'intestazione di colonne sopra righe impilate. Solo
+ * varianti `@…` con nome: si ordinano per misura (una `min-[…]` arbitraria
+ * accanto a `md:` finiva prima nel CSS e perdeva).
  */
 export function ElencoCompiti({ righe, t, locale }: { righe: RigaElenco[]; t: TestiElenco; locale: "it" | "en" }) {
-  // Le colonne del registro solo su uno schermo davvero largo; sotto, due
-  // righe per voce (titolo e pulsante, poi percorso e consegne); sul
-  // telefono tutto in colonna.
-  const colonne = "min-[1360px]:grid-cols-[minmax(0,1fr)_4rem_17.5rem_10rem_13.5rem]";
+  // Tutte le colonne a misura fissa tranne il titolo: l'intestazione (senza
+  // pulsante) e le righe devono avere la stessa griglia, e una colonna `auto`
+  // si misurerebbe in modo diverso nelle due.
+  const colonne = "@4xl:grid-cols-[minmax(0,1fr)_3.5rem_14.5rem_9rem_12.5rem]";
   return (
-    <div className="rounded-2xl border border-border bg-card">
+    <div className="@container rounded-2xl border border-border bg-card">
       <div
         aria-hidden
-        className={cn("hidden gap-x-4 border-b border-border px-5 pt-4 pb-2.5 text-sm font-bold text-muted-foreground min-[1360px]:grid", colonne)}
+        className={cn("hidden gap-x-3 border-b border-border px-5 pt-4 pb-2.5 text-sm font-bold text-muted-foreground @4xl:grid", colonne)}
       >
         <span>{t("colonne.cosa")}</span>
         <span>{t("colonne.classe")}</span>
@@ -124,7 +132,16 @@ export function ElencoCompiti({ righe, t, locale }: { righe: RigaElenco[]; t: Te
           const primaDelleConsegne = verifica ? r.statoVerifica === "PREPARATA" : r.stato.fase === "non_aperto";
           const Icona = verifica ? ClipboardCheck : NotebookPen;
           return (
-            <li key={r.id} className={cn("grid grid-cols-1 items-center gap-x-6 gap-y-4 px-4 py-5 sm:px-5 md:grid-cols-[minmax(0,1fr)_auto] min-[1360px]:min-h-[6.25rem] min-[1360px]:gap-x-4 min-[1360px]:py-4", colonne)}>
+            // Stretto: titolo (con la classe), poi tappe e consegne, poi il
+            // pulsante. Medio (@xl): titolo e pulsante sulla prima riga,
+            // tappe e consegne affiancate sotto. Largo (@4xl): una riga sola.
+            <li
+              key={r.id}
+              className={cn(
+                "grid grid-cols-1 items-center gap-x-6 gap-y-3.5 px-4 py-4 sm:px-5 @xl:grid-cols-[minmax(0,1fr)_auto] @4xl:min-h-[6.25rem] @4xl:gap-x-3",
+                colonne,
+              )}
+            >
               <div className="flex min-w-0 items-center gap-3.5">
                 <span
                   aria-hidden
@@ -142,17 +159,22 @@ export function ElencoCompiti({ righe, t, locale }: { righe: RigaElenco[]; t: Te
                   >
                     {r.titolo}
                   </Link>
-                  <p className="mt-0.5 text-[15px] text-muted-foreground">
-                    <span>{t(`tipo.${r.tipo}`)}</span>, <span>{t("esercizi", { n: r.esercizi })}</span>
-                    {/* La classe qui finché non ha la sua colonna (schermo largo). */}
-                    <span className="min-[1360px]:hidden">{" · "}{r.classe}</span>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted-foreground">
+                    <span>
+                      <span>{t(`tipo.${r.tipo}`)}</span>, <span>{t("esercizi", { n: r.esercizi })}</span>
+                    </span>
+                    {/* La classe qui finché non ha la sua colonna (riquadro largo). */}
+                    <span className="rounded-md bg-muted px-1.5 text-sm font-bold text-foreground @4xl:hidden">{r.classe}</span>
                   </p>
                   {dettaglio && <p className="text-[15px] text-muted-foreground">{dettaglio}</p>}
                 </div>
               </div>
-              <div className="hidden min-[1360px]:block">
+              <div className="hidden @4xl:block">
                 <span className="inline-grid h-[34px] min-w-[46px] place-items-center rounded-[10px] bg-muted px-2 text-base font-bold">{r.classe}</span>
               </div>
+              {/* Tappe e consegne: affiancate sotto il titolo; nel riquadro
+                  largo `contents` le scioglie nelle colonne della riga. */}
+              <div className="grid grid-cols-1 items-center gap-x-6 gap-y-3 @md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] @xl:col-span-2 @4xl:contents">
               <PercorsoTappe
                 etichetta={t("colonne.percorso")}
                 testoFatto={t("tappaFatta")}
@@ -168,11 +190,12 @@ export function ElencoCompiti({ righe, t, locale }: { righe: RigaElenco[]; t: Te
                 testo={t(verifica ? "consegnate" : "consegnati", { n: r.consegnati, m: r.iscritti })}
                 vuoto={primaDelleConsegne ? t("nessunaConsegna") : undefined}
               />
-              <div className="md:order-first md:col-start-2 md:row-start-1 md:text-right min-[1360px]:order-none min-[1360px]:col-start-auto min-[1360px]:row-start-auto">
+              </div>
+              <div className="@xl:col-start-2 @xl:row-start-1 @xl:text-right @4xl:col-start-auto @4xl:row-start-auto @4xl:min-w-0">
                 <Link
                   href={href}
                   aria-label={t("azioneDi", { azione: testoAzione, titolo: r.titolo, classe: r.classe })}
-                  className={cn(buttonVariants({ variant: calda ? "attenzione" : "outline", size: "azione" }), "w-full sm:w-auto")}
+                  className={cn(buttonVariants({ variant: calda ? "attenzione" : "outline", size: "azione" }), "w-full @xl:w-auto")}
                 >
                   {testoAzione}
                   <ChevronRight className="size-[18px]" aria-hidden />
