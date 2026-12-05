@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Lock, Maximize, Timer } from "lucide-react";
@@ -106,7 +106,12 @@ export interface ProvaVerificaClientProps {
  */
 export function ProvaVerificaClient({ compitoId, studentId, intro, locale, trasporto: trasportoDato, fascia, finale }: ProvaVerificaClientProps) {
   const t = useTranslations("esercizi.provaStudente");
-  const trasporto = useMemo(() => trasportoDato ?? trasportoServer(compitoId, locale), [trasportoDato, compitoId, locale]);
+  // Un trasporto solo per tutta la vita della pagina: `useMemo` è solo un
+  // suggerimento (React può scartarne il valore), e un trasporto nuovo
+  // rifarebbe l'effetto di montaggio, la cui pulizia ferma la coda dei
+  // salvataggi: le risposte si perderebbero in silenzio. `useState` invece
+  // tiene il primo.
+  const [trasporto] = useState(() => trasportoDato ?? trasportoServer(compitoId, locale));
 
   const [fase, setFase] = useState<Fase>(() =>
     intro.stato === "consegnata" || intro.stato === "risultati"
