@@ -85,6 +85,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
   const tCreazione = useTranslations("esercizi.verifica.creazione");
   // L'etichetta del link all'anteprima è quella della pagina del compito.
   const tDettaglio = useTranslations("esercizi.nuovoCompito.dettaglio");
+  const tEsempio = useTranslations("esercizi.verifica.provaEsempio");
   const locale = useLocale() === "en" ? "en" : "it";
   const router = useRouter();
   const api = `/api/esercizi/verifiche/${compitoId}`;
@@ -259,6 +260,11 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali }: {
             </p>
             <Link href={`/dashboard/esercizi/compiti/${compitoId}/anteprima`} className="text-sm text-brand-blue hover:underline">
               {tDettaglio("anteprimaLink")}
+            </Link>
+            {/* La verifica come la vive uno studente, in ogni stato: la
+                prova di esempio resta nel browser e non lascia tracce. */}
+            <Link href={`/dashboard/esercizi/verifiche/${compitoId}/prova`} className="text-sm text-brand-blue hover:underline">
+              {tEsempio("link")}
             </Link>
           </div>
         </div>

@@ -137,6 +137,18 @@ describe("VerificaDocenteClient — scelta dei numeri", () => {
       "/dashboard/esercizi/compiti/v1/anteprima",
     );
   });
+
+  it.each(["PREPARATA", "IN_CORSO", "CHIUSA", "PUBBLICATA"] as const)(
+    "accanto all'anteprima, il link «Prova come studente» in ogni stato (%s)",
+    (stato) => {
+      rotte[`GET ${API}/risultati`] = () => json({ stato, totalePieno: 0, colonne: [], righe: [] });
+      rendi(monitoraggio({ stato }));
+      expect(screen.getByRole("link", { name: "Prova come studente" })).toHaveAttribute(
+        "href",
+        "/dashboard/esercizi/verifiche/v1/prova",
+      );
+    },
+  );
 });
 
 describe("VerificaDocenteClient — monitoraggio in corso", () => {
