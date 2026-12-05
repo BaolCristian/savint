@@ -590,22 +590,25 @@ export async function salvaMisureVerifica(
   return salvate ? { ok: true } : STATO_NON_VALIDO;
 }
 
-/** Le uscite di una prova (eventi in ordine di tempo): quante e quanti
- * secondi fuori in tutto. Un'uscita ancora aperta conta fino a ora, ma non
+/** Le uscite di una prova (eventi in ordine di tempo): quante, quanti
+ * secondi fuori in tutto e in quale esercizio è avvenuta ciascuna (la
+ * colonna della tabella, da 1; null per gli eventi che non lo dicono). Un'uscita ancora aperta conta fino a ora, ma non
  * oltre la consegna: chi esce e non torna più non resta «fuori» per giorni.
  * Lo stesso conto nel monitoraggio e nei risultati. */
 export function usciteDellaProva(
-  eventi: { tipo: "USCITA" | "RIENTRO"; at: Date; durataMs: number | null }[],
+  eventi: { tipo: "USCITA" | "RIENTRO"; at: Date; durataMs: number | null; posizione?: number | null }[],
   consegnataAt: Date | null,
   ora: Date,
-): { uscite: number; secondiFuori: number } {
+): { uscite: number; secondiFuori: number; esercizioUscite: (number | null)[] } {
   let uscite = 0;
   let fuoriMs = 0;
   let uscitaAperta: Date | null = null;
+  const esercizioUscite: (number | null)[] = [];
   for (const ev of eventi) {
     if (ev.tipo === "USCITA") {
       uscite++;
       uscitaAperta = ev.at;
+      esercizioUscite.push(ev.posizione == null ? null : ev.posizione + 1);
     } else {
       fuoriMs += ev.durataMs ?? 0;
       uscitaAperta = null;
@@ -615,7 +618,7 @@ export function usciteDellaProva(
     const fine = Math.min(ora.getTime(), consegnataAt?.getTime() ?? ora.getTime());
     fuoriMs += Math.max(0, fine - uscitaAperta.getTime());
   }
-  return { uscite, secondiFuori: Math.round(fuoriMs / 1000) };
+  return { uscite, secondiFuori: Math.round(fuoriMs / 1000), esercizioUscite };
 }
 
 export type RigaMonitoraggio = {
@@ -631,6 +634,8 @@ export type RigaMonitoraggio = {
   minutiExtra: number;
   uscite: number;
   secondiFuori: number;
+  /** Per ogni uscita l'esercizio (la colonna, da 1), null se non si sa. */
+  esercizioUscite: (number | null)[];
   ultimoSalvataggioAt: Date | null;
   recuperabile: boolean;
 };
@@ -670,7 +675,7 @@ export async function monitoraggioVerifica(
   );
   const prove = await prisma.provaVerifica.findMany({
     where: { compitoId },
-    include: { eventi: { select: { tipo: true, at: true, durataMs: true }, orderBy: { at: "asc" } } },
+    include: { eventi: { select: { tipo: true, at: true, durataMs: true, posizione: true }, orderBy: { at: "asc" } } },
   });
   const perStudente = new Map(prove.map((p) => [p.studentId, p]));
   const risposte = await rispostePerProva(prove.map((p) => p.id));
@@ -717,7 +722,7 @@ export async function monitoraggioVerifica(
       ? Math.max(0, Math.round((scadenza.getTime() - ora.getTime()) / 1000))
       : null;
 
-    const { uscite, secondiFuori } = usciteDellaProva(p?.eventi ?? [], p?.consegnataAt ?? null, ora);
+    const { uscite, secondiFuori, esercizioUscite } = usciteDellaProva(p?.eventi ?? [], p?.consegnataAt ?? null, ora);
 
     righe.push({
       studentId: i.studentId,
@@ -732,6 +737,7 @@ export async function monitoraggioVerifica(
       minutiExtra: p?.minutiExtra ?? 0,
       uscite,
       secondiFuori,
+      esercizioUscite,
       ultimoSalvataggioAt: p?.ultimoSalvataggioAt ?? null,
       recuperabile: recuperabile(provaPerRecupero(p), p ? risposte.get(p.id) ?? 0 : 0),
     });

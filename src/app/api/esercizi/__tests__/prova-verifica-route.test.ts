@@ -183,7 +183,15 @@ describe("POST .../prova/eventi", () => {
     expect((await post({ eventi: Array(51).fill(evento) })).status).toBe(400);
     expect((await post({ eventi: [{ ...evento, tipo: "ALTRO" }] })).status).toBe(400);
     expect((await post({ eventi: [{ ...evento, at: "ieri" }] })).status).toBe(400);
+    expect((await post({ eventi: [{ ...evento, esercizio: 0 }] })).status).toBe(400);
+    expect((await post({ eventi: [{ ...evento, esercizio: 1.5 }] })).status).toBe(400);
     expect(registraEventi).not.toHaveBeenCalled();
+  });
+
+  it("l'esercizio aperto arriva al dominio insieme all'evento", async () => {
+    vi.mocked(registraEventi).mockResolvedValue({ ok: true });
+    expect((await post({ eventi: [{ ...evento, esercizio: 3 }] })).status).toBe(204);
+    expect(vi.mocked(registraEventi).mock.calls[0]![2]).toEqual([{ ...evento, esercizio: 3 }]);
   });
 });
 

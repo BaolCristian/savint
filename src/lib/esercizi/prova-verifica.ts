@@ -74,6 +74,9 @@ export type EventoInput = {
   /** ISO, ora server stimata dal client */
   at: string;
   durataMs?: number;
+  /** Il numero (da 1) dell'esercizio che lo studente aveva davanti, come
+   * lo vede lui: il server lo traduce nella posizione del layout pieno. */
+  esercizio?: number;
 };
 
 type Rifiuto = { ok: false; motivo: MotivoProva };
@@ -429,6 +432,7 @@ export async function registraEventi(
   const fine = Math.max(entrata, ora.getTime());
   const limita = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
   const provaId = prova.id;
+  const posizioni = prova.posizioni;
   await prisma.$transaction(async (tx) => {
     await tx.provaVerifica.updateMany({ where: { id: provaId }, data: { minutiExtra: { increment: 0 } } });
     const posto = MAX_EVENTI_PROVA - (await tx.eventoVerifica.count({ where: { provaId } }));
@@ -442,6 +446,10 @@ export async function registraEventi(
           motivo: ev.motivo ?? null,
           at: new Date(Number.isNaN(at) ? fine : limita(at, entrata, fine)),
           durataMs: ev.durataMs === undefined ? null : Math.round(limita(ev.durataMs, 0, fine - entrata)),
+          // Il numero visto dallo studente (da 1, con «meno esercizi» senza
+          // buchi) diventa la posizione nel layout pieno, la colonna della
+          // tabella dei risultati. Un numero che la prova non ha: nessuna.
+          posizione: ev.esercizio === undefined ? null : (posizioni[ev.esercizio - 1] ?? null),
         };
       }),
     });

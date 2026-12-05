@@ -56,7 +56,10 @@ export type RigaRisultato = {
   percentuale: number;
   uscite: number;
   secondiFuori: number;
-  eventi: { tipo: "USCITA" | "RIENTRO"; motivo: string | null; at: Date; durataMs: number | null }[];
+  /** Per ogni uscita l'esercizio (la colonna, da 1), null se non si sa. */
+  esercizioUscite: (number | null)[];
+  /** `esercizio`: la colonna (da 1) aperta al momento dell'evento, se nota. */
+  eventi: { tipo: "USCITA" | "RIENTRO"; motivo: string | null; at: Date; durataMs: number | null; esercizio?: number }[];
   pubblicata: boolean;
 };
 
@@ -170,7 +173,7 @@ export async function risultatiVerifica(
   const prove = await prisma.provaVerifica.findMany({
     where: { compitoId },
     include: {
-      eventi: { select: { tipo: true, motivo: true, at: true, durataMs: true }, orderBy: { at: "asc" } },
+      eventi: { select: { tipo: true, motivo: true, at: true, durataMs: true, posizione: true }, orderBy: { at: "asc" } },
       tentativi: { include: INCLUDI_VERSIONE },
     },
   });
@@ -199,7 +202,13 @@ export async function risultatiVerifica(
       celle,
       ...punteggio,
       ...usciteDellaProva(eventi, p?.consegnataAt ?? null, ora),
-      eventi: eventi.map((ev) => ({ tipo: ev.tipo, motivo: ev.motivo, at: ev.at, durataMs: ev.durataMs })),
+      eventi: eventi.map((ev) => ({
+        tipo: ev.tipo,
+        motivo: ev.motivo,
+        at: ev.at,
+        durataMs: ev.durataMs,
+        ...(ev.posizione == null ? {} : { esercizio: ev.posizione + 1 }),
+      })),
       pubblicata: p?.pubblicataAt != null,
     };
   });

@@ -361,6 +361,18 @@ describe("ProvaVerificaClient", () => {
     expect(JSON.parse((put[0]![1] as RequestInit).body as string).tentativoId).toBe("t2");
     expect(screen.getByRole("button", { name: "Esercizio 2: risposto" })).toBeInTheDocument();
   });
+
+  it("un'uscita dalla prova dice in quale esercizio si trovava lo studente", async () => {
+    await entra();
+    fireEvent.click(screen.getByRole("button", { name: /^Esercizio 2/ }));
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(2_500));
+    const [, init] = chiamate("POST", "/api/esercizi/verifiche/v1/prova/eventi")[0]!;
+    const { eventi } = JSON.parse(String((init as RequestInit).body)) as { eventi: { tipo: string; esercizio?: number }[] };
+    expect(eventi).toEqual([expect.objectContaining({ tipo: "USCITA", esercizio: 2 })]);
+  });
 });
 
 describe("esitoDaRisposta", () => {

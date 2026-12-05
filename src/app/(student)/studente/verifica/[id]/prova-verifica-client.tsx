@@ -159,13 +159,22 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale, trasp
     };
   }, [trasporto]);
 
+  // L'esercizio aperto, anche fuori dal render: ogni uscita dice dove si
+  // trovava lo studente (il numero che vede lui; il server lo traduce).
+  const esercizioApertoRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    esercizioApertoRef.current = prova?.esercizi[corrente]?.numero;
+  }, [prova, corrente]);
+
   const { fuori, rientra } = useSorveglianza({
     attiva: inProva,
     scartoMs: scarto,
     // Finita la prova non si registra più niente: l'uscita dallo schermo
     // intero alla consegna non è un'uscita.
     onEvento: (e) => {
-      if (!finitaRef.current) eventiRef.current?.aggiungi(e);
+      if (finitaRef.current) return;
+      const esercizio = esercizioApertoRef.current;
+      eventiRef.current?.aggiungi(esercizio === undefined ? e : { ...e, esercizio });
     },
   });
 

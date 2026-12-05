@@ -418,8 +418,8 @@ describe("monitoraggioVerifica", () => {
     await prisma.provaVerifica.update({ where: { id: p0.id }, data: { ultimoSalvataggioAt: dopo(5) } });
     await prisma.eventoVerifica.createMany({
       data: [
-        { provaId: p0.id, tipo: "USCITA", motivo: "SCHEDA", at: dopo(6) },
-        { provaId: p0.id, tipo: "RIENTRO", at: dopo(6.5), durataMs: 30_000 },
+        { provaId: p0.id, tipo: "USCITA", motivo: "SCHEDA", at: dopo(6), posizione: 2 },
+        { provaId: p0.id, tipo: "RIENTRO", at: dopo(6.5), durataMs: 30_000, posizione: 2 },
         { provaId: p0.id, tipo: "USCITA", motivo: "FOCUS", at: new Date(dopo(10).getTime() - 40_000) },
       ],
     });
@@ -438,6 +438,9 @@ describe("monitoraggioVerifica", () => {
       totale: 3,
       uscite: 2,
       secondiFuori: 70,
+      // L'esercizio di ogni uscita (la colonna, da 1); l'ultima è un evento
+      // senza esercizio, come quelli registrati prima che si salvasse.
+      esercizioUscite: [3, null],
       secondiResidui: 50 * 60,
       ultimoSalvataggioAt: dopo(5),
       recuperabile: false,

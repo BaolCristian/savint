@@ -195,16 +195,17 @@ describe("risultatiVerifica", () => {
     const prova = await prisma.provaVerifica.findUniqueOrThrow({ where: { compitoId_studentId: { compitoId: id, studentId: studenti[0]! } } });
     await prisma.eventoVerifica.createMany({
       data: [
-        { provaId: prova.id, tipo: "USCITA", motivo: "SCHEDA", at: dopo(1.5), durataMs: null },
-        { provaId: prova.id, tipo: "RIENTRO", motivo: null, at: dopo(1.75), durataMs: 15_000 },
+        { provaId: prova.id, tipo: "USCITA", motivo: "SCHEDA", at: dopo(1.5), durataMs: null, posizione: 1 },
+        { provaId: prova.id, tipo: "RIENTRO", motivo: null, at: dopo(1.75), durataMs: 15_000, posizione: 1 },
       ],
     });
     const s0 = rigaDi(await risultati(id), studenti[0]!);
     expect(s0.uscite).toBe(1);
     expect(s0.secondiFuori).toBe(15);
+    expect(s0.esercizioUscite).toEqual([2]);
     expect(s0.eventi).toEqual([
-      { tipo: "USCITA", motivo: "SCHEDA", at: dopo(1.5), durataMs: null },
-      { tipo: "RIENTRO", motivo: null, at: dopo(1.75), durataMs: 15_000 },
+      { tipo: "USCITA", motivo: "SCHEDA", at: dopo(1.5), durataMs: null, esercizio: 2 },
+      { tipo: "RIENTRO", motivo: null, at: dopo(1.75), durataMs: 15_000, esercizio: 2 },
     ]);
   });
 

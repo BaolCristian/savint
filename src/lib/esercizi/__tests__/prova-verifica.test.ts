@@ -528,6 +528,41 @@ describe("registraEventi", () => {
   });
 });
 
+describe("registraEventi — l'esercizio dell'uscita", () => {
+  it("il numero dell'esercizio visto dallo studente diventa la posizione nel layout pieno", async () => {
+    // Con «meno esercizi» lo studente ha le posizioni [0, 1, 3]: il suo
+    // esercizio 3 è la colonna 4 della tabella (posizione 3).
+    await prisma.misurePdp.create({ data: { classeId, studentId: studenti[1]!, menoEsercizi: true } });
+    const id = await avviata();
+    await entra(id, studenti[0]!);
+    await entra(id, studenti[1]!);
+    expect(await registraEventi(id, studenti[0]!, [
+      { tipo: "USCITA", motivo: "SCHEDA", at: dopo(2).toISOString(), esercizio: 3 },
+      { tipo: "RIENTRO", at: dopo(3).toISOString(), durataMs: MIN, esercizio: 3 },
+    ], dopo(3))).toEqual({ ok: true });
+    expect(await registraEventi(id, studenti[1]!, [
+      { tipo: "USCITA", motivo: "FOCUS", at: dopo(2).toISOString(), esercizio: 3 },
+    ], dopo(3))).toEqual({ ok: true });
+    const di = async (studentId: string) =>
+      (await prisma.eventoVerifica.findMany({ where: { prova: { compitoId: id, studentId } }, orderBy: { at: "asc" } }))
+        .map((r) => [r.tipo, r.posizione]);
+    expect(await di(studenti[0]!)).toEqual([["USCITA", 2], ["RIENTRO", 2]]);
+    expect(await di(studenti[1]!)).toEqual([["USCITA", 3]]);
+  });
+
+  it("senza esercizio, o con un numero che la prova non ha, la posizione resta vuota", async () => {
+    const id = await avviata();
+    await entra(id, studenti[0]!);
+    expect(await registraEventi(id, studenti[0]!, [
+      { tipo: "USCITA", motivo: "SCHEDA", at: dopo(2).toISOString() },
+      { tipo: "USCITA", motivo: "SCHEDA", at: dopo(3).toISOString(), esercizio: 99 },
+      { tipo: "USCITA", motivo: "SCHEDA", at: dopo(4).toISOString(), esercizio: 0 },
+    ], dopo(5))).toEqual({ ok: true });
+    const righe = await prisma.eventoVerifica.findMany({ where: { prova: { compitoId: id } } });
+    expect(righe.map((r) => r.posizione)).toEqual([null, null, null]);
+  });
+});
+
 describe("registraEventi — limiti", () => {
   const uscita = (ora: Date): EventoInput => ({ tipo: "USCITA", motivo: "FOCUS", at: ora.toISOString() });
 
