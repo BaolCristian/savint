@@ -1340,7 +1340,8 @@
         "erroreGiaIscritto": "You're already enrolled in this class.",
         "erroreGenerico": "Could not complete enrollment. Please try again."
       },
-      "nuovoCompito": "Give an assignment"
+      "nuovoCompito": "Give an assignment",
+      "compitiDellaClasse": "Assignments and tests"
     },
     "contenitori": {
       "titolo": "Collections",

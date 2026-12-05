@@ -1340,7 +1340,8 @@
         "erroreGiaIscritto": "Sei già iscritto a questa classe.",
         "erroreGenerico": "Non è stato possibile completare l'iscrizione. Riprova."
       },
-      "nuovoCompito": "Assegna un compito"
+      "nuovoCompito": "Assegna un compito",
+      "compitiDellaClasse": "Compiti e verifiche"
     },
     "contenitori": {
       "titolo": "Raccolte",

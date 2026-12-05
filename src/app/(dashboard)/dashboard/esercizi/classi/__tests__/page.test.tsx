@@ -422,6 +422,16 @@ describe("pagina delle classi del docente", () => {
       .toHaveAttribute("href", "/dashboard/esercizi/classi/c1/andamento");
   });
 
+  // L'elenco unico, filtrato sulla classe: i suoi compiti e le sue verifiche.
+  it("ogni classe insegnata porta ai suoi compiti e verifiche", async () => {
+    vi.mocked(classiDisponibili).mockResolvedValue([{ id: "c1", name: "1A", yearLevel: 1 }]);
+    vi.mocked(classiDelDocente).mockResolvedValue([
+      { id: "c1", name: "1A", yearLevel: 1, studenti: 2, codice: null },
+    ] as never);
+    await rendi();
+    expect(screen.getByRole("link", { name: "compitiDellaClasse" })).toHaveAttribute("href", "/dashboard/esercizi/compiti?classe=c1");
+  });
+
   // Nuovo compito, Task 7: dalla scheda di una classe si dà un compito a
   // quella classe — il Nuovo compito con la classe già scelta.
   it("ogni classe insegnata porta al Nuovo compito con la classe già scelta", async () => {

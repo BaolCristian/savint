@@ -122,6 +122,10 @@ export default async function Page() {
                     <Link href={`/dashboard/esercizi/compiti/nuovo?classe=${encodeURIComponent(c.id)}`} className="text-sm font-medium text-brand-blue hover:underline">
                       {t("nuovoCompito")}
                     </Link>
+                    {/* Compiti e verifiche della classe: l'elenco unico, filtrato. */}
+                    <Link href={`/dashboard/esercizi/compiti?classe=${encodeURIComponent(c.id)}`} className="text-sm text-brand-blue hover:underline">
+                      {t("compitiDellaClasse")}
+                    </Link>
                     <Link href={`/dashboard/esercizi/classi/${c.id}/andamento`} className="text-sm text-brand-blue hover:underline">
                       {tE("statistiche.linkAndamento")}
                     </Link>
