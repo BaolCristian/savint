@@ -115,12 +115,11 @@
     "sectionExercises": "Exercises",
     "createQuizWithAI": "Create quizzes with AI",
     "exercisesOverview": "Overview",
-    "myExercises": "My exercises",
-    "createExercisesWithAI": "Create exercises with AI",
-    "importExercises": "Import exercises",
-    "assignments": "Assignments",
     "classes": "Classes",
-    "newAssignment": "New assignment"
+    "exercisesCatalog": "Exercises",
+    "collections": "Collections",
+    "models": "Templates",
+    "assignmentsAndTests": "Assignments and tests"
   },
   "login": {
     "loginWithSchoolAccount": "Sign in with your school account",

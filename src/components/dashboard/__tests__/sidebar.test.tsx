@@ -4,7 +4,8 @@ import { NextIntlClientProvider } from "next-intl";
 import messaggiIt from "@/messages/it.json";
 import messaggiEn from "@/messages/en.json";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/esercizi/prompt-ia" }));
+const percorso = vi.hoisted(() => ({ attuale: "/dashboard/esercizi/prompt-ia" }));
+vi.mock("next/navigation", () => ({ usePathname: () => percorso.attuale }));
 vi.mock("@/components/dashboard/theme-provider", () => ({ useTheme: () => ({ theme: "light", toggle: vi.fn() }) }));
 vi.mock("@/components/locale-switcher", () => ({ LocaleSwitcher: () => null }));
 
@@ -39,20 +40,16 @@ describe("menu laterale", () => {
     expect(within(sezione(t.sectionQuiz)).getByRole("link", { name: t.createQuizWithAI })).toBeInTheDocument();
   });
 
-  it("la sezione Esercizi ha prompt e import accanto alle pagine degli esercizi", () => {
+  // Un solo menu per gli esercizi: elenca i luoghi, non le azioni (Nuovo
+  // compito, Crea con l'IA, Importa sono pulsanti nelle pagine).
+  it("la sezione Esercizi elenca i luoghi, nell'ordine in cui si lavora", () => {
     monta();
     expect(hrefDi(sezione(t.sectionExercises))).toEqual([
-      "/dashboard/esercizi", "/dashboard/esercizi/redazione", "/dashboard/esercizi/prompt-ia",
-      "/dashboard/esercizi/redazione/importa", "/dashboard/esercizi/compiti/nuovo", "/dashboard/esercizi/compiti",
-      "/dashboard/esercizi/classi",
+      "/dashboard/esercizi", "/dashboard/esercizi/redazione", "/dashboard/esercizi/contenitori",
+      "/dashboard/esercizi/modelli", "/dashboard/esercizi/compiti", "/dashboard/esercizi/classi",
     ]);
-  });
-
-  // Nuovo compito, Task 7: dare un compito ha la sua voce nel menu.
-  it("la sezione Esercizi ha la voce Nuovo compito", () => {
-    monta();
-    expect(within(sezione(t.sectionExercises)).getByRole("link", { name: t.newAssignment })).toHaveAttribute(
-      "href", "/dashboard/esercizi/compiti/nuovo",
+    expect(within(sezione(t.sectionExercises)).getByRole("link", { name: t.assignmentsAndTests })).toHaveAttribute(
+      "href", "/dashboard/esercizi/compiti",
     );
   });
 
@@ -62,10 +59,23 @@ describe("menu laterale", () => {
     expect(home.closest('[role="group"]')).toBeNull();
   });
 
-  it("la voce della pagina aperta è segnata come corrente, e solo quella", () => {
+  const correnti = () =>
+    screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.getAttribute("href"));
+
+  it("la voce del luogo che contiene la pagina aperta è segnata come corrente, e solo quella", () => {
+    percorso.attuale = "/dashboard/esercizi/prompt-ia";
     monta();
-    const correnti = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
-    expect(correnti.map((a) => a.getAttribute("href"))).toEqual(["/dashboard/esercizi/prompt-ia"]);
+    expect(correnti()).toEqual(["/dashboard/esercizi/redazione"]);
+  });
+
+  it("una verifica e Nuovo compito accendono «Compiti e verifiche»", () => {
+    percorso.attuale = "/dashboard/esercizi/verifiche/v1";
+    const { unmount } = monta();
+    expect(correnti()).toEqual(["/dashboard/esercizi/compiti"]);
+    unmount();
+    percorso.attuale = "/dashboard/esercizi/compiti/nuovo";
+    monta();
+    expect(correnti()).toEqual(["/dashboard/esercizi/compiti"]);
   });
 
   it("Admin compare solo per l'amministratore", () => {
