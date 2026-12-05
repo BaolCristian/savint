@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, Printer } from "lucide-react";
+import { BarChart3, CalendarClock, Eye, FileText, Printer, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
@@ -7,8 +7,9 @@ import { consegneDelCompito, haTitoloSulCompito } from "@/lib/esercizi/compiti";
 import { statisticheDelCompito } from "@/lib/esercizi/statistiche";
 import { prisma } from "@/lib/db/client";
 import { statoDelCompito, type SchedaCompito } from "@/lib/esercizi/stato-compiti";
-import { COLORE_FASE } from "../elenco-compiti";
-import { IntestazioneCompito } from "../intestazione-compito";
+import { TONO_FASE } from "../elenco-compiti";
+import { CLASSE_COLLEGAMENTO, IntestazioneCompito } from "../intestazione-compito";
+import { Barra, CasellaPunteggio, Pannello, StatoVuoto } from "@/components/esercizi/registro/registro";
 import { SchedeConStato } from "../schede-pagina";
 import { GestioneCompito } from "./gestione-compito";
 
@@ -106,65 +107,87 @@ export default async function Page({
   const chiestaValida = SCHEDE.find((x) => x === chiesta);
 
   const contenuto = (
-    <>
-      <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+    <Pannello as="div">
+      <dl className="flex flex-wrap gap-x-8 gap-y-2 text-base">
         <div>
-          <dt className="text-muted-foreground">{tSchede("scadenza")}</dt>
-          <dd className="font-medium">{compito.dueAt ? data(compito.dueAt) : t("nessunaScadenza")}</dd>
+          <dt className="text-sm text-muted-foreground">{tSchede("scadenza")}</dt>
+          <dd className="inline-flex items-center gap-1.5 font-bold">
+            <CalendarClock aria-hidden className="size-[18px] text-muted-foreground" />
+            {compito.dueAt ? data(compito.dueAt) : t("nessunaScadenza")}
+          </dd>
         </div>
       </dl>
       <GestioneCompito compitoId={compito.id} opensAt={perCampoData(compito.opensAt)} dueAt={perCampoData(compito.dueAt)} />
-    </>
+    </Pannello>
   );
 
   const risultati = (
     <>
       {consegne.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("nessunoIscritto")}</p>
+        <StatoVuoto icona={Users}>{t("nessunoIscritto")}</StatoVuoto>
       ) : (
-        <section aria-labelledby="consegne-titolo" className="space-y-2">
-          <h2 id="consegne-titolo" className="text-lg font-semibold">
-            {tSchede("consegneTitolo", { n: consegnati, m: consegne.length })}
-          </h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left">
-                <th className="p-2 font-medium">{t("nomeCol")}</th>
-                {perStudente && <th className="p-2 font-medium">{tDett("eserciziCol")}</th>}
-                <th className="p-2 font-medium">{t("fattiCol")}</th>
-                <th className="p-2 font-medium">{t("punteggioCol")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {consegne.map((r) => (
-                <tr key={r.studentId} className="border-b">
-                  <td className="p-2">{r.nome}</td>
-                  {perStudente && <td className="p-2">{tDett("haEsercizi", { n: r.totali })}</td>}
-                  <td className="p-2">
-                    {r.totali === 0 ? tUi("tasks.progressToDo") : `${r.fatti}/${r.totali}`}
-                  </td>
-                  <td className="p-2">
-                    {r.massimo === 0 ? tUi("tasks.noScore") : `${r.punteggio}/${r.massimo}`}
-                  </td>
+        <section aria-labelledby="consegne-titolo" className="space-y-3">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <h2 id="consegne-titolo" className="text-xl font-bold">
+              {tSchede("consegneTitolo", { n: consegnati, m: consegne.length })}
+            </h2>
+            <Barra valore={consegnati} massimo={consegne.length} className="h-3 w-full sm:w-48" />
+          </div>
+          <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
+            <table className="w-full min-w-[32rem] text-base [&_td]:px-4 [&_td]:py-2 [&_th]:px-4">
+              <thead>
+                <tr className="border-b text-left text-sm text-muted-foreground">
+                  <th className="py-3 font-bold">{t("nomeCol")}</th>
+                  {perStudente && <th className="py-3 font-bold">{tDett("eserciziCol")}</th>}
+                  <th className="py-3 font-bold">{t("fattiCol")}</th>
+                  <th className="w-36 py-3 text-center font-bold">{t("punteggioCol")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {consegne.map((r) => (
+                  <tr key={r.studentId} className="border-b last:border-b-0">
+                    <td className="font-bold">{r.nome}</td>
+                    {perStudente && <td>{tDett("haEsercizi", { n: r.totali })}</td>}
+                    <td className="tabular-nums">
+                      {r.totali === 0 ? (
+                        <span className="text-muted-foreground">{tUi("tasks.progressToDo")}</span>
+                      ) : (
+                        <span className="flex items-center gap-3">
+                          <span className="w-10">{`${r.fatti}/${r.totali}`}</span>
+                          <Barra valore={r.fatti} massimo={r.totali} colore={r.fatti >= r.totali ? "bg-brand-green" : "bg-brand-blue"} className="w-24" />
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-center">
+                      {r.massimo === 0 ? (
+                        <span className="text-muted-foreground">{tUi("tasks.noScore")}</span>
+                      ) : (
+                        <CasellaPunteggio punti={r.punteggio} massimo={r.massimo} testo={`${r.punteggio}/${r.massimo}`} dimensione="piccola" />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
       {/* Senza iscritti ogni riga direbbe "0 su 0": niente da leggere. */}
       {statistiche.iscritti > 0 && statistiche.righe.length > 0 && (
-        <section className="space-y-2">
-          <h2 id="per-esercizio" className="text-lg font-semibold">{tE("statistiche.perEsercizioTitolo")}</h2>
-          <p className="text-sm text-muted-foreground">{tE("statistiche.perEsercizioDescrizione")}</p>
-          <table aria-labelledby="per-esercizio" className="w-full text-sm">
+        <section className="space-y-3">
+          <div className="space-y-1">
+            <h2 id="per-esercizio" className="text-xl font-bold">{tE("statistiche.perEsercizioTitolo")}</h2>
+            <p className="text-[15px] text-muted-foreground">{tE("statistiche.perEsercizioDescrizione")}</p>
+          </div>
+          <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
+          <table aria-labelledby="per-esercizio" className="w-full min-w-[40rem] text-base [&_td]:px-4 [&_td]:py-2 [&_th]:px-4">
             <thead>
-              <tr className="border-b text-left">
-                <th className="p-2 font-medium">{tE("statistiche.esercizioCol")}</th>
-                <th className="p-2 font-medium">{tE("statistiche.argomentoCol")}</th>
-                <th className="p-2 font-medium">{tE("statistiche.completatiCol")}</th>
-                <th className="p-2 font-medium">{tE("statistiche.iniziatiCol")}</th>
-                <th className="p-2 font-medium">{tE("statistiche.mediaCol")}</th>
+              <tr className="border-b text-left text-sm text-muted-foreground">
+                <th className="py-3 font-bold">{tE("statistiche.esercizioCol")}</th>
+                <th className="py-3 font-bold">{tE("statistiche.argomentoCol")}</th>
+                <th className="py-3 font-bold">{tE("statistiche.completatiCol")}</th>
+                <th className="py-3 font-bold">{tE("statistiche.iniziatiCol")}</th>
+                <th className="w-40 py-3 text-center font-bold">{tE("statistiche.mediaCol")}</th>
               </tr>
             </thead>
             <tbody>
@@ -176,10 +199,10 @@ export default async function Page({
                 // STUDENTE non tutti gli iscritti hanno ogni esercizio.
                 const sottoMeta = r.completati * 2 < r.assegnatoA;
                 return (
-                  <tr key={`${r.esercizioId}-${i}`} className={`border-b ${sottoMeta ? "bg-brand-orange/10" : ""}`}>
-                    <td className="p-2">{r.titolo}</td>
-                    <td className="p-2">{r.argomento}</td>
-                    <td className="p-2">
+                  <tr key={`${r.esercizioId}-${i}`} className={`border-b last:border-b-0 ${sottoMeta ? "bg-brand-orange-50" : ""}`}>
+                    <td className="font-bold">{r.titolo}</td>
+                    <td>{r.argomento}</td>
+                    <td>
                       {/* Nel modo STUDENTE ogni esercizio ha i suoi destinatari:
                           "3 su 4" farebbe pensare a 4 iscritti, quindi si dice
                           a quanti è stato assegnato. */}
@@ -189,22 +212,30 @@ export default async function Page({
                           : tE("statistiche.completatiValore", { completati: r.completati, iscritti: r.assegnatoA })}
                       </span>
                       {sottoMeta && (
-                        <span className="ml-2 rounded bg-brand-orange/20 px-1.5 py-0.5 text-xs font-medium">
+                        <span className="ml-2 inline-block rounded-full bg-brand-orange/20 px-2 py-0.5 text-sm font-bold text-brand-orange-text">
                           {tE("statistiche.sottoMeta")}
                         </span>
                       )}
                     </td>
-                    <td className="p-2">{r.iniziati}</td>
-                    <td className="p-2">
-                      {r.mediaPercentuale == null
-                        ? tE("statistiche.nessunaMedia")
-                        : tE("statistiche.percentuale", { valore: r.mediaPercentuale })}
+                    <td className="tabular-nums">{r.iniziati}</td>
+                    <td className="text-center">
+                      {r.mediaPercentuale == null ? (
+                        <span className="text-muted-foreground">{tE("statistiche.nessunaMedia")}</span>
+                      ) : (
+                        <CasellaPunteggio
+                          punti={r.mediaPercentuale}
+                          massimo={100}
+                          testo={tE("statistiche.percentuale", { valore: r.mediaPercentuale })}
+                          dimensione="piccola"
+                        />
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          </div>
         </section>
       )}
     </>
@@ -217,28 +248,22 @@ export default async function Page({
         verifica={false}
         tipo={tElenco("tipo.COMPITO")}
         stato={testoStato}
-        coloreStato={COLORE_FASE[stato.fase]}
+        tonoStato={TONO_FASE[stato.fase]}
         titolo={compito.batteria.name}
         classe={tSchede("classe", { classe: compito.classe.name })}
         collegamenti={
           <>
-            <p className="text-sm text-muted-foreground">
-              {tDett("modo", { modo: perStudente ? tNc("modoStudente") : tNc("modoClasse") })}
-            </p>
-            <Link
-              href={`/dashboard/esercizi/compiti/${compito.id}/anteprima`}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-blue hover:underline"
-            >
-              <Eye aria-hidden="true" className="size-4" />
+            <Link href={`/dashboard/esercizi/compiti/${compito.id}/anteprima`} className={CLASSE_COLLEGAMENTO}>
+              <Eye aria-hidden="true" className="size-[18px]" />
               {tDett("anteprimaLink")}
             </Link>
-            <Link
-              href={`/stampa/compito/${compito.id}`}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-blue hover:underline"
-            >
-              <Printer aria-hidden="true" className="size-4" />
+            <Link href={`/stampa/compito/${compito.id}`} className={CLASSE_COLLEGAMENTO}>
+              <Printer aria-hidden="true" className="size-[18px]" />
               {tStampa("link")}
             </Link>
+            <p className="text-[15px] text-muted-foreground">
+              {tDett("modo", { modo: perStudente ? tNc("modoStudente") : tNc("modoClasse") })}
+            </p>
           </>
         }
       />
@@ -247,8 +272,8 @@ export default async function Page({
         etichetta={tSchede("etichettaCompito")}
         iniziale={chiestaValida ?? stato.scheda}
         schede={[
-          { id: "contenuto", etichetta: tSchede("contenuto"), contenuto },
-          { id: "risultati", etichetta: tSchede("risultati"), contenuto: risultati },
+          { id: "contenuto", etichetta: tSchede("contenuto"), contenuto, icona: <FileText /> },
+          { id: "risultati", etichetta: tSchede("risultati"), contenuto: risultati, icona: <BarChart3 /> },
         ]}
       />
     </div>
