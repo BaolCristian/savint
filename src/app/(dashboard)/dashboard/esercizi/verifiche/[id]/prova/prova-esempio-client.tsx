@@ -55,9 +55,9 @@ export function ProvaEsempioClient({ prova, locale }: { prova: ProvaEsempioJson;
   const fascia = (
     <p
       role="note"
-      className="flex items-center justify-center gap-2 bg-brand-magenta px-4 py-2 text-center text-sm font-semibold text-white"
+      className="flex items-center justify-center gap-2 bg-brand-magenta px-4 py-2.5 text-center text-[15px] font-bold text-white"
     >
-      <FlaskConical aria-hidden="true" className="size-4 shrink-0" />
+      <FlaskConical aria-hidden="true" className="size-[18px] shrink-0" />
       {t("fascia")}
     </p>
   );
@@ -79,7 +79,7 @@ export function ProvaEsempioClient({ prova, locale }: { prova: ProvaEsempioJson;
       trasporto={trasporto}
       fascia={fascia}
       finale={(motivo) => (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {fascia}
           <RisultatiEsempio
             compitoId={prova.compitoId}

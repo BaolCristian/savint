@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
@@ -8,6 +7,8 @@ import { versioniConContenuto } from "@/lib/esercizi/estrazione";
 import { prisma } from "@/lib/db/client";
 import { AnteprimaCompito } from "@/components/esercizi/compito/anteprima-compito";
 import { Button } from "@/components/ui/button";
+import { Eye, Users } from "lucide-react";
+import { DatiPagina, DatoPagina, IntestazionePagina, StatoVuoto } from "@/components/esercizi/registro/registro";
 
 /** L'anteprima di un compito GIÀ assegnato, "come la vedono i ragazzi"
  * (spec, "Anteprima del compito"): gli esercizi del compito uno dopo
@@ -111,45 +112,49 @@ export default async function Page({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <Link href={`/dashboard/esercizi/compiti/${compito.id}`} className="text-sm text-brand-blue hover:underline">
-          {t("tornaCompito")}
-        </Link>
-        <h1 className="text-2xl font-semibold">
-          {t("anteprimaTitolo", { titolo: compito.batteria.name, classe: compito.classe.name })}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t("modo", { modo: compito.modo === "STUDENTE" ? tNc("modoStudente") : tNc("modoClasse") })}
-        </p>
-        <p className="max-w-2xl text-sm text-muted-foreground">{spiegazione}</p>
-      </div>
+      {/* Il colore dello studente (verde): è il compito come lo vedono i
+          ragazzi, lo stesso bordo che incornicia il player qui sotto. */}
+      <IntestazionePagina
+        icona={Eye}
+        tinta="bg-brand-green-50 text-brand-green-text"
+        ritorno={{ href: `/dashboard/esercizi/compiti/${compito.id}`, testo: t("tornaCompito") }}
+        titolo={t("anteprimaTitolo", { titolo: compito.batteria.name, classe: compito.classe.name })}
+        descrizione={<p>{spiegazione}</p>}
+        dettagli={
+          <DatiPagina>
+            <DatoPagina icona={Users}>
+              {t("modo", { modo: compito.modo === "STUDENTE" ? tNc("modoStudente") : tNc("modoClasse") })}
+            </DatoPagina>
+          </DatiPagina>
+        }
+      />
 
       {compito.modo === "STUDENTE" &&
         (iscritti.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("nessunIscritto")}</p>
+          <StatoVuoto icona={Users}>{t("nessunIscritto")}</StatoVuoto>
         ) : (
           // Un modulo GET: cambiare studente è cambiare indirizzo, e
           // funziona anche prima che il JavaScript della pagina sia pronto.
-          <form method="get" className="flex flex-wrap items-end gap-2">
+          <form method="get" className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="anteprima-studente" className="text-sm font-medium">{t("anteprimaDi")}</label>
+              <label htmlFor="anteprima-studente" className="text-base font-bold">{t("anteprimaDi")}</label>
               <select
                 id="anteprima-studente"
                 name="studente"
                 defaultValue={studenteId ?? undefined}
-                className="h-10 min-w-48 rounded-lg border border-input bg-background px-3 text-sm"
+                className="h-11 min-w-56 rounded-xl border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {iscritti.map((i) => (
                   <option key={i.id} value={i.id}>{i.nome}</option>
                 ))}
               </select>
             </div>
-            <Button type="submit" variant="outline" className="h-10 px-4">{t("mostra")}</Button>
+            <Button type="submit" variant="outline" size="azione">{t("mostra")}</Button>
           </form>
         ))}
 
       {(compito.modo !== "STUDENTE" || studenteId) && (
-        <div className="max-w-4xl rounded-xl border-2 border-brand-green p-4">
+        <div className="max-w-4xl rounded-2xl border-2 border-brand-green bg-card p-4 sm:p-6">
           <AnteprimaCompito key={studenteId ?? "classe"} esercizi={esercizi} locale={locale} avviso={avviso} semeComune={semeComune} verifica={compito.tipo === "VERIFICA"} />
         </div>
       )}

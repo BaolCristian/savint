@@ -421,7 +421,7 @@ export function CampoTestoMatematico({
       {haEco && (
         <div id={idEco} className="space-y-1 text-sm text-muted-foreground">
           <p>{t("comeSiVedra")}</p>
-          {haSimplify && <p className="text-xs">{t("notaSimplify")}</p>}
+          {haSimplify && <p className="text-[13px]">{t("notaSimplify")}</p>}
           <div className="text-foreground">
             <MacroFormula.Provider value={MACRO_ECO}>
               <ContenutoHtml html={`<p>${testoVersoHtml(valore)}</p>`} />

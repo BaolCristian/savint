@@ -165,7 +165,7 @@ function versoBlocco(b: BloccoUI): Blocco | null {
 
 const ETICHETTA = "text-sm font-medium";
 const SELECT = "h-10 rounded-lg border border-input bg-background px-3 text-sm";
-const LINK_AGGIUNGI = "text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded";
+const LINK_AGGIUNGI = "rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** La pagina "Nuovo compito" (spec 2026-10-22): tre zone una sotto l'altra,
  * numerate e colorate come nella bozza approvata — 1 Per chi (blu), 2 Cosa
@@ -613,7 +613,7 @@ export function NuovoCompitoClient({
                 tipo === x
                   ? x === "VERIFICA"
                     ? "bg-brand-magenta text-white"
-                    : "bg-brand-blue text-white"
+                    : "bg-brand-blue-strong text-white"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -638,13 +638,13 @@ export function NuovoCompitoClient({
 
       {/* 1 · Per chi */}
       <section aria-labelledby="zona-per-chi" className="space-y-3 rounded-xl border-2 border-brand-blue bg-card p-4">
-        <h2 id="zona-per-chi" className="text-sm font-semibold uppercase tracking-wide text-brand-blue">
+        <h2 id="zona-per-chi" className="text-lg font-bold text-brand-blue-text">
           {t("zonaPerChi")}
         </h2>
         {classi.length === 0 ? (
           <p className="text-sm">
             {t("nessunaClasse")}{" "}
-            <Link href="/dashboard/esercizi/classi" className="font-medium text-brand-blue hover:underline">
+            <Link href="/dashboard/esercizi/classi" className="rounded-sm font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               {t("nessunaClasseLink")}
             </Link>
           </p>
@@ -688,7 +688,7 @@ export function NuovoCompitoClient({
                     aria-invalid={(durata.trim() !== "" && !durataOk) || undefined}
                     className="h-10 w-28 tabular-nums"
                   />
-                  <span id="nc-durata-aiuto" className="text-xs text-muted-foreground">
+                  <span id="nc-durata-aiuto" className="text-[13px] text-muted-foreground">
                     {tV("durataAiuto", { min: DURATA_MIN, max: DURATA_MAX })}
                   </span>
                 </div>
@@ -730,12 +730,12 @@ export function NuovoCompitoClient({
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="nc-apertura" className={ETICHETTA}>{t("apertura")}</label>
                   <Input id="nc-apertura" type="date" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} aria-describedby="nc-apertura-aiuto" className="h-10 w-44" />
-                  <span id="nc-apertura-aiuto" className="text-xs text-muted-foreground">{t("aperturaAiuto")}</span>
+                  <span id="nc-apertura-aiuto" className="text-[13px] text-muted-foreground">{t("aperturaAiuto")}</span>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="nc-scadenza" className={ETICHETTA}>{t("scadenza")}</label>
                   <Input id="nc-scadenza" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-describedby="nc-scadenza-aiuto" className="h-10 w-44" />
-                  <span id="nc-scadenza-aiuto" className="text-xs text-muted-foreground">{t("scadenzaAiuto")}</span>
+                  <span id="nc-scadenza-aiuto" className="text-[13px] text-muted-foreground">{t("scadenzaAiuto")}</span>
                 </div>
               </>
             )}
@@ -749,7 +749,7 @@ export function NuovoCompitoClient({
               {formulario ? (
                 <div className="flex items-center gap-2 text-sm">
                   <span className="truncate font-medium">{formulario.nome}</span>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setFormulario(null)}>
+                  <Button type="button" variant="outline" size="azione" onClick={() => setFormulario(null)}>
                     {tV("togliFormulario")}
                   </Button>
                 </div>
@@ -769,11 +769,11 @@ export function NuovoCompitoClient({
                   className="max-w-full text-sm file:mr-3 file:h-9 file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium hover:file:bg-muted"
                 />
               )}
-              <span id="nc-formulario-aiuto" className="text-xs text-muted-foreground">
+              <span id="nc-formulario-aiuto" className="text-[13px] text-muted-foreground">
                 {caricaFormularioInCorso ? tV("formularioCaricamento") : tV("formularioAiuto")}
               </span>
               {erroreFormulario && (
-                <span role="alert" className="text-sm text-destructive">{erroreFormulario}</span>
+                <span role="alert" className="text-[15px] font-bold text-destructive">{erroreFormulario}</span>
               )}
             </div>
             <fieldset className="flex flex-col gap-1.5">
@@ -808,7 +808,7 @@ export function NuovoCompitoClient({
                     ))}
                   </select>
                   {!formulario && (
-                    <span id="nc-formulario-modo-aiuto" className="text-xs text-muted-foreground">{tV("formularioStrumentoAiuto")}</span>
+                    <span id="nc-formulario-modo-aiuto" className="text-[13px] text-muted-foreground">{tV("formularioStrumentoAiuto")}</span>
                   )}
                 </div>
               </div>
@@ -819,7 +819,7 @@ export function NuovoCompitoClient({
 
       {/* 2 · Cosa */}
       <section aria-labelledby="zona-cosa" className="space-y-3 rounded-xl border-2 border-brand-orange bg-card p-4">
-        <h2 id="zona-cosa" className="text-sm font-semibold uppercase tracking-wide text-brand-orange">
+        <h2 id="zona-cosa" className="text-lg font-bold text-brand-orange-text">
           {t("zonaCosa")}
         </h2>
 
@@ -834,7 +834,7 @@ export function NuovoCompitoClient({
                   <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                     {b.tipo === "argomento" && (
                       <>
-                        <Tag aria-hidden="true" className="size-4 shrink-0 text-brand-orange" />
+                        <Tag aria-hidden="true" className="size-4 shrink-0 text-brand-orange-text" />
                         <span>{t("argomento")}</span>
                         <strong className="font-semibold">{b.argomento}</strong>
                         {b.anno != null && b.anno !== classe?.anno && <span>· {t("annoBlocco", { anno: b.anno })}</span>}
@@ -846,7 +846,7 @@ export function NuovoCompitoClient({
                     )}
                     {b.tipo === "raccolta" && (
                       <>
-                        <Folder aria-hidden="true" className="size-4 shrink-0 text-brand-orange" />
+                        <Folder aria-hidden="true" className="size-4 shrink-0 text-brand-orange-text" />
                         <span>{t("raccolta")}</span>
                         <strong className="font-semibold">{nome}</strong>
                         {nomiRaccolte.has(b.contenitoreId) && (
@@ -856,7 +856,7 @@ export function NuovoCompitoClient({
                     )}
                     {b.tipo === "scelti" && (
                       <>
-                        <Hand aria-hidden="true" className="size-4 shrink-0 text-brand-orange" />
+                        <Hand aria-hidden="true" className="size-4 shrink-0 text-brand-orange-text" />
                         <span>{t("scelti")}:</span>
                         {b.esercizioIds.map((id) => {
                           const titolo = titoli.get(id) ?? t("esercizioNonDisponibile");
@@ -864,7 +864,7 @@ export function NuovoCompitoClient({
                             <span key={id} className="inline-flex items-center gap-0.5 rounded-md bg-background px-1.5 py-0.5">
                               <strong className="font-semibold">{titolo}</strong>
                               {verifica && (
-                                <label className="ml-1 flex items-center gap-1 text-xs text-muted-foreground">
+                                <label className="ml-1 flex items-center gap-1 text-[13px] text-muted-foreground">
                                   <input
                                     type="checkbox"
                                     checked={b.nonPerPdp.includes(id)}
@@ -1045,9 +1045,9 @@ export function NuovoCompitoClient({
                             onClick={() => scegliEsercizio(e.id)}
                             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
                           >
-                            <Plus aria-hidden="true" className="size-4 shrink-0 text-brand-blue" />
+                            <Plus aria-hidden="true" className="size-4 shrink-0 text-brand-blue-text" />
                             <span>{t("rigaEsercizio", { titolo: e.titolo, argomento: e.argomento, anno: e.anno })}</span>
-                            {gia && <span className="ml-2 text-xs">({t("giaScelto")})</span>}
+                            {gia && <span className="ml-2 text-[13px]">({t("giaScelto")})</span>}
                           </button>
                         </li>
                       );
@@ -1066,7 +1066,7 @@ export function NuovoCompitoClient({
 
       {/* 3 · Riepilogo */}
       <section aria-labelledby="zona-riepilogo" className="space-y-3 rounded-xl border-2 border-brand-green bg-card p-4">
-        <h2 id="zona-riepilogo" className="text-sm font-semibold uppercase tracking-wide text-brand-green">
+        <h2 id="zona-riepilogo" className="text-lg font-bold text-brand-green-text">
           {t("zonaRiepilogo")}
         </h2>
 
@@ -1201,15 +1201,16 @@ export function NuovoCompitoClient({
               <Button
                 type="button"
                 variant="outline"
+                size="azione"
                 onClick={() => setAnteprimaAperta((a) => !a)}
                 aria-expanded={anteprimaAperta}
                 disabled={!pronto}
-                className="h-10 border-brand-green bg-brand-green-50 px-3 font-semibold text-foreground hover:bg-brand-green-50/70"
+                className="border-brand-green bg-brand-green-50 text-brand-green-text hover:bg-brand-green-50/70 dark:border-brand-green dark:bg-brand-green-50"
               >
                 <Eye aria-hidden="true" />
                 {anteprimaAperta ? t("chiudiAnteprima") : t("anteprima")}
               </Button>
-              <Button type="button" variant="outline" onClick={() => setSeme(nuovoSeme())} disabled={!aggiornato} className="h-10 px-3">
+              <Button type="button" variant="outline" size="azione" onClick={() => setSeme(nuovoSeme())} disabled={!aggiornato}>
                 <RefreshCw aria-hidden="true" />
                 {t("estraiDiNuovo")}
               </Button>
@@ -1263,19 +1264,20 @@ export function NuovoCompitoClient({
         </div>
 
         {avviso && (
-          <p role="alert" className="rounded-lg bg-brand-orange-50 px-3 py-2 text-sm font-medium text-foreground">
+          <p role="alert" className="rounded-xl bg-brand-orange-50 px-4 py-3 text-base font-bold text-brand-orange-text">
             {avviso}
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Button type="button" onClick={assegna} disabled={!assegnabile} className="h-11 px-6 text-base font-semibold">
+          {/* L'azione principale della pagina: il pulsante pieno. */}
+          <Button type="button" variant="brand" size="cta" onClick={assegna} disabled={!assegnabile} className="w-full sm:w-auto">
             {verifica
               ? classe ? tV("creaPer", { classe: classe.nome }) : tV("crea")
               : classe ? t("assegnaA", { classe: classe.nome }) : t("assegna")}
           </Button>
           {errore && (
-            <span role="alert" className="text-sm text-destructive">
+            <span role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
               {errore}
             </span>
           )}

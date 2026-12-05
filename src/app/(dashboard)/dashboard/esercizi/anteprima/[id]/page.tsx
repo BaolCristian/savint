@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
@@ -7,6 +6,8 @@ import { puo, utenteDaSessione } from "@/lib/esercizi/accesso";
 import { CondividiDialog } from "@/components/esercizi/condivisione/condividi-dialog";
 import { testiCondivisione } from "@/components/esercizi/condivisione/testi-condivisione";
 import { SezioneCommenti } from "@/components/esercizi/commenti/sezione-commenti";
+import { Eye, FileQuestion } from "lucide-react";
+import { EtichettaStato, IntestazionePagina, StatoVuoto } from "@/components/esercizi/registro/registro";
 import { AnteprimaDocenteClient } from "./anteprima-docente-client";
 
 /** L'anteprima del docente su QUALUNQUE esercizio del bacino, modificabile
@@ -39,39 +40,42 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const locale = (await getLocale()) === "en" ? "en" : "it";
 
-  return (
-    <div className="space-y-4 p-6">
-      <Link href="/dashboard/esercizi/redazione" className="text-sm text-brand-blue hover:underline">
-        {t("torna")}
-      </Link>
+  const ritorno = { href: "/dashboard/esercizi/redazione", testo: t("torna") };
 
+  return (
+    <div className="space-y-6">
       {esito.ok ? (
-        // I commenti accanto all'esercizio sugli schermi larghi, sotto su
-        // quelli stretti.
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="text-2xl font-semibold">{esito.titolo}</h1>
-                <p className="text-sm text-muted-foreground">{t("versione", { numero: esito.versione })}</p>
-              </div>
-              {/* "Condividi" solo al proprietario (o all'ADMIN). */}
-              {puo(esito.ruolo, "condividere") && (
+        <>
+          <IntestazionePagina
+            icona={Eye}
+            tinta="bg-brand-blue/10 text-brand-blue"
+            ritorno={ritorno}
+            titolo={esito.titolo}
+            etichette={<EtichettaStato>{t("versione", { numero: esito.versione })}</EtichettaStato>}
+            descrizione={t("spiegazione")}
+            // "Condividi" solo al proprietario (o all'ADMIN).
+            azione={
+              puo(esito.ruolo, "condividere") ? (
                 <CondividiDialog risorsa={{ tipo: "esercizio", id }} titolo={esito.titolo} testi={await testiCondivisione()} admin={chi.admin} />
-              )}
+              ) : undefined
+            }
+          />
+          {/* I commenti accanto all'esercizio sugli schermi larghi, sotto su
+              quelli stretti. */}
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0">
+              <AnteprimaDocenteClient esercizioId={id} content={esito.content} locale={locale} />
             </div>
-            <p className="text-sm text-muted-foreground">{t("spiegazione")}</p>
-            <AnteprimaDocenteClient esercizioId={id} content={esito.content} locale={locale} />
+            <aside className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5 xl:sticky xl:top-4">
+              <SezioneCommenti esercizioId={id} chi={chi} ruolo={esito.ruolo} />
+            </aside>
           </div>
-          <aside className="min-w-0 border-t pt-4 xl:sticky xl:top-4 xl:border-t-0 xl:pt-0">
-            <SezioneCommenti esercizioId={id} chi={chi} ruolo={esito.ruolo} />
-          </aside>
-        </div>
+        </>
       ) : (
-        <div className="space-y-2">
-          <h1 className="text-xl font-semibold">{t("senzaVersioneTitolo")}</h1>
-          <p className="text-sm text-muted-foreground">{t("senzaVersioneTesto")}</p>
-        </div>
+        <>
+          <IntestazionePagina icona={Eye} tinta="bg-muted text-foreground" ritorno={ritorno} titolo={t("senzaVersioneTitolo")} />
+          <StatoVuoto icona={FileQuestion}>{t("senzaVersioneTesto")}</StatoVuoto>
+        </>
       )}
     </div>
   );

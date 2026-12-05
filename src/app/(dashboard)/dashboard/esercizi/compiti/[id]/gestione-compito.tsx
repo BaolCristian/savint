@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Archive, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { withBasePath } from "@/lib/base-path";
@@ -77,28 +78,32 @@ export function GestioneCompito({ compitoId, opensAt: aperturaIniziale, dueAt: s
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-input p-4">
-      <form onSubmit={salvaDate} className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="gestione-apertura" className="text-sm font-medium">
+    // Vive dentro il pannello «Contenuto» della pagina del compito: niente
+    // secondo bordo qui.
+    <div className="space-y-4">
+      <form onSubmit={salvaDate} className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="gestione-apertura" className="text-base font-bold">
             {t("apertura")}
           </label>
-          <Input id="gestione-apertura" type="date" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} className="w-40" />
+          <Input id="gestione-apertura" type="date" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} className="h-11 w-44 rounded-xl text-base md:text-base" />
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="gestione-scadenza" className="text-sm font-medium">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="gestione-scadenza" className="text-base font-bold">
             {t("scadenza")}
           </label>
-          <Input id="gestione-scadenza" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-40" />
+          <Input id="gestione-scadenza" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="h-11 w-44 rounded-xl text-base md:text-base" />
         </div>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" size="azione" disabled={busy}>
+          <CalendarCheck aria-hidden className="size-[18px]" />
           {t("salvaDate")}
         </Button>
-        <Button type="button" variant="outline" disabled={busy || confermaRitiro} onClick={() => setConfermaRitiro(true)}>
+        <Button type="button" variant="outline" size="azione" disabled={busy || confermaRitiro} onClick={() => setConfermaRitiro(true)}>
+          <Archive aria-hidden className="size-[18px]" />
           {t("ritira")}
         </Button>
-        {salvato && <span className="text-sm text-brand-green">{t("dateSalvate")}</span>}
-        {errore && <span className="text-sm text-destructive">{errore}</span>}
+        {salvato && <span className="text-[15px] font-bold text-brand-green-text">{t("dateSalvate")}</span>}
+        {errore && <span className="w-full rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{errore}</span>}
       </form>
 
       {confermaRitiro && (
@@ -109,15 +114,15 @@ export function GestioneCompito({ compitoId, opensAt: aperturaIniziale, dueAt: s
         <div
           role="alertdialog"
           aria-label={t("ritiraConfermaTitolo")}
-          className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+          className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
         >
-          <p className="font-medium">{t("ritiraConfermaTitolo")}</p>
-          <p className="text-sm text-muted-foreground">{t("ritiraConfermaTesto")}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => setConfermaRitiro(false)}>
+          <p className="text-base font-bold">{t("ritiraConfermaTitolo")}</p>
+          <p className="text-[15px] text-muted-foreground">{t("ritiraConfermaTesto")}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button type="button" variant="outline" size="azione" onClick={() => setConfermaRitiro(false)}>
               {t("annulla")}
             </Button>
-            <Button type="button" variant="destructive" disabled={busy} onClick={ritira}>
+            <Button type="button" variant="destructive" size="azione" disabled={busy} onClick={ritira}>
               {t("ritiraConferma")}
             </Button>
           </div>

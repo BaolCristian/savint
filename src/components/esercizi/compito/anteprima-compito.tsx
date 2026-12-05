@@ -77,7 +77,7 @@ export function AnteprimaCompito({
   const [indice, setIndice] = useState(0);
   const [sorteggio] = useState(nuovoSorteggio);
 
-  if (esercizi.length === 0) return <p className="text-sm text-muted-foreground">{t("vuota")}</p>;
+  if (esercizi.length === 0) return <p className="text-base text-muted-foreground">{t("vuota")}</p>;
 
   // Un elenco più corto di prima (non dovrebbe capitare: chi cambia gli
   // esercizi rimonta il componente) non deve lasciare l'indice fuori.
@@ -90,27 +90,27 @@ export function AnteprimaCompito({
   const avvisi = (Array.isArray(avviso) ? avviso : [avviso]).filter((a): a is string => !!a);
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       {avvisi.length > 0 && (
-        <div className="space-y-1 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm font-medium text-foreground">
+        <div className="space-y-1 rounded-xl bg-brand-orange-50 px-4 py-3 text-base font-bold text-brand-orange-text">
           {avvisi.map((a) => (
             <p key={a}>{a}</p>
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground" aria-live="polite">
+          <p className="text-[15px] font-bold text-muted-foreground tabular-nums" aria-live="polite">
             {t("posizione", { i: i + 1, n: esercizi.length })}
           </p>
-          <h3 className="text-lg font-semibold">{corrente.titolo}</h3>
+          <h3 className="text-xl leading-snug font-bold break-words">{corrente.titolo}</h3>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => setIndice(i - 1)} disabled={i === 0}>
+          <Button type="button" variant="outline" size="azione" onClick={() => setIndice(i - 1)} disabled={i === 0}>
             <ChevronLeft aria-hidden="true" />
             {t("precedente")}
           </Button>
-          <Button type="button" variant="outline" onClick={() => setIndice(i + 1)} disabled={i === esercizi.length - 1}>
+          <Button type="button" variant="outline" size="azione" onClick={() => setIndice(i + 1)} disabled={i === esercizi.length - 1}>
             {t("successivo")}
             <ChevronRight aria-hidden="true" />
           </Button>
@@ -120,7 +120,7 @@ export function AnteprimaCompito({
           (vedi player-esercizio.tsx), quindi un esercizio diverso — o un
           seme diverso, se il docente passa da numeri diversi a uguali con
           l'anteprima aperta — deve rimontarlo da capo. */}
-      <div key={`${i}-${corrente.esercizioId}-${seed}`} className="rounded-lg border bg-background p-2 sm:p-3">
+      <div key={`${i}-${corrente.esercizioId}-${seed}`} className="rounded-xl border border-border bg-background p-3 sm:p-4">
         {verifica ? (
           <EsercizioVerifica
             esercizio={{

@@ -71,15 +71,7 @@ export function IntestazionePagina({
 }) {
   return (
     <header className={cn("space-y-3", className)}>
-      {ritorno && (
-        <Link
-          href={ritorno.href}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-md text-base font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <ArrowLeft aria-hidden className="size-[18px]" />
-          {ritorno.testo}
-        </Link>
-      )}
+      {ritorno && <LinkRitorno href={ritorno.href}>{ritorno.testo}</LinkRitorno>}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           {Icona && (
@@ -107,6 +99,24 @@ export function IntestazionePagina({
         )}
       </div>
     </header>
+  );
+}
+
+/** Il ritorno all'elenco, sopra il titolo: freccia e testo in grassetto,
+ * del colore dei collegamenti. Da solo serve alle pagine che hanno
+ * un'intestazione propria (l'editor dell'esercizio, il Nuovo compito). */
+export function LinkRitorno({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "inline-flex min-h-8 w-fit items-center gap-1.5 rounded-md text-base font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        className,
+      )}
+    >
+      <ArrowLeft aria-hidden className="size-[18px]" />
+      {children}
+    </Link>
   );
 }
 
@@ -322,7 +332,7 @@ export function PercorsoTappe({
             {i > 0 && (
               <span
                 aria-hidden
-                className={cn("absolute top-[10px] right-1/2 h-[3px] w-full", i <= attuale ? "bg-brand-green" : "bg-border dark:bg-muted")}
+                className={cn("absolute top-[10px] right-1/2 h-[3px] w-full", i <= attuale ? "bg-brand-green" : "bg-muted-foreground/30")}
               />
             )}
             {adesso ? (

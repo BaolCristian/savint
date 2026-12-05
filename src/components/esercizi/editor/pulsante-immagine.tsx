@@ -105,7 +105,7 @@ export function PulsanteImmagine({ onInserisci, disabilitato, motivoDisabilitato
                   onChange={(e) => setDescrizione(e.target.value)}
                   aria-describedby="immagine-descrizione-aiuto"
                 />
-                <p id="immagine-descrizione-aiuto" className="text-xs text-muted-foreground">{t("descrizioneAiuto")}</p>
+                <p id="immagine-descrizione-aiuto" className="text-[13px] text-muted-foreground">{t("descrizioneAiuto")}</p>
               </div>
               {errore && (
                 <p role="alert" className="text-sm text-destructive">{errore}</p>

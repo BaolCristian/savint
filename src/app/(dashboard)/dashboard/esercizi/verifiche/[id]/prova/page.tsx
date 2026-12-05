@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { provaDiEsempio } from "@/lib/esercizi/prova-esempio";
+import { LinkRitorno } from "@/components/esercizi/registro/registro";
 import { ProvaEsempioClient, type ProvaEsempioJson } from "./prova-esempio-client";
 
 // «Prova come studente»: la verifica come la vive uno studente, per il
@@ -23,12 +23,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const iniziale = JSON.parse(JSON.stringify(prova)) as ProvaEsempioJson;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <div className="space-y-1">
-        <Link href={`/dashboard/esercizi/verifiche/${id}`} className="text-sm text-brand-blue hover:underline">
-          {t("tornaVerifica")}
-        </Link>
-        <p className="text-sm text-muted-foreground">{t("spiegazione")}</p>
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <div className="space-y-2">
+        <LinkRitorno href={`/dashboard/esercizi/verifiche/${id}`}>{t("tornaVerifica")}</LinkRitorno>
+        <p className="text-[15px] text-muted-foreground">{t("spiegazione")}</p>
       </div>
       <ProvaEsempioClient prova={iniziale} locale={locale} />
     </div>

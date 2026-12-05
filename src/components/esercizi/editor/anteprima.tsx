@@ -216,7 +216,7 @@ export function Anteprima({ editor, locale, semeRifiuto }: AnteprimaProps) {
           locale={locale}
           soloLocale
         />
-        <p className={cn("mt-2 text-xs font-medium", rifiutoAttivo ? "text-destructive" : "text-muted-foreground")}>
+        <p className={cn("mt-2 text-[13px] font-medium", rifiutoAttivo ? "text-destructive" : "text-muted-foreground")}>
           {rifiutoAttivo ? t("semeRifiuto", { seme: semeAttivo }) : t("seme", { seme: semeAttivo })}
         </p>
       </div>

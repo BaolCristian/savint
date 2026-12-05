@@ -248,13 +248,18 @@ export function CondividiDialog({
       <DialogTrigger
         render={
           compatto ? (
-            <button type="button" className="inline-flex items-center gap-1 text-sm text-brand-blue hover:underline" />
+            // Registro a colori: come gli altri link di una riga (testo
+            // pieno, colore in AA, fuoco visibile).
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
           ) : (
-            <Button type="button" variant="outline" size="sm" />
+            <Button type="button" variant="outline" size="cta" />
           )
         }
       >
-        <Share2Icon className="size-3.5" aria-hidden />
+        <Share2Icon className={compatto ? "size-4" : "size-5"} aria-hidden />
         {risorsa.tipo === "argomento" ? testi.condividiArgomento : testi.condividi}
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
@@ -283,7 +288,7 @@ export function CondividiDialog({
               />
               {cerca.trim() !== "" && (
                 suggeriti.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">{testi.nessunCollega}</p>
+                  <p className="text-[13px] text-muted-foreground">{testi.nessunCollega}</p>
                 ) : (
                   <ul className="overflow-hidden rounded-md border border-border">
                     {suggeriti.map((d) => (
@@ -294,7 +299,7 @@ export function CondividiDialog({
                           className="flex w-full min-w-0 flex-col items-start px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                         >
                           <span className="truncate font-medium">{d.nome}</span>
-                          <span className="truncate text-xs text-muted-foreground">{d.email}</span>
+                          <span className="truncate text-[13px] text-muted-foreground">{d.email}</span>
                         </button>
                       </li>
                     ))}
@@ -309,14 +314,14 @@ export function CondividiDialog({
                 <li className="flex items-center gap-3 py-2">
                   <Avatar />
                   <span className="min-w-0 flex-1 truncate font-medium">{proprietarioNome ?? testi.senzaProprietario}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{testi.proprietario}</span>
+                  <span className="shrink-0 text-[13px] text-muted-foreground">{testi.proprietario}</span>
                 </li>
                 {persone.map((p) => (
                   <li key={p.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                     <Avatar />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{p.nome}</p>
-                      {p.email !== p.nome && <p className="truncate text-xs text-muted-foreground">{p.email}</p>}
+                      {p.email !== p.nome && <p className="truncate text-[13px] text-muted-foreground">{p.email}</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <select
@@ -341,7 +346,7 @@ export function CondividiDialog({
                   </li>
                 ))}
               </ul>
-              {persone.length === 0 && <p className="text-xs text-muted-foreground">{testi.nessunaPersona}</p>}
+              {persone.length === 0 && <p className="text-[13px] text-muted-foreground">{testi.nessunaPersona}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -367,7 +372,7 @@ export function CondividiDialog({
                   </select>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">{scuola ? testi.spiegazioneScuola : testi.spiegazioneSolo}</p>
+              <p className="text-[13px] text-muted-foreground">{scuola ? testi.spiegazioneScuola : testi.spiegazioneSolo}</p>
             </div>
 
             {indiretti.length > 0 && (
@@ -377,11 +382,11 @@ export function CondividiDialog({
                   {indiretti.map((i) => (
                     <li key={`${i.via}-${i.dettaglio}-${i.nome}`} className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
                       <span>{riempi(i.via === "raccolta" ? testi.indirettoRaccolta : testi.indirettoArgomento, { nome: i.nome, dettaglio: i.dettaglio })}</span>
-                      <span className="text-xs text-muted-foreground">{nomeRuolo[i.ruolo]}</span>
+                      <span className="text-[13px] text-muted-foreground">{nomeRuolo[i.ruolo]}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-muted-foreground">{testi.indirettiSpiegazione}</p>
+                <p className="text-[13px] text-muted-foreground">{testi.indirettiSpiegazione}</p>
               </div>
             )}
 
@@ -398,7 +403,7 @@ export function CondividiDialog({
                   {docenti.map((d) => <option key={d.id} value={d.id}>{d.nome} ({d.email})</option>)}
                 </select>
                 {nuovoProprietario && (
-                  <p className="rounded-md border border-brand-orange/40 bg-brand-orange/5 px-3 py-2 text-xs">
+                  <p className="rounded-md border border-brand-orange/40 bg-brand-orange/5 px-3 py-2 text-[13px]">
                     {risorsa.tipo === "contenitore" ? testi.notaTrasferimentoRaccolta : testi.notaTrasferimento}
                   </p>
                 )}

@@ -282,7 +282,9 @@ describe("elenco della redazione", () => {
     vi.mocked(elencoRedazione).mockResolvedValue([]);
     await rendi();
     expect(screen.queryByRole("link", { name: "nav.models" })).toBeNull();
-    expect(screen.getByRole("button", { name: "creaConIa" }).closest("a")).toHaveAttribute("href", "/dashboard/esercizi/prompt-ia");
+    // Un link con l'aspetto di un pulsante (non più un <button> dentro un
+    // <a>, due elementi interattivi annidati).
+    expect(screen.getByRole("link", { name: "creaConIa" })).toHaveAttribute("href", "/dashboard/esercizi/prompt-ia");
   });
 
   it("senza esercizi mostra il messaggio vuoto", async () => {

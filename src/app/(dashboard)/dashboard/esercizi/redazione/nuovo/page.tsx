@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
+import { LinkRitorno } from "@/components/esercizi/registro/registro";
 import { NuovoEsercizioClient } from "./nuovo-esercizio-client";
 
 export default async function Page() {
@@ -9,9 +9,7 @@ export default async function Page() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <Link href="/dashboard/esercizi/redazione" className="text-sm text-brand-blue hover:underline">
-        {t("torna")}
-      </Link>
+      <LinkRitorno href="/dashboard/esercizi/redazione">{t("torna")}</LinkRitorno>
       <NuovoEsercizioClient />
     </div>
   );

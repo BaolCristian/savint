@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
@@ -7,6 +6,8 @@ import { puo, utenteDaSessione } from "@/lib/esercizi/accesso";
 import { CondividiDialog } from "@/components/esercizi/condivisione/condividi-dialog";
 import { testiCondivisione } from "@/components/esercizi/condivisione/testi-condivisione";
 import { SezioneCommenti } from "@/components/esercizi/commenti/sezione-commenti";
+import { Lock } from "lucide-react";
+import { LinkRitorno, Pannello } from "@/components/esercizi/registro/registro";
 import { ModificaEsercizioClient } from "./modifica-esercizio-client";
 
 /** La modifica di un esercizio esistente. Chi arriva dall'elenco (Task 8)
@@ -35,17 +36,24 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     if (esito.motivo === "non_trovato") notFound();
     if (esito.motivo === "sola_lettura") redirect(`/dashboard/esercizi/anteprima/${id}`);
     return (
-      <div className="space-y-4 p-6">
-        <Link href="/dashboard/esercizi/redazione" className="text-sm text-brand-blue hover:underline">
-          {t("torna")}
-        </Link>
-        <h1 className="text-xl font-semibold">{t("nonModificabileTitolo")}</h1>
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <LinkRitorno href="/dashboard/esercizi/redazione">{t("torna")}</LinkRitorno>
+          <h1 className="flex items-center gap-4 text-[1.75rem] leading-tight font-bold tracking-[-0.01em] md:text-[2.125rem]">
+            <span aria-hidden className="hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-muted sm:flex">
+              <Lock className="size-6" />
+            </span>
+            {t("nonModificabileTitolo")}
+          </h1>
+        </div>
         {/* `esito.dettaglio` è il messaggio del dominio (`daNumbas`,
             SUGGERIMENTO_REPOSITORIO): chiude già da sé con "può essere
             modificato solo intervenendo direttamente nel repository dei
             contenuti". Questa pagina non lo ripete più in un secondo
             paragrafo — prima diceva la stessa frase due volte. */}
-        <p className="text-sm text-muted-foreground">{esito.dettaglio}</p>
+        <Pannello as="div">
+          <p className="max-w-3xl text-base">{esito.dettaglio}</p>
+        </Pannello>
       </div>
     );
   }
@@ -53,9 +61,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/dashboard/esercizi/redazione" className="text-sm text-brand-blue hover:underline">
-          {t("torna")}
-        </Link>
+        <LinkRitorno href="/dashboard/esercizi/redazione">{t("torna")}</LinkRitorno>
         {/* "Condividi" solo al proprietario (o all'ADMIN). */}
         {puo(esito.ruolo, "condividere") && (
           <CondividiDialog

@@ -71,7 +71,7 @@ export function SchedaCatalogo({ meta, onChange, apertaIniziale, richiamoArgomen
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <label htmlFor="redazione-descrizione" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="redazione-descrizione" className="text-[13px] font-medium text-muted-foreground">
             {t("meta.descrizione")}
           </label>
           <Textarea
@@ -82,7 +82,7 @@ export function SchedaCatalogo({ meta, onChange, apertaIniziale, richiamoArgomen
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="redazione-anno" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="redazione-anno" className="text-[13px] font-medium text-muted-foreground">
             {t("meta.anno")}
           </label>
           <select
@@ -100,7 +100,7 @@ export function SchedaCatalogo({ meta, onChange, apertaIniziale, richiamoArgomen
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="redazione-difficolta" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="redazione-difficolta" className="text-[13px] font-medium text-muted-foreground">
             {t("meta.difficolta")}
           </label>
           <select
@@ -118,7 +118,7 @@ export function SchedaCatalogo({ meta, onChange, apertaIniziale, richiamoArgomen
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="redazione-argomento" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="redazione-argomento" className="text-[13px] font-medium text-muted-foreground">
             {t("meta.argomento")}
           </label>
           <Input
@@ -135,11 +135,11 @@ export function SchedaCatalogo({ meta, onChange, apertaIniziale, richiamoArgomen
               <option key={ambito} value={ambito} />
             ))}
           </datalist>
-          <p className="text-xs text-muted-foreground">{t("meta.argomentoAmbiti")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("meta.argomentoAmbiti")}</p>
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="redazione-tag" className="text-xs font-medium text-muted-foreground">
+          <label htmlFor="redazione-tag" className="text-[13px] font-medium text-muted-foreground">
             {t("meta.tag")}
           </label>
           <Input
@@ -155,7 +155,7 @@ export function SchedaCatalogo({ meta, onChange, apertaIniziale, richiamoArgomen
               )
             }
           />
-          <p className="text-xs text-muted-foreground">{t("meta.tagAiuto")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("meta.tagAiuto")}</p>
         </div>
       </div>
     </details>

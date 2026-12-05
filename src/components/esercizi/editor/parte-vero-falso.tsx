@@ -82,7 +82,7 @@ export function ParteVeroFalso({ parte, onChange, onRimuovi }: ParteVeroFalsoPro
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("veroFalso.affermazioni")}</legend>
-        <p className="text-xs text-muted-foreground">{t("veroFalso.punteggio")}</p>
+        <p className="text-[13px] text-muted-foreground">{t("veroFalso.punteggio")}</p>
         <ul className="space-y-2">
           {parte.affermazioni.map((affermazione, i) => (
             <li key={i} className="space-y-1 rounded-md border border-transparent p-1 has-[:focus]:border-input">
@@ -136,7 +136,7 @@ export function ParteVeroFalso({ parte, onChange, onRimuovi }: ParteVeroFalsoPro
                 placeholder={t("veroFalso.spiegazione")}
                 value={parte.spiegazioni?.[i] ?? ""}
                 onChange={(e) => aggiornaSpiegazione(i, e.target.value)}
-                className="max-w-md text-xs"
+                className="max-w-md text-[13px]"
               />
             </li>
           ))}

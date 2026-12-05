@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { MessageSquareIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ClipboardPlus, Eye, Lock, MessageSquareIcon, PencilLine, Printer, Search, SearchX } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { EtichettaStato, StatoVuoto } from "@/components/esercizi/registro/registro";
+import { cn } from "@/lib/utils";
 import { CondividiDialog, type TestiCondivisione } from "@/components/esercizi/condivisione/condividi-dialog";
 import { DuplicaButton, type DuplicaButtonTesti } from "./duplica-button";
 
@@ -131,7 +133,14 @@ const apribile = (v: VoceElenco) => v.modificabile && v.puoModificare;
 /** "analisi logica" → "Analisi logica", come lo mostra l'intestazione del gruppo. */
 const maiuscola = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
-const SELECT = "h-9 max-w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-sm";
+// I filtri alla misura del registro: alti quanto un pulsante di riga,
+// testo pieno.
+const SELECT = "h-11 max-w-full min-w-0 rounded-xl border border-input bg-card px-3 text-[15px] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+/** Un'azione leggera di una riga o di un gruppo: un link di testo in
+ * grassetto, del colore dei collegamenti (in AA). */
+const LINK_RIGA =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function RedazioneElencoClient({ voci, testi, admin = false }: { voci: VoceElenco[]; testi: Testi; admin?: boolean }) {
   const [query, setQuery] = useState("");
@@ -150,9 +159,19 @@ export function RedazioneElencoClient({ voci, testi, admin = false }: { voci: Vo
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" aria-label={testi.cerca}>
-        <Input type="search" aria-label={testi.cerca} placeholder={testi.cerca} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 max-w-xs" />
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-2.5" aria-label={testi.cerca}>
+        <div className="relative w-full sm:w-80">
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label={testi.cerca}
+            placeholder={testi.cerca}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-11 rounded-xl bg-card pl-10 text-[15px] md:text-[15px]"
+          />
+        </div>
         <select aria-label={testi.anno} value={anno} onChange={(e) => setAnno(e.target.value)} className={SELECT}>
           <option value="all">{testi.anno}: {testi.tutti}</option>
           {anni.map((value) => <option key={value} value={value}>{value}</option>)}
@@ -173,27 +192,30 @@ export function RedazioneElencoClient({ voci, testi, admin = false }: { voci: Vo
           {admin && <option value="altri">{testi.diAltri}</option>}
         </select>
       </div>
-      {filtrate.length === 0 ? <p className="text-sm text-muted-foreground">{testi.nessunRisultato}</p> : (
+      {filtrate.length === 0 ? <StatoVuoto icona={SearchX}>{testi.nessunRisultato}</StatoVuoto> : (
         <div className="space-y-6">
           {perArgomento(filtrate).map((g) => (
-            <section key={g.argomento} aria-label={g.argomento} className="rounded-xl border border-border bg-card shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-border border-l-4 border-l-brand-blue bg-muted/50 px-4 py-2.5">
-                <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <section key={g.argomento} aria-label={g.argomento} className="overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-muted/50 px-4 py-3 sm:px-5">
+                <h2 className="flex items-center gap-2.5 text-lg font-bold">
                   <span className="first-letter:uppercase">{g.argomento}</span>
-                  <span className="rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-sm font-medium text-brand-blue">{g.voci.length}</span>
+                  <span className="inline-grid min-w-8 place-items-center rounded-full bg-brand-blue-50 px-2.5 py-0.5 text-sm font-bold text-brand-blue-text tabular-nums">
+                    {g.voci.length}
+                  </span>
                 </h2>
                 {/* L'argomento si condivide solo per gli esercizi propri: il
                     pulsante c'è se nel gruppo ce n'è almeno uno (anche per
                     l'ADMIN, che qui condivide i suoi). */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
                   {/* Un argomento si assegna se almeno uno dei suoi esercizi
                       ha una versione: altrimenti il blocco non pescherebbe
                       niente. */}
                   {g.voci.some((v) => v.assegnabile) && (
                     <Link
                       href={`/dashboard/esercizi/compiti/nuovo?argomento=${encodeURIComponent(grafiaPiuUsata(g.voci))}`}
-                      className="text-sm font-medium text-brand-blue hover:underline"
+                      className={LINK_RIGA}
                     >
+                      <ClipboardPlus aria-hidden className="size-4" />
                       {testi.assegnaArgomento}
                     </Link>
                   )}
@@ -202,8 +224,9 @@ export function RedazioneElencoClient({ voci, testi, admin = false }: { voci: Vo
                   {g.voci.some((v) => v.assegnabile) && (
                     <Link
                       href={`/stampa/esercizi?argomento=${encodeURIComponent(g.argomento)}${anno === "all" ? "" : `&anno=${anno}`}`}
-                      className="text-sm font-medium text-brand-blue hover:underline"
+                      className={LINK_RIGA}
                     >
+                      <Printer aria-hidden className="size-4" />
                       {testi.stampaArgomento}
                     </Link>
                   )}
@@ -212,63 +235,82 @@ export function RedazioneElencoClient({ voci, testi, admin = false }: { voci: Vo
                   )}
                 </div>
               </div>
-              <ul className="divide-y divide-border px-4">
+              <ul className="divide-y divide-border">
                 {g.voci.map((v) => (
                   <li key={v.id}>
-                    <article className="space-y-2 py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-medium">{v.titolo}</p>
-                          <p className="text-sm text-muted-foreground">{v.classe}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                    {/* Una riga del registro: a sinistra che cos'è e di chi,
+                        sotto le azioni leggere; a destra UN pulsante, aprirlo
+                        (o vederlo, se non si può modificare). */}
+                    <article className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                      <div className="min-w-0 space-y-2">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                          <p className="text-[17px] leading-snug font-bold break-words">{v.titolo}</p>
                           {v.commentiAperti > 0 && (
                             <Link
                               href={`/dashboard/esercizi/anteprima/${v.id}`}
                               title={v.commentiApertiTesto}
                               aria-label={v.commentiApertiTesto}
-                              className="inline-flex items-center gap-1 rounded-full border border-brand-orange/40 bg-brand-orange-50 px-2 py-0.5 text-xs font-medium text-foreground hover:bg-brand-orange/20"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange-50 px-3 py-1 text-sm leading-tight font-bold text-brand-orange-text hover:bg-brand-orange/20 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                             >
-                              <MessageSquareIcon className="size-3.5 text-brand-orange" aria-hidden />
+                              <MessageSquareIcon className="size-4" aria-hidden />
                               {v.commentiAperti}
                             </Link>
                           )}
-                          <Badge variant={v.diChi === "miei" ? "secondary" : "outline"}>{v.etichetta}</Badge>
-                          <Badge variant={apribile(v) ? "default" : "outline"}>
-                            {apribile(v) ? testi.modificabile : testi.soloLettura}
-                          </Badge>
                         </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                          <span className="text-[15px] text-muted-foreground">{v.classe}</span>
+                          <EtichettaStato tono={v.diChi === "miei" ? "blu" : "neutro"}>{v.etichetta}</EtichettaStato>
+                          <EtichettaStato tono={apribile(v) ? "verde" : "neutro"} icona={apribile(v) ? PencilLine : Lock}>
+                            {apribile(v) ? testi.modificabile : testi.soloLettura}
+                          </EtichettaStato>
+                        </div>
+                        <p className="text-[13px] text-muted-foreground">{v.ultimaVersione}</p>
+
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                          {apribile(v) && (
+                            <Link href={`/dashboard/esercizi/anteprima/${v.id}`} className={LINK_RIGA}>
+                              <Eye aria-hidden className="size-4" />
+                              {testi.anteprima}
+                            </Link>
+                          )}
+                          {v.assegnabile && (
+                            <Link href={`/dashboard/esercizi/compiti/nuovo?esercizio=${encodeURIComponent(v.id)}`} className={LINK_RIGA}>
+                              <ClipboardPlus aria-hidden className="size-4" />
+                              {testi.assegna}
+                            </Link>
+                          )}
+                          {/* Duplicare basta vederlo: la copia è di chi duplica. */}
+                          {v.modificabile && <DuplicaButton esercizioId={v.id} testi={testi} />}
+                          {v.puoCondividere && (
+                            <CondividiDialog risorsa={{ tipo: "esercizio", id: v.id }} titolo={v.titolo} testi={testi.condivisione} admin={admin} compatto />
+                          )}
+                        </div>
+
+                        {!v.modificabile && (
+                          <details className="text-[15px] text-muted-foreground">
+                            <summary className="cursor-pointer rounded-sm font-bold focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                              {testi.diagnostica}
+                            </summary>
+                            <p className="mt-1 text-[15px] text-muted-foreground">{v.motivo}</p>
+                          </details>
+                        )}
                       </div>
 
-                      <p className="text-xs text-muted-foreground">{v.ultimaVersione}</p>
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Link href={`/dashboard/esercizi/anteprima/${v.id}`} className="text-sm text-brand-blue hover:underline">
-                          {testi.anteprima}
-                        </Link>
-                        {v.assegnabile && (
-                          <Link href={`/dashboard/esercizi/compiti/nuovo?esercizio=${encodeURIComponent(v.id)}`} className="text-sm text-brand-blue hover:underline">
-                            {testi.assegna}
-                          </Link>
-                        )}
-                        {apribile(v) && (
-                          <Link href={`/dashboard/esercizi/redazione/${v.id}`} className="text-sm text-brand-blue hover:underline">
+                      <div className="md:text-right">
+                        {apribile(v) ? (
+                          <Link href={`/dashboard/esercizi/redazione/${v.id}`} className={cn(buttonVariants({ variant: "outline", size: "azione" }), "w-full sm:w-auto")}>
+                            <PencilLine aria-hidden className="size-[18px]" />
                             {testi.apri}
                           </Link>
-                        )}
-                        {/* Duplicare basta vederlo: la copia è di chi duplica. */}
-                        {v.modificabile && <DuplicaButton esercizioId={v.id} testi={testi} />}
-                        {v.puoCondividere && (
-                          <CondividiDialog risorsa={{ tipo: "esercizio", id: v.id }} titolo={v.titolo} testi={testi.condivisione} admin={admin} compatto />
+                        ) : (
+                          // Senza editor resta da guardarlo: l'anteprima
+                          // prende il posto di «Apri».
+                          <Link href={`/dashboard/esercizi/anteprima/${v.id}`} className={cn(buttonVariants({ variant: "outline", size: "azione" }), "w-full sm:w-auto")}>
+                            <Eye aria-hidden className="size-[18px]" />
+                            {testi.anteprima}
+                          </Link>
                         )}
                       </div>
-
-                      {!v.modificabile && (
-                        <details className="text-sm text-muted-foreground">
-                          <summary className="cursor-pointer">{testi.diagnostica}</summary>
-                          <p className="text-sm text-muted-foreground">{v.motivo}</p>
-                        </details>
-                      )}
                     </article>
                   </li>
                 ))}

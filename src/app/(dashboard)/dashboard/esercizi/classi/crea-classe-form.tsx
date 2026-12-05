@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { CheckCircle2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { withBasePath } from "@/lib/base-path";
@@ -57,11 +58,11 @@ export function CreaClasseForm() {
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-input p-4">
-      <p className="text-base font-semibold">{t("creaTitolo")}</p>
-      <form onSubmit={crea} className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="classe-nome" className="text-sm font-medium">
+    <div className="space-y-3">
+      <p className="text-[15px] text-muted-foreground">{t("creaTitolo")}</p>
+      <form onSubmit={crea} className="flex flex-wrap items-end gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="classe-nome" className="text-base font-bold">
             {t("creaNome")}
           </label>
           <Input
@@ -70,11 +71,11 @@ export function CreaClasseForm() {
             onChange={(e) => setNome(e.target.value)}
             placeholder={t("creaNomeSegnaposto")}
             required
-            className="w-40"
+            className="h-11 w-44 rounded-xl text-base md:text-base"
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="classe-anno" className="text-sm font-medium">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="classe-anno" className="text-base font-bold">
             {t("creaAnno")}
           </label>
           <Input
@@ -84,15 +85,21 @@ export function CreaClasseForm() {
             max={5}
             value={anno}
             onChange={(e) => setAnno(e.target.value)}
-            className="w-20"
+            className="h-11 w-24 rounded-xl text-base md:text-base"
           />
         </div>
-        <Button type="submit" disabled={creando || !nome.trim()}>
+        <Button type="submit" size="azione" disabled={creando || !nome.trim()}>
+          <Plus aria-hidden className="size-[18px]" strokeWidth={2.5} />
           {t("creaSubmit")}
         </Button>
       </form>
-      {creata && <p className="text-sm text-brand-green">{t("creaSuccesso")}</p>}
-      {errore && <p className="text-sm text-destructive">{errore}</p>}
+      {creata && (
+        <p className="flex items-center gap-2 rounded-xl bg-brand-green-50 px-4 py-3 text-base font-bold text-brand-green-text">
+          <CheckCircle2 aria-hidden className="size-5 shrink-0" />
+          {t("creaSuccesso")}
+        </p>
+      )}
+      {errore && <p className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{errore}</p>}
     </div>
   );
 }

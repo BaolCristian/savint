@@ -96,7 +96,7 @@ export function PulsanteDiagramma({ onInserisci, disabilitato, motivoDisabilitat
                   aria-describedby="diagramma-etichette-aiuto"
                   className="font-mono"
                 />
-                <p id="diagramma-etichette-aiuto" className="text-xs text-muted-foreground">{t("etichetteAiuto")}</p>
+                <p id="diagramma-etichette-aiuto" className="text-[13px] text-muted-foreground">{t("etichetteAiuto")}</p>
               </div>
               {nonValido && <p role="alert" className="text-sm text-destructive">{t("nonValido")}</p>}
               <div className="flex justify-end gap-2">

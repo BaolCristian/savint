@@ -89,7 +89,7 @@ export function PulsanteGrafico({ onInserisci, disabilitato, motivoDisabilitato 
                   aria-describedby="grafico-funzione-aiuto"
                   className="font-mono"
                 />
-                <p id="grafico-funzione-aiuto" className="text-xs text-muted-foreground">{t("funzioneAiuto")}</p>
+                <p id="grafico-funzione-aiuto" className="text-[13px] text-muted-foreground">{t("funzioneAiuto")}</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className={campo}>

@@ -4,8 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { AlertTriangle, BookOpen, Eye, FolderOpen, Plus, Search, SearchX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StatoVuoto } from "@/components/esercizi/registro/registro";
 import { withBasePath } from "@/lib/base-path";
+import { cn } from "@/lib/utils";
+
+/** Un link leggero di una riga (l'anteprima): testo in grassetto, colore
+ * dei collegamenti in AA, fuoco visibile. */
+const LINK =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-sm text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+/** I campi dei filtri, alti quanto un pulsante di riga. */
+const CAMPO =
+  "h-11 max-w-full min-w-0 rounded-xl border border-input bg-background px-3 text-[15px] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 interface EsercizioRiga {
   id: string;
@@ -138,31 +150,38 @@ export function ContenitoreDetailClient({
 
   return (
     <div className="space-y-8">
-      <section className="space-y-2">
+      <section className="space-y-3">
         {dentro.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{testi.nessunoDentro}</p>
+          <StatoVuoto icona={FolderOpen}>{testi.nessunoDentro}</StatoVuoto>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
             {dentro.map((e) => (
               <li
                 key={e.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input p-3"
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-5"
               >
-                <div className="min-w-0">
-                  <p className="break-words font-medium">{e.title}</p>
-                  <p className="break-words text-sm text-muted-foreground">{e.subtitle}</p>
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-blue-50 text-brand-blue-text">
+                    <BookOpen className="size-[22px]" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[17px] leading-snug font-bold break-words">{e.title}</p>
+                    <p className="text-[15px] break-words text-muted-foreground">{e.subtitle}</p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link href={`/dashboard/esercizi/anteprima/${e.id}`} target="_blank" rel="noreferrer" className="text-sm text-brand-blue hover:underline">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <Link href={`/dashboard/esercizi/anteprima/${e.id}`} target="_blank" rel="noreferrer" className={LINK}>
+                    <Eye aria-hidden className="size-4" />
                     {testi.anteprima}
                   </Link>
                   {modificabile && (
                     <Button
                       variant="destructive"
-                      size="sm"
+                      size="azione"
                       onClick={() => rimuovi(e.id)}
                       disabled={rimuovendo === e.id}
                     >
+                      <X aria-hidden className="size-[18px]" />
                       {testi.rimuovi}
                     </Button>
                   )}
@@ -171,25 +190,31 @@ export function ContenitoreDetailClient({
             ))}
           </ul>
         )}
-        {erroreRimozione && <p className="text-sm text-destructive">{erroreRimozione}</p>}
+        {erroreRimozione && <p className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{erroreRimozione}</p>}
       </section>
 
-      {modificabile && <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{testi.titoloAggiungi}</h2>
+      {modificabile && <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <h2 className="text-xl font-bold">{testi.titoloAggiungi}</h2>
         {fuori.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{testi.nessunoFuori}</p>
+          <StatoVuoto icona={BookOpen}>{testi.nessunoFuori}</StatoVuoto>
         ) : (
           <>
-            <div className="flex flex-wrap gap-2">
-              <input type="search" aria-label={testi.cerca} placeholder={testi.cerca} value={query} onChange={(e) => setQuery(e.target.value)} className="h-9 w-full basis-full flex-none rounded-md border border-input bg-transparent px-2 text-sm sm:min-w-48 sm:flex-1 sm:basis-auto sm:w-auto" />
-              <select aria-label={testi.anno} value={anno} onChange={(e) => setAnno(e.target.value)} className="h-9 max-w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-sm"><option value="all">{testi.anno}: {testi.tutti}</option>{anni.map((value) => <option key={value} value={value}>{value}</option>)}</select>
-              <select aria-label={testi.argomento} value={argomento} onChange={(e) => setArgomento(e.target.value)} className="h-9 max-w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-sm"><option value="all">{testi.argomento}: {testi.tutti}</option>{argomenti.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+            <div className="flex flex-wrap gap-2.5">
+              <div className="relative w-full basis-full sm:min-w-48 sm:flex-1 sm:basis-auto">
+                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
+                <input type="search" aria-label={testi.cerca} placeholder={testi.cerca} value={query} onChange={(e) => setQuery(e.target.value)} className={cn(CAMPO, "w-full pl-10")} />
+              </div>
+              <select aria-label={testi.anno} value={anno} onChange={(e) => setAnno(e.target.value)} className={CAMPO}><option value="all">{testi.anno}: {testi.tutti}</option>{anni.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+              <select aria-label={testi.argomento} value={argomento} onChange={(e) => setArgomento(e.target.value)} className={CAMPO}><option value="all">{testi.argomento}: {testi.tutti}</option>{argomenti.map((value) => <option key={value} value={value}>{value}</option>)}</select>
             </div>
-            {fuoriFiltrati.length === 0 ? <p className="py-4 text-sm text-muted-foreground">{testi.nessunRisultato}</p> : <ul className="grid gap-2 pb-16">
+            {fuoriFiltrati.length === 0 ? <StatoVuoto icona={SearchX}>{testi.nessunRisultato}</StatoVuoto> : <ul className="divide-y divide-border rounded-2xl border border-border">
               {fuoriFiltrati.map((e) => (
                 <li
                   key={e.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input p-3 text-sm hover:bg-muted/50"
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-base transition-colors hover:bg-muted/50",
+                    selezionati.has(e.id) && "bg-brand-blue-50 hover:bg-brand-blue-50",
+                  )}
                 >
                   {/* Il link all'anteprima vive FUORI dal `label`: un `<a>`
                       annidato dentro un `label` sarebbe comunque un
@@ -199,42 +224,47 @@ export function ContenitoreDetailClient({
                       ancora che la navigazione parta — un docente che vuole
                       solo guardare l'esercizio lo selezionerebbe per sbaglio
                       per l'aggiunta. */}
-                  <label className="flex flex-1 cursor-pointer items-center gap-2">
+                  <label className="flex min-h-9 flex-1 cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"
                       checked={selezionati.has(e.id)}
                       onChange={() => toggle(e.id)}
-                      className="h-4 w-4"
+                      className="size-5 shrink-0 accent-brand-blue-strong"
                     />
-                    <span>
-                      <span className="font-medium">{e.title}</span>
-                      <span className="ml-2 text-muted-foreground">{e.subtitle}</span>
+                    <span className="min-w-0">
+                      <span className="font-bold break-words">{e.title}</span>
+                      <span className="ml-2 text-[15px] text-muted-foreground">{e.subtitle}</span>
                     </span>
                   </label>
-                  <Link href={`/dashboard/esercizi/anteprima/${e.id}`} target="_blank" rel="noreferrer" className="text-brand-blue hover:underline">
+                  <Link href={`/dashboard/esercizi/anteprima/${e.id}`} target="_blank" rel="noreferrer" className={LINK}>
+                    <Eye aria-hidden className="size-4" />
                     {testi.anteprima}
                   </Link>
                 </li>
               ))}
             </ul>}
-            <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background/95 p-3 shadow-sm backdrop-blur">
-              <span className="text-sm text-muted-foreground">{tUi("collections.selected", { count: selezionati.size })}</span>
-              <Button onClick={chiediAggiunta} disabled={aggiungendo || confermaPrivati || selezionati.size === 0}>
+            <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-md backdrop-blur sm:px-4">
+              <span className="text-base font-bold tabular-nums">{tUi("collections.selected", { count: selezionati.size })}</span>
+              <Button size="azione" onClick={chiediAggiunta} disabled={aggiungendo || confermaPrivati || selezionati.size === 0}>
+                <Plus aria-hidden className="size-[18px]" strokeWidth={2.5} />
                 {testi.aggiungi}
               </Button>
-              {erroreAggiunta && <span className="text-sm text-destructive">{erroreAggiunta}</span>}
+              {erroreAggiunta && <span className="text-[15px] font-bold text-destructive">{erroreAggiunta}</span>}
               {confermaPrivati && (
                 <div
                   role="alertdialog"
                   aria-label={testi.avvisoPrivato}
-                  className="basis-full space-y-2 rounded-lg border border-brand-orange/40 bg-brand-orange/5 p-3"
+                  className="basis-full space-y-3 rounded-xl border border-brand-orange/50 bg-brand-orange-50 p-4"
                 >
-                  <p className="text-sm">{testi.avvisoPrivato}</p>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setConfermaPrivati(false)}>
+                  <p className="flex gap-2.5 text-base">
+                    <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0 text-brand-orange-text" />
+                    {testi.avvisoPrivato}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="azione" onClick={() => setConfermaPrivati(false)}>
                       {testi.annulla}
                     </Button>
-                    <Button type="button" size="sm" disabled={aggiungendo} onClick={aggiungi}>
+                    <Button type="button" size="azione" disabled={aggiungendo} onClick={aggiungi}>
                       {testi.confermaAggiunta}
                     </Button>
                   </div>

@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { elencoModelli } from "@/lib/esercizi/batterie";
 import { utenteDaSessione } from "@/lib/esercizi/accesso";
+import { Layers } from "lucide-react";
+import { StatoVuoto } from "@/components/esercizi/registro/registro";
 import { ModelliClient } from "./modelli-client";
 import { IntestazioneArea } from "../intestazione-area";
 
@@ -17,11 +19,11 @@ export default async function Page() {
   const modelli = await elencoModelli(chi);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <IntestazioneArea area="modelli" titolo={t("titolo")} descrizione={t("descrizione")} />
 
       {modelli.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("nessunModello")}</p>
+        <StatoVuoto icona={Layers}>{t("nessunModello")}</StatoVuoto>
       ) : (
         <ModelliClient
           modelli={modelli.map((m) => ({

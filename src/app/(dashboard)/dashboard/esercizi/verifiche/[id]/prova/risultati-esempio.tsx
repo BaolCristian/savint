@@ -3,14 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { LogOut, RotateCcw, Trophy } from "lucide-react";
+import { ClipboardCheck, LogOut, RotateCcw } from "lucide-react";
 import type { QuestionState } from "@savint/engine";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { formattaPunti } from "@/components/esercizi/verifica/data-verifica";
 import { RevisioneEsercizio } from "@/components/esercizi/verifica/revisione-esercizio";
 import { EserciziUscite } from "@/components/esercizi/verifica/uscite-esercizi";
+import {
+  CasellaPunteggio,
+  IntestazionePagina,
+  LegendaFasce,
+  Pannello,
+  RiquadroSintesi,
+  TONO_TENUE,
+  TotalePunteggio,
+} from "@/components/esercizi/registro/registro";
 import { withBasePath } from "@/lib/base-path";
+import { cn } from "@/lib/utils";
 // Solo il tipo: prova-esempio.ts legge il database e non entra nel bundle.
 import type { EsercizioEsempio } from "@/lib/esercizi/prova-esempio";
 import { correggiProvaEsempio, type RisultatiEsempio as Dati } from "./correzione-esempio";
@@ -42,6 +52,7 @@ export interface RisultatiEsempioProps {
 export function RisultatiEsempio({ compitoId, esercizi, totalePieno, leggiStati, uscite, esercizioUscite = [], tempoScaduto, locale, onRicomincia }: RisultatiEsempioProps) {
   const t = useTranslations("esercizi.verifica.risultati.studente");
   const tEsempio = useTranslations("esercizi.verifica.provaEsempio");
+  const tDocente = useTranslations("esercizi.verifica.risultati.docente");
   const f = (n: number) => formattaPunti(n, locale);
   const [risultati, setRisultati] = useState<Dati | null>(null);
   const [errore, setErrore] = useState(false);
@@ -65,55 +76,103 @@ export function RisultatiEsempio({ compitoId, esercizi, totalePieno, leggiStati,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const azioni = (
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" className="min-h-11 rounded-xl" onClick={onRicomincia}>
-        <RotateCcw aria-hidden="true" className="size-4" />
-        {tEsempio("ricomincia")}
-      </Button>
-      <Link href={`/dashboard/esercizi/verifiche/${compitoId}`} className={`${buttonVariants({ variant: "outline" })} min-h-11 rounded-xl`}>
-        {tEsempio("tornaVerifica")}
-      </Link>
-    </div>
-  );
+  const tStudente = (n: number, punti: number, max: number) => t("casella", { n, punti: f(punti), max: f(max) });
 
   return (
-    <div className="space-y-6">
-      <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="space-y-2 border-b border-brand-green/20 bg-brand-green/5 p-6 sm:p-8">
-          <Trophy aria-hidden="true" className="mb-3 size-10 text-brand-green" />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t("titolo")}</h1>
-          {tempoScaduto && <p className="text-slate-700">{tEsempio("consegnataAllaScadenza")}</p>}
-          {risultati && (
-            <p className="text-xl font-semibold text-slate-900">
-              {t("totale", { finale: f(risultati.finale), totalePieno: f(risultati.totalePieno), percentuale: f(risultati.percentuale) })}
-            </p>
+    <div className="space-y-8">
+      {/* Come la pagina dei risultati dello studente: intestazione, il
+          punteggio, le caselle colorate col numero di ogni esercizio, poi
+          la correzione esercizio per esercizio. In più le uscite (le vede
+          solo il docente) e, in alto, le due azioni della prova. */}
+      <IntestazionePagina
+        icona={ClipboardCheck}
+        tinta={TONO_TENUE.magenta}
+        titolo={t("titolo")}
+        descrizione={tempoScaduto ? <p>{tEsempio("consegnataAllaScadenza")}</p> : undefined}
+        azione={
+          <>
+            <Link
+              href={`/dashboard/esercizi/verifiche/${compitoId}`}
+              className={cn(buttonVariants({ variant: "outline", size: "cta" }), "w-full sm:w-auto")}
+            >
+              {tEsempio("tornaVerifica")}
+            </Link>
+            <Button type="button" variant="brand" size="cta" className="w-full sm:w-auto" onClick={onRicomincia}>
+              <RotateCcw aria-hidden="true" />
+              {tEsempio("ricomincia")}
+            </Button>
+          </>
+        }
+      />
+
+      <section aria-label={t("punteggio")} className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <RiquadroSintesi etichetta={t("punteggio")} className="space-y-2 px-5 py-4">
+          {risultati ? (
+            <>
+              <TotalePunteggio
+                punti={risultati.finale}
+                massimo={risultati.totalePieno}
+                testo={f(risultati.finale)}
+                testoMassimo={tDocente("suPieno", { pieno: f(risultati.totalePieno) })}
+                className="[&>span:first-child]:text-[1.75rem]"
+              />
+              <p className="text-[15px] text-foreground/85 tabular-nums">
+                {t("totale", { finale: f(risultati.finale), totalePieno: f(risultati.totalePieno), percentuale: f(risultati.percentuale) })}
+              </p>
+            </>
+          ) : errore ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{tEsempio("erroreCorrezione")}</p>
+              <Button type="button" variant="outline" size="azione" onClick={() => void carica()}>{tEsempio("riprova")}</Button>
+            </div>
+          ) : (
+            <p role="status" className="text-base text-muted-foreground">{tEsempio("caricamento")}</p>
           )}
-          <p className="flex items-center gap-2 text-slate-700">
-            <LogOut aria-hidden="true" className="size-4 text-brand-orange" />
+        </RiquadroSintesi>
+        <div className={cn("min-w-0 space-y-1.5 rounded-2xl border px-5 py-4", uscite > 0 ? "border-brand-orange/50 bg-brand-orange-50" : "border-border bg-card")}>
+          <p className="flex items-center gap-2 text-base font-bold">
+            <LogOut aria-hidden="true" className={cn("size-5 shrink-0", uscite > 0 ? "text-brand-orange-text" : "text-muted-foreground")} />
             {tEsempio("uscite", { n: uscite })}
           </p>
           {/* In quale esercizio («esercizio 3, esercizio 5»), come nel
               monitoraggio vero. */}
-          <EserciziUscite esercizi={esercizioUscite} className="block pl-6 text-sm text-brand-orange" />
+          <EserciziUscite esercizi={esercizioUscite} className="block pl-7 text-[15px] text-brand-orange-text" />
         </div>
-        <div className="space-y-3 p-6 sm:p-8">
-          {!risultati && !errore && <p role="status" className="text-sm text-slate-600">{tEsempio("caricamento")}</p>}
-          {errore && (
-            <div className="flex flex-wrap items-center gap-3">
-              <p role="alert" className="text-sm font-medium text-red-700">{tEsempio("erroreCorrezione")}</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => void carica()}>{tEsempio("riprova")}</Button>
-            </div>
-          )}
-          {azioni}
-        </div>
-      </header>
+      </section>
+
+      {risultati && risultati.esercizi.length > 0 && (
+        <Pannello id="per-esercizio" titolo={t("perEsercizio")} descrizione={t("perEsercizioAiuto")}>
+          <ul className="grid grid-cols-3 gap-2.5 min-[420px]:grid-cols-4 sm:grid-cols-6">
+            {risultati.esercizi.map((e) => (
+              <li key={e.numero} className="flex flex-col items-center gap-1">
+                <span aria-hidden className="text-sm font-bold text-muted-foreground">{t("casellaBreve", { n: e.numero })}</span>
+                {/* La casella porta alla correzione dell'esercizio, più sotto. */}
+                <a
+                  href={`#esercizio-${e.numero}`}
+                  aria-label={tStudente(e.numero, e.punti, e.puntiMax)}
+                  className="block w-full rounded-[10px] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2"
+                >
+                  <CasellaPunteggio punti={e.punti} massimo={e.puntiMax} testo={f(e.punti)} />
+                </a>
+                <span aria-hidden className="text-[13px] text-muted-foreground tabular-nums">{t("casellaMax", { max: f(e.puntiMax) })}</span>
+              </li>
+            ))}
+          </ul>
+          <LegendaFasce testi={{ alto: t("fascia.alto"), medio: t("fascia.medio"), basso: t("fascia.basso") }} />
+        </Pannello>
+      )}
 
       {risultati?.esercizi.map((e) => (
-        <section key={e.numero} aria-labelledby={`esercizio-${e.numero}`} className="space-y-4">
-          <h2 id={`esercizio-${e.numero}`} className="text-lg font-semibold text-slate-900">
-            {t("esercizio", { numero: e.numero, punti: f(e.punti), puntiMax: f(e.puntiMax) })}
-          </h2>
+        <section key={e.numero} aria-labelledby={`esercizio-${e.numero}`} className="scroll-mt-6 space-y-4">
+          <div className="flex items-start gap-3 border-t border-border pt-6">
+            {/* Il numero è già nel titolo: la casella è solo il colore. */}
+            <span aria-hidden className="w-14 shrink-0">
+              <CasellaPunteggio punti={e.punti} massimo={e.puntiMax} testo={f(e.punti)} dimensione="piccola" />
+            </span>
+            <h2 id={`esercizio-${e.numero}`} className="min-w-0 scroll-mt-6 pt-1.5 text-xl leading-snug font-bold">
+              {t("esercizio", { numero: e.numero, punti: f(e.punti), puntiMax: f(e.puntiMax) })}
+            </h2>
+          </div>
           <RevisioneEsercizio seed={e.seed} content={e.content} state={e.state} locale={locale} />
         </section>
       ))}

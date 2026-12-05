@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Copy, FileSearch, FileUp, Shuffle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { PlayerEsercizioLazy } from "@/components/esercizi/player/player-esercizio-lazy";
 import { withBasePath } from "@/lib/base-path";
@@ -70,14 +71,15 @@ function AnteprimaImport({ indice, content, locale }: { indice: number; content:
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{t("seme", { seme: sorteggio })}</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => setSorteggio(nuovoSorteggio())}>
+        <p className="text-[13px] text-muted-foreground">{t("seme", { seme: sorteggio })}</p>
+        <Button type="button" variant="outline" size="azione" onClick={() => setSorteggio(nuovoSorteggio())}>
+          <Shuffle aria-hidden className="size-[18px]" />
           {t("altriNumeri")}
         </Button>
       </div>
       {/* `key`: un sorteggio nuovo rimonta il player da capo (vedi
           anteprima-docente-client.tsx). */}
-      <div key={sorteggio} className="rounded-lg border p-3">
+      <div key={sorteggio} className="rounded-xl border border-border p-4">
         <PlayerEsercizioLazy
           tentativoId={`anteprima-importa-${indice}-${sorteggio}`}
           esercizioId={`importa-${indice}`}
@@ -114,11 +116,12 @@ function SchedaEsito({
   const meta = metaGrezza(elemento);
 
   const stato = {
-    ok: { testo: t("statoOk"), classe: "bg-brand-green/15 text-brand-green" },
+    // I colori del registro (testo in AA); un rifiuto nel rosso degli errori.
+    ok: { testo: t("statoOk"), classe: "bg-brand-green-50 text-brand-green-text" },
     invalido: { testo: t("statoInvalido"), classe: "bg-destructive/10 text-destructive" },
     verifica_fallita: { testo: t("statoVerificaFallita"), classe: "bg-destructive/10 text-destructive" },
-    gia_presente: { testo: t("statoGiaPresente"), classe: "bg-brand-orange/15 text-brand-orange" },
-    creato: { testo: t("statoCreato"), classe: "bg-brand-green/15 text-brand-green" },
+    gia_presente: { testo: t("statoGiaPresente"), classe: "bg-brand-orange-50 text-brand-orange-text" },
+    creato: { testo: t("statoCreato"), classe: "bg-brand-green-50 text-brand-green-text" },
     errore: { testo: t("statoErrore"), classe: "bg-destructive/10 text-destructive" },
   }[esito.stato];
 
@@ -141,12 +144,12 @@ function SchedaEsito({
   }
 
   return (
-    <article className="space-y-3 rounded-lg border p-4">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-semibold">{titolo}</h2>
+    <article className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg leading-snug font-bold break-words">{titolo}</h2>
           {esito.stato === "ok" && meta.anno !== undefined && meta.argomento !== undefined && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               {tBase("annoArgomento", { anno: meta.anno, argomento: meta.argomento })}
               {meta.difficolta !== undefined && meta.difficolta >= 1 && meta.difficolta <= 3 && (
                 <> · {tMeta(`difficolta${meta.difficolta as 1 | 2 | 3}`)}</>
@@ -154,16 +157,16 @@ function SchedaEsito({
             </p>
           )}
         </div>
-        <Badge className={stato.classe}>{stato.testo}</Badge>
+        <span className={cn("inline-flex w-fit items-center rounded-full px-3 py-1 text-sm leading-tight font-bold", stato.classe)}>{stato.testo}</span>
       </header>
 
       {esito.stato === "ok" && <AnteprimaImport indice={esito.indice} content={esito.content} locale={locale} />}
 
       {esito.stato === "invalido" && (
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <ul className="list-disc space-y-1 pl-5 text-[15px]">
           {esito.problemi.map((p, i) => (
             <li key={i}>
-              {p.percorso && <code className="font-mono text-xs">{p.percorso}</code>}
+              {p.percorso && <code className="font-mono text-[13px]">{p.percorso}</code>}
               {p.percorso && ": "}
               {p.messaggio}
             </li>
@@ -172,7 +175,7 @@ function SchedaEsito({
       )}
 
       {esito.stato === "verifica_fallita" && (
-        <p className="text-sm">
+        <p className="text-[15px]">
           {t("verificaFallita", {
             fase: esito.dettaglio.fase,
             seme: esito.dettaglio.seme,
@@ -182,7 +185,7 @@ function SchedaEsito({
       )}
 
       {esito.stato === "gia_presente" && (
-        <p className="text-sm">
+        <p className="text-[15px]">
           {esito.nelFile
             ? t("giaNelFile", { titolo: esito.titoloEsistente })
             : t("giaImportato", { titolo: esito.titoloEsistente })}
@@ -190,14 +193,15 @@ function SchedaEsito({
       )}
 
       {/* Il `messaggio` del server è in italiano: qui il testo tradotto. */}
-      {esito.stato === "errore" && <p className="text-sm">{t("erroreSalvataggio")}</p>}
+      {esito.stato === "errore" && <p className="text-[15px]">{t("erroreSalvataggio")}</p>}
 
       {daCorreggere && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={copiaErrore}>
+          <Button type="button" variant="outline" size="azione" onClick={copiaErrore}>
+            <Copy aria-hidden className="size-[18px]" />
             {copia === "fatta" ? t("copiato") : t("copiaErrore")}
           </Button>
-          {copia === "fallita" && <p className="text-xs text-destructive">{t("copiaNonRiuscita")}</p>}
+          {copia === "fallita" && <p className="text-[15px] font-bold text-destructive">{t("copiaNonRiuscita")}</p>}
         </div>
       )}
     </article>
@@ -344,10 +348,10 @@ export function ImportaClient({ locale }: { locale: "it" | "en" }) {
           : t(`erroreServer.${errore.codice}`);
 
   return (
-    <div className="space-y-4">
-      <section className="space-y-3 rounded-lg border p-4">
-        <div className="space-y-1">
-          <label htmlFor="importa-file" className="text-sm font-medium">{t("file")}</label>
+    <div className="space-y-6">
+      <section className="space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <div className="space-y-1.5">
+          <label htmlFor="importa-file" className="text-base font-bold">{t("file")}</label>
           <input
             id="importa-file"
             type="file"
@@ -355,44 +359,47 @@ export function ImportaClient({ locale }: { locale: "it" | "en" }) {
             // Durante il controllo il testo resta quello mandato al server:
             // così le schede corrispondono sempre al testo che si vede.
             disabled={controlloInCorso}
-            className="block text-sm file:mr-3 file:rounded-md file:border file:bg-transparent file:px-3 file:py-1 file:text-sm"
+            className="block text-[15px] file:mr-3 file:h-10 file:rounded-xl file:border file:border-border file:bg-background file:px-4 file:text-[15px] file:font-bold file:text-foreground hover:file:bg-muted"
             onChange={(e) => void caricaFile(e.target.files?.[0])}
           />
         </div>
-        <div className="space-y-1">
-          <label htmlFor="importa-testo" className="text-sm font-medium">{t("incolla")}</label>
+        <div className="space-y-1.5">
+          <label htmlFor="importa-testo" className="text-base font-bold">{t("incolla")}</label>
           <Textarea
             id="importa-testo"
             value={testo}
             onChange={(e) => cambiaTesto(e.target.value)}
             spellCheck={false}
             readOnly={controlloInCorso}
-            className="max-h-96 min-h-40 font-mono text-xs"
+            className="max-h-96 min-h-48 rounded-xl font-mono text-[13px] md:text-[13px]"
           />
         </div>
-        <Button type="button" onClick={controlla} disabled={controlloInCorso || importInCorso}>
+        {/* L'azione principale finché non c'è niente da importare; poi il
+            pulsante pieno passa a «Importa». */}
+        <Button type="button" variant={controllo ? "outline" : "brand"} size="cta" onClick={controlla} disabled={controlloInCorso || importInCorso}>
+          <FileSearch aria-hidden />
           {controlloInCorso ? t("controlloInCorso") : t("controlla")}
         </Button>
       </section>
 
       {testoErrore && (
-        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">
           {testoErrore}
         </p>
       )}
 
       {risultato && (
         <>
-          <div className="space-y-1 rounded-lg border p-4" role="status">
-            <p className="font-medium">
+          <div className="space-y-1 rounded-2xl border border-border bg-card px-4 py-3.5 sm:px-5" role="status">
+            <p className="text-lg font-bold">
               {t("risultato", {
                 importati: risultato.esiti.filter((e) => e.stato === "creato").length,
                 nonImportati: risultato.esiti.filter((e) => e.stato !== "creato").length,
               })}
             </p>
-            <p className="text-sm text-muted-foreground">{t("riprova")}</p>
+            <p className="text-[15px] text-muted-foreground">{t("riprova")}</p>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {risultato.esiti.map((esito) => (
               <SchedaEsito
                 key={esito.indice}
@@ -402,7 +409,7 @@ export function ImportaClient({ locale }: { locale: "it" | "en" }) {
               />
             ))}
           </div>
-          <Link href="/dashboard/esercizi/redazione" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/dashboard/esercizi/redazione" className={buttonVariants({ variant: "outline", size: "azione" })}>
             {t("tornaElenco")}
           </Link>
         </>
@@ -410,7 +417,7 @@ export function ImportaClient({ locale }: { locale: "it" | "en" }) {
 
       {controllo && (
         <>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {controllo.esiti.map((esito) => (
               <SchedaEsito
                 key={esito.indice}
@@ -421,10 +428,11 @@ export function ImportaClient({ locale }: { locale: "it" | "en" }) {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" onClick={importa} disabled={daImportare.length === 0 || importInCorso}>
+            <Button type="button" variant="brand" size="cta" onClick={importa} disabled={daImportare.length === 0 || importInCorso}>
+              <FileUp aria-hidden />
               {importInCorso ? t("importaInCorso") : t("importa", { n: daImportare.length })}
             </Button>
-            {nSaltati > 0 && <p className="text-sm text-muted-foreground">{t("saltati", { n: nSaltati })}</p>}
+            {nSaltati > 0 && <p className="text-[15px] text-muted-foreground">{t("saltati", { n: nSaltati })}</p>}
           </div>
         </>
       )}

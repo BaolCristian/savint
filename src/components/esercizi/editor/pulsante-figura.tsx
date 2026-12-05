@@ -106,7 +106,7 @@ export function PulsanteFigura({ onInserisci, disabilitato, motivoDisabilitato }
                   aria-describedby="figura-misure-aiuto"
                   className="font-mono"
                 />
-                <p id="figura-misure-aiuto" className="text-xs text-muted-foreground">{t(AIUTO[tipo])}</p>
+                <p id="figura-misure-aiuto" className="text-[13px] text-muted-foreground">{t(AIUTO[tipo])}</p>
               </div>
               <div className={campo}>
                 <label htmlFor="figura-unita" className="text-sm font-medium">{t("unita")}</label>
