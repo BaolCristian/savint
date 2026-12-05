@@ -20,7 +20,10 @@ type VoceMenu = VoceConIndirizzo & { label: string; icon: LucideIcon };
 /** Una sezione del menu: con `titolo` diventa un gruppo con intestazione. */
 type SezioneMenu = { titolo?: string; voci: VoceMenu[] };
 
-function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigate?: () => void; hubEnabled?: boolean }) {
+/** Chi è collegato: quanto serve al menu (nome, email, ruolo). */
+type UtenteMenu = { name?: string | null; email?: string | null; role?: string | null } | null | undefined;
+
+function SidebarContent({ user, onNavigate, hubEnabled }: { user: UtenteMenu; onNavigate?: () => void; hubEnabled?: boolean }) {
   const pathname = usePathname();
   const { theme, toggle } = useTheme();
   const t = useTranslations("sidebar");
@@ -152,7 +155,7 @@ function SidebarContent({ user, onNavigate, hubEnabled }: { user: any; onNavigat
   );
 }
 
-export function DashboardSidebar({ user, hubEnabled }: { user: any; hubEnabled?: boolean }) {
+export function DashboardSidebar({ user, hubEnabled }: { user: UtenteMenu; hubEnabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("sidebar");
 
