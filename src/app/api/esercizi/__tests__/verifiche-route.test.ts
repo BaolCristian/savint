@@ -97,7 +97,7 @@ describe("GET /api/esercizi/verifiche/[id]", () => {
       righe: [{
         studentId: "s1", nome: "S1", stato: "in_corso", recupero: false, risposti: 0, totale: 3,
         scadenza: new Date("2030-01-10T11:00:00Z"), secondiResidui: 3300, tempoExtraPct: 0, minutiExtra: 0,
-        uscite: 0, secondiFuori: 0, ultimoSalvataggioAt: null, recuperabile: false,
+        uscite: 0, secondiFuori: 0, esercizioUscite: [], ultimoSalvataggioAt: null, recuperabile: false,
       }],
     };
     vi.mocked(monitoraggioVerifica).mockResolvedValue(m);

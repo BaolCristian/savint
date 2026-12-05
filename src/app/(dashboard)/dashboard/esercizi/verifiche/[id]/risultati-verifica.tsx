@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { formattaOra, formattaPunti } from "@/components/esercizi/verifica/data-verifica";
 import { formattaResiduo } from "@/components/esercizi/verifica/orologio-server";
 import { RevisioneEsercizio } from "@/components/esercizi/verifica/revisione-esercizio";
+import { EserciziUscite } from "@/components/esercizi/verifica/uscite-esercizi";
+import { sintesiRisultati, type SintesiRisultati } from "@/lib/esercizi/sintesi-risultati";
 import { withBasePath } from "@/lib/base-path";
 // Solo i tipi: risultati-verifica.ts legge il database e non entra nel bundle.
 import type { CellaRisultato, RigaRisultato, Risultati } from "@/lib/esercizi/risultati-verifica";
@@ -47,9 +49,11 @@ function leggiPunti(testo: string, massimo: number): number | null {
 }
 
 /**
- * I risultati di una verifica chiusa o pubblicata, per il docente: la
- * tabella studenti × esercizi (una colonna per posizione, le celle date a
- * mano evidenziate), totale, percentuale e uscite. Un clic su una cella apre
+ * I risultati di una verifica chiusa o pubblicata, per il docente: in alto
+ * la classe in sintesi (consegne, media, come è andato ogni esercizio), poi
+ * la tabella studenti × esercizi (una colonna per posizione, le celle date a
+ * mano evidenziate), totale, percentuale e uscite con l'esercizio in cui
+ * sono avvenute. Un clic su una cella apre
  * la risposta dello studente in sola lettura e il campo dei punti; un clic
  * sulle uscite il loro dettaglio orario. «Pubblica i risultati» (in
  * PUBBLICATA «Pubblica i nuovi», se ci sono prove consegnate dopo) passa dal
@@ -106,6 +110,7 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
   }
 
   const f = (n: number) => formattaPunti(n, locale);
+  const sintesi = dati ? sintesiRisultati(dati) : null;
   const daPubblicare = dati?.righe.some((r) => (r.stato === "consegnato" || r.stato === "consegnato_auto") && !r.pubblicata) ?? false;
 
   return (
@@ -124,7 +129,12 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
       {errore && <p role="alert" className="text-sm text-destructive">{t("errore")}</p>}
       {!dati && !errore && <p className="text-sm text-muted-foreground">{t("caricamento")}</p>}
 
+      {sintesi && <SintesiClasse sintesi={sintesi} f={f} />}
+
       {dati && (
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold">{t("tabellaTitolo")}</h3>
+          <p className="text-sm text-muted-foreground">{t("tabellaAiuto")}</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-max text-sm">
             <thead>
@@ -191,6 +201,7 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
                           <button type="button" className="text-brand-blue hover:underline" onClick={() => setUscite(r)}>
                             {t("usciteValore", { n: r.uscite })}
                           </button>
+                          <EserciziUscite esercizi={r.esercizioUscite ?? []} className="block text-xs text-brand-orange" />
                           <span className="block text-xs text-muted-foreground tabular-nums">
                             {t("fuori", { tempo: formattaResiduo(r.secondiFuori * 1000) })}
                           </span>
@@ -204,6 +215,7 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
               })}
             </tbody>
           </table>
+        </div>
         </div>
       )}
 
@@ -238,7 +250,9 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
                   return (
                     <li key={i}>
                       {ev.tipo === "USCITA"
-                        ? t("uscita", { ora, motivo: t(`motivo.${ev.motivo ?? "altro"}`) })
+                        ? ev.esercizio !== undefined
+                          ? t("uscitaIn", { ora, motivo: t(`motivo.${ev.motivo ?? "altro"}`), n: ev.esercizio })
+                          : t("uscita", { ora, motivo: t(`motivo.${ev.motivo ?? "altro"}`) })
                         : ev.durataMs !== null
                           ? t("rientro", { ora, durata: formattaResiduo(ev.durataMs) })
                           : t("rientroSenzaDurata", { ora })}
@@ -253,6 +267,54 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
           )}
         </DialogContent>
       </Dialog>
+    </section>
+  );
+}
+
+/** La classe in sintesi: quanti hanno consegnato, la media e, per ogni
+ * esercizio, la media della classe con una barra (detta anche a parole). */
+function SintesiClasse({ sintesi, f }: { sintesi: SintesiRisultati; f: (n: number) => string }) {
+  const t = useTranslations("esercizi.verifica.risultati.docente");
+  return (
+    <section aria-labelledby="sintesi-titolo" className="space-y-3 rounded-lg bg-muted/40 p-4">
+      <h3 id="sintesi-titolo" className="text-base font-semibold">{t("sintesi.titolo")}</h3>
+      <dl className="flex flex-wrap gap-x-10 gap-y-2 text-sm">
+        <div>
+          <dt className="text-muted-foreground">{t("sintesi.consegnati")}</dt>
+          <dd className="text-lg font-semibold tabular-nums">{t("sintesi.consegnatiValore", { n: sintesi.consegnati, m: sintesi.iscritti })}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t("sintesi.media")}</dt>
+          <dd className="text-lg font-semibold tabular-nums">
+            {sintesi.mediaFinale === null || sintesi.mediaPercentuale === null
+              ? t("sintesi.nessunaMedia")
+              : t("sintesi.mediaValore", { media: f(sintesi.mediaFinale), pieno: f(sintesi.totalePieno), pct: f(sintesi.mediaPercentuale) })}
+          </dd>
+        </div>
+      </dl>
+      {sintesi.perEsercizio.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">{t("sintesi.perEsercizio")}</p>
+          <ul className="space-y-1.5">
+            {sintesi.perEsercizio.map((e) => (
+              <li key={e.numero} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-sm sm:grid-cols-[6.5rem_10rem_minmax(0,1fr)]">
+                <span className="font-medium">{t("esercizio", { n: e.numero })}</span>
+                <span aria-hidden className="hidden h-2.5 overflow-hidden rounded-full bg-border sm:block">
+                  <span
+                    className={`block h-full rounded-full ${(e.percentuale ?? 0) < 50 ? "bg-brand-orange" : "bg-brand-green"}`}
+                    style={{ width: `${Math.max(0, Math.min(100, e.percentuale ?? 0))}%` }}
+                  />
+                </span>
+                <span className="text-muted-foreground tabular-nums">
+                  {e.media === null || e.percentuale === null
+                    ? t("sintesi.esercizioVuoto")
+                    : t("sintesi.esercizioValore", { media: f(e.media), max: f(e.puntiMax), pct: f(e.percentuale), n: e.svolti })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

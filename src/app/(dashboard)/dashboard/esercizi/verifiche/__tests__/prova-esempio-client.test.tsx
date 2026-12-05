@@ -147,6 +147,8 @@ describe("ProvaEsempioClient", () => {
     expect(screen.getByRole("heading", { name: "Esercizio 1 — 3/3" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Esercizio 2 — 0/2" })).toBeInTheDocument();
     expect(screen.getByText("1 uscita registrata durante la prova")).toBeInTheDocument();
+    // L'uscita è avvenuta con il primo esercizio aperto.
+    expect(screen.getByText("esercizio 1")).toBeInTheDocument();
     expect(screen.getAllByText("Svolgimento segreto")).toHaveLength(2);
     expect(screen.getByRole("link", { name: e.tornaVerifica })).toHaveAttribute("href", "/dashboard/esercizi/verifiche/v1");
     expect(screen.getByRole("note")).toHaveTextContent(e.fascia);

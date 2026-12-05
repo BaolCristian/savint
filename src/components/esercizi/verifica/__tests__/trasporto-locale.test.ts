@@ -125,12 +125,14 @@ describe("TrasportoLocale", () => {
   it("raccoglie le uscite e i rientri; conta le uscite", () => {
     const t = crea();
     const registro = t.creaRegistroEventi();
-    registro.aggiungi({ tipo: "USCITA", motivo: "SCHEDA", at: iso(ORA) });
-    registro.aggiungi({ tipo: "RIENTRO", at: iso(ORA + 1000), durataMs: 1000 });
+    registro.aggiungi({ tipo: "USCITA", motivo: "SCHEDA", at: iso(ORA), esercizio: 2 });
+    registro.aggiungi({ tipo: "RIENTRO", at: iso(ORA + 1000), durataMs: 1000, esercizio: 2 });
     registro.aggiungi({ tipo: "USCITA", motivo: "SCHERMO_INTERO", at: iso(ORA + 2000) });
     registro.ferma();
     expect(t.eventi()).toHaveLength(3);
     expect(t.uscite()).toBe(2);
+    // In quale esercizio, uscita per uscita.
+    expect(t.esercizioUscite()).toEqual([2, null]);
   });
 
   it("il formulario resta all'indirizzo dato", () => {

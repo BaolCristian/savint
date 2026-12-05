@@ -75,6 +75,13 @@ export class TrasportoLocale implements TrasportoProva {
     return this.registrati.filter((e) => e.tipo === "USCITA").length;
   }
 
+  /** Per ogni uscita l'esercizio in cui è avvenuta (il numero, da 1; null se
+   * l'evento non lo dice). La prova di esempio non ha «meno esercizi»: il
+   * numero è anche la colonna della tabella dei risultati. */
+  esercizioUscite(): (number | null)[] {
+    return this.registrati.filter((e) => e.tipo === "USCITA").map((e) => e.esercizio ?? null);
+  }
+
   private tempo(): { scadenza: string; oraServer: string } {
     return { scadenza: new Date(this.scadenza!).toISOString(), oraServer: new Date(this.ora()).toISOString() };
   }

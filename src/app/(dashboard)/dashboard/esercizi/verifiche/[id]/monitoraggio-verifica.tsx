@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formattaOra } from "@/components/esercizi/verifica/data-verifica";
 import { formattaResiduo } from "@/components/esercizi/verifica/orologio-server";
+import { EserciziUscite } from "@/components/esercizi/verifica/uscite-esercizi";
 import type { CorpoAzione, MonitoraggioJson } from "./verifica-docente-client";
 
 type Riga = MonitoraggioJson["righe"][number];
@@ -241,6 +242,8 @@ export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, 
                     ) : (
                       <span className="flex flex-col">
                         <span className="font-medium text-brand-orange">{tM("usciteValore", { n: r.uscite })}</span>
+                        {/* In quale esercizio: «esercizio 3, esercizio 5». */}
+                        <EserciziUscite esercizi={r.esercizioUscite ?? []} className="text-xs text-brand-orange" />
                         {r.secondiFuori > 0 && (
                           <span className="text-xs text-muted-foreground tabular-nums">{tM("fuori", { tempo: formattaResiduo(r.secondiFuori * 1000) })}</span>
                         )}

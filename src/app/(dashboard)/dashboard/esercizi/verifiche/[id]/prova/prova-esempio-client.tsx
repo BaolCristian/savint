@@ -87,6 +87,7 @@ export function ProvaEsempioClient({ prova, locale }: { prova: ProvaEsempioJson;
             totalePieno={prova.totalePieno}
             leggiStati={() => trasporto.stati()}
             uscite={trasporto.uscite()}
+            esercizioUscite={trasporto.esercizioUscite()}
             tempoScaduto={motivo === "tempo_scaduto"}
             locale={locale}
             onRicomincia={() => setGiro((g) => g + 1)}

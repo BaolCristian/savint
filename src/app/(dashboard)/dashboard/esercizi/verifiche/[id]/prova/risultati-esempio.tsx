@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { formattaPunti } from "@/components/esercizi/verifica/data-verifica";
 import { RevisioneEsercizio } from "@/components/esercizi/verifica/revisione-esercizio";
+import { EserciziUscite } from "@/components/esercizi/verifica/uscite-esercizi";
 import { withBasePath } from "@/lib/base-path";
 // Solo il tipo: prova-esempio.ts legge il database e non entra nel bundle.
 import type { EsercizioEsempio } from "@/lib/esercizi/prova-esempio";
@@ -23,6 +24,8 @@ export interface RisultatiEsempioProps {
    * finisce di svuotarsi dopo che la schermata finale è già comparsa. */
   leggiStati: () => Map<string, QuestionState>;
   uscite: number;
+  /** Per ogni uscita l'esercizio in cui è avvenuta (null se non si sa). */
+  esercizioUscite?: (number | null)[];
   tempoScaduto: boolean;
   locale: "it" | "en";
   onRicomincia: () => void;
@@ -36,7 +39,7 @@ export interface RisultatiEsempioProps {
  * sì). I contenuti originali arrivano solo ora, dopo la consegna, dalla
  * rotta di sola lettura `.../esempio`; la correzione si fa qui.
  */
-export function RisultatiEsempio({ compitoId, esercizi, totalePieno, leggiStati, uscite, tempoScaduto, locale, onRicomincia }: RisultatiEsempioProps) {
+export function RisultatiEsempio({ compitoId, esercizi, totalePieno, leggiStati, uscite, esercizioUscite = [], tempoScaduto, locale, onRicomincia }: RisultatiEsempioProps) {
   const t = useTranslations("esercizi.verifica.risultati.studente");
   const tEsempio = useTranslations("esercizi.verifica.provaEsempio");
   const f = (n: number) => formattaPunti(n, locale);
@@ -90,6 +93,9 @@ export function RisultatiEsempio({ compitoId, esercizi, totalePieno, leggiStati,
             <LogOut aria-hidden="true" className="size-4 text-brand-orange" />
             {tEsempio("uscite", { n: uscite })}
           </p>
+          {/* In quale esercizio («esercizio 3, esercizio 5»), come nel
+              monitoraggio vero. */}
+          <EserciziUscite esercizi={esercizioUscite} className="block pl-6 text-sm text-brand-orange" />
         </div>
         <div className="space-y-3 p-6 sm:p-8">
           {!risultati && !errore && <p role="status" className="text-sm text-slate-600">{tEsempio("caricamento")}</p>}
