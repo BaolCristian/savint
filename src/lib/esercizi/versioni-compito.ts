@@ -48,7 +48,7 @@ export function estrazioneDaBaciniCongelati(bacini: BacinoCongelato[], seme: str
 /** Legge `Compito.bacini` (JSON) controllandone la forma: un JSON che non è
  * un array di `{ count, versionIds }` è un compito rotto, e si lancia
  * invece di estrarre da un bacino indovinato. */
-function baciniCongelati(json: unknown): BacinoCongelato[] {
+export function baciniCongelati(json: unknown): BacinoCongelato[] {
   if (!Array.isArray(json)) throw new Error("Compito STUDENTE senza bacino congelato");
   return json.map((b) => {
     const r = b as { count?: unknown; versionIds?: unknown; scelti?: unknown };
