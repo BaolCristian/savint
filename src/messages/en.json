@@ -2264,6 +2264,18 @@
           "svolgimento": "Worked solution",
           "errore": "Could not load the exercise."
         }
+      },
+      "provaEsempio": {
+        "link": "Try it as a student",
+        "fascia": "Sample attempt: nothing is saved",
+        "tornaVerifica": "Back to the test",
+        "spiegazione": "The test as a student without accommodations takes it: full screen, timer, hand-in and marking. Answers stay on this page and vanish when you close it; the attempt does not appear among the students'.",
+        "uscite": "{n, plural, =0 {No exits recorded during the test} one {# exit recorded during the test} other {# exits recorded during the test}}",
+        "consegnataAllaScadenza": "Time is up: the test was handed in automatically.",
+        "ricomincia": "Start over",
+        "caricamento": "Marking…",
+        "erroreCorrezione": "The marking could not be loaded.",
+        "riprova": "Try again"
       }
     },
     "provaStudente": {

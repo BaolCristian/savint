@@ -2264,6 +2264,18 @@
           "svolgimento": "Svolgimento",
           "errore": "Non è stato possibile caricare l'esercizio."
         }
+      },
+      "provaEsempio": {
+        "link": "Prova come studente",
+        "fascia": "Prova di esempio: niente viene salvato",
+        "tornaVerifica": "Torna alla verifica",
+        "spiegazione": "La verifica come la vive uno studente senza misure: schermo intero, tempo, consegna e correzione. Le risposte restano in questa pagina e spariscono alla chiusura; la prova non compare fra quelle degli studenti.",
+        "uscite": "{n, plural, =0 {Nessuna uscita registrata durante la prova} one {# uscita registrata durante la prova} other {# uscite registrate durante la prova}}",
+        "consegnataAllaScadenza": "Tempo scaduto: la prova si è consegnata da sé.",
+        "ricomincia": "Ricomincia la prova",
+        "caricamento": "Correzione in corso…",
+        "erroreCorrezione": "Non è stato possibile caricare la correzione.",
+        "riprova": "Riprova"
       }
     },
     "provaStudente": {
