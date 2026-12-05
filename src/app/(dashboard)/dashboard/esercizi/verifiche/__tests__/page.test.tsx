@@ -41,7 +41,8 @@ beforeEach(() => {
   vi.mocked(notFound).mockClear();
 });
 
-const rendi = async (id = "v1") => render(await Page({ params: Promise.resolve({ id }) }));
+const rendi = async (id = "v1", scheda?: string) =>
+  render(await Page({ params: Promise.resolve({ id }), searchParams: Promise.resolve(scheda === undefined ? {} : { scheda }) }));
 
 describe("pagina della verifica per il docente", () => {
   it("un docente senza titolo (o una verifica che non c'è) riceve 404", async () => {
@@ -68,5 +69,16 @@ describe("pagina della verifica per il docente", () => {
     const props = JSON.parse(screen.getByTestId("client").textContent!);
     expect(props.misureIniziali).toBeNull();
     expect(misureDellaVerifica).not.toHaveBeenCalled();
+  });
+
+  // Un link porta direttamente a una scheda (per esempio ai Risultati
+  // dall'elenco); un valore sconosciuto vale «quella dello stato».
+  it("passa al client la scheda dell'indirizzo, solo se è una delle tre", async () => {
+    vi.mocked(monitoraggioVerifica).mockResolvedValue(monitoraggio("CHIUSA") as never);
+    const { unmount } = await rendi("v1", "risultati");
+    expect(JSON.parse(screen.getByTestId("client").textContent!).schedaIniziale).toBe("risultati");
+    unmount();
+    await rendi("v1", "altro");
+    expect(JSON.parse(screen.getByTestId("client").textContent!).schedaIniziale).toBeNull();
   });
 });

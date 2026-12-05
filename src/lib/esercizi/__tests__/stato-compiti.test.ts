@@ -5,7 +5,7 @@ const ORA = new Date("2030-01-10T10:00:00Z");
 const giorni = (n: number) => new Date(ORA.getTime() + n * 86_400_000);
 
 describe("statoDellaVerifica", () => {
-  const base = { stato: "PREPARATA" as const, avvioProgrammatoAt: null, consegnate: 0, iscritti: 20, daPubblicare: 0 };
+  const base = { stato: "PREPARATA" as const, avvioProgrammatoAt: null, daPubblicare: 0 };
 
   it("preparata senza avvio programmato: da avviare ⇒ Prepara", () => {
     expect(statoDellaVerifica(base)).toEqual({ fase: "da_avviare", azione: "avvia", scheda: "prepara" });
@@ -16,18 +16,18 @@ describe("statoDellaVerifica", () => {
   });
 
   it("in corso ⇒ Segui lo svolgimento", () => {
-    expect(statoDellaVerifica({ ...base, stato: "IN_CORSO", consegnate: 3 })).toEqual({ fase: "in_corso", azione: "segui", scheda: "svolgimento" });
+    expect(statoDellaVerifica({ ...base, stato: "IN_CORSO" })).toEqual({ fase: "in_corso", azione: "segui", scheda: "svolgimento" });
   });
 
   it("chiusa: risultati da pubblicare ⇒ Risultati", () => {
-    expect(statoDellaVerifica({ ...base, stato: "CHIUSA", consegnate: 18, daPubblicare: 18 })).toEqual({
+    expect(statoDellaVerifica({ ...base, stato: "CHIUSA", daPubblicare: 18 })).toEqual({
       fase: "da_pubblicare", azione: "risultati", scheda: "risultati",
     });
   });
 
   it("pubblicata, e con prove consegnate dopo ancora da pubblicare", () => {
-    expect(statoDellaVerifica({ ...base, stato: "PUBBLICATA", consegnate: 18 })).toEqual({ fase: "pubblicata", azione: "risultati", scheda: "risultati" });
-    expect(statoDellaVerifica({ ...base, stato: "PUBBLICATA", consegnate: 19, daPubblicare: 1 })).toEqual({
+    expect(statoDellaVerifica({ ...base, stato: "PUBBLICATA" })).toEqual({ fase: "pubblicata", azione: "risultati", scheda: "risultati" });
+    expect(statoDellaVerifica({ ...base, stato: "PUBBLICATA", daPubblicare: 1 })).toEqual({
       fase: "nuovi_da_pubblicare", azione: "risultati", scheda: "risultati",
     });
   });

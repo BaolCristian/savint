@@ -23,7 +23,8 @@ export type StatoRigaCompito = { fase: FaseCompito; azione: Azione; scheda: Sche
  * consegnato dopo la pubblicazione). */
 export function statoDellaVerifica(v: {
   stato: StatoVerifica;
-  avvioProgrammatoAt: Date | null;
+  /** Conta solo se c'è (anche come stringa ISO, dal JSON del client). */
+  avvioProgrammatoAt: Date | string | null;
   daPubblicare: number;
 }): StatoRigaVerifica {
   switch (v.stato) {

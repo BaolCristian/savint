@@ -2240,7 +2240,21 @@
           "erroreValore": "Scrivi un numero da 0 a {max}, a passi di 0,25 (per esempio 1,25).",
           "erroreSalvataggio": "Non riesco a salvare i punti. Riprova.",
           "erroreDettaglio": "Non riesco a caricare la risposta.",
-          "chiudi": "Chiudi"
+          "chiudi": "Chiudi",
+          "uscitaIn": "{ora} — uscita ({motivo}), nell'esercizio {n}",
+          "sintesi": {
+            "titolo": "La classe in sintesi",
+            "consegnati": "Hanno consegnato",
+            "consegnatiValore": "{n} su {m}",
+            "media": "Media",
+            "mediaValore": "{media} su {pieno} ({pct}%)",
+            "nessunaMedia": "nessuna consegna",
+            "perEsercizio": "Esercizio per esercizio",
+            "esercizioValore": "media {media} su {max} ({pct}%) · {n, plural, one {# studente} other {# studenti}}",
+            "esercizioVuoto": "nessuno l'ha svolto"
+          },
+          "tabellaTitolo": "Studenti ed esercizi",
+          "tabellaAiuto": "Un clic su un punteggio apre la risposta dello studente e i punti da correggere; un clic sulle uscite le ore di ciascuna."
         },
         "studente": {
           "titolo": "Risultati della verifica",
@@ -2269,6 +2283,11 @@
         "caricamento": "Correzione in corso…",
         "erroreCorrezione": "Non è stato possibile caricare la correzione.",
         "riprova": "Riprova"
+      },
+      "uscite": {
+        "esercizio": "esercizio {n}",
+        "esercizioVolte": "esercizio {n} ({volte} volte)",
+        "senzaEsercizio": "{n, plural, one {# senza esercizio} other {# senza esercizio}}"
       }
     },
     "provaStudente": {
@@ -2371,6 +2390,20 @@
       },
       "azioneDi": "{azione}: {titolo}, {classe}",
       "vediTutti": "Tutti i compiti e le verifiche"
+    },
+    "schede": {
+      "etichettaVerifica": "Sezioni della verifica",
+      "etichettaCompito": "Sezioni del compito",
+      "torna": "← Compiti e verifiche",
+      "prepara": "Prepara",
+      "svolgimento": "Svolgimento",
+      "risultati": "Risultati",
+      "contenuto": "Contenuto",
+      "preparaDopoAvvio": "La verifica è avviata: impostazioni e misure PDP non si cambiano più. Durata, avvio e formulario sono qui sopra; l'anteprima mostra gli esercizi.",
+      "svolgimentoNonIniziato": "La verifica non è ancora iniziata. Quando la avvii (scheda Prepara), qui vedi chi è entrato, a che punto è e le uscite dalla prova.",
+      "svolgimentoProgrammato": "La verifica si avvia da sola: {quando}. Da quel momento qui vedi chi è entrato, a che punto è e le uscite dalla prova.",
+      "risultatiNonIniziata": "La verifica non è ancora iniziata. I risultati compaiono qui quando è chiusa.",
+      "risultatiInCorso": "La verifica è in corso: durante la prova nessun punteggio, neanche per te. I risultati compaiono qui appena la chiudi o finisce il tempo di tutti."
     }
   },
   "eserciziIngresso": {
