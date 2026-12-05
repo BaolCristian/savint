@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Lock, Maximize, Timer } from "lucide-react";
 import type { QuestionState } from "@savint/engine";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { withBasePath } from "@/lib/base-path";
 import { GRAZIA_MS, haRisposta } from "@/lib/esercizi/verifica-regole";
 // Solo i tipi: prova-verifica.ts legge il database e non entra nel bundle.
 import type { EsercizioProva, IntroProva, ProvaAperta } from "@/lib/esercizi/prova-verifica";
@@ -17,11 +16,12 @@ import { formattaQuando } from "@/components/esercizi/verifica/data-verifica";
 import { EsercizioVerifica } from "@/components/esercizi/verifica/esercizio-verifica";
 import { FormularioPannello } from "@/components/esercizi/verifica/formulario-pannello";
 import { formattaResiduo, millisecondiResidui, scarto as scartoDa } from "@/components/esercizi/verifica/orologio-server";
-import { InvioEventi, useSorveglianza } from "@/components/esercizi/verifica/usa-sorveglianza";
+import { trasportoServer, type RegistroEventi, type RispostaProva, type TrasportoProva } from "@/components/esercizi/verifica/trasporto-prova";
+import { useSorveglianza } from "@/components/esercizi/verifica/usa-sorveglianza";
 
 /** La prova come arriva in JSON: le date sono stringhe ISO. */
 type ProvaJson = Omit<ProvaAperta, "scadenza" | "oraServer"> & { scadenza: string; oraServer: string };
-type Finale = "consegnata" | "tempo_scaduto" | "chiusa";
+export type Finale = "consegnata" | "tempo_scaduto" | "chiusa";
 type Fase =
   | { tipo: "intro"; nonIniziata?: boolean; errore?: boolean }
   | { tipo: "prova" }
@@ -55,7 +55,7 @@ export function esitoDaRisposta(status: number, corpo: CorpoRisposta): EsitoInvi
 const finaleDa = (motivo: string | undefined): Finale =>
   motivo === "tempo_scaduto" ? "tempo_scaduto" : motivo === "consegnata" ? "consegnata" : "chiusa";
 
-const leggiCorpo = (r: Response): Promise<CorpoRisposta> => r.json().catch(() => null);
+const leggiCorpo = (r: RispostaProva): Promise<CorpoRisposta> => r.json().catch(() => null);
 
 /** Le parti di un esercizio senza risposta: dallo stato del motore, o — per
  * un esercizio mai toccato — tutte le parti del contenuto. */
@@ -88,6 +88,13 @@ export interface ProvaVerificaClientProps {
   studentId: string;
   intro: IntroProva;
   locale: "it" | "en";
+  /** Con chi parla la prova: di default le rotte del server. La prova di
+   * esempio del docente passa un trasporto che resta nel browser. */
+  trasporto?: TrasportoProva;
+  /** Una fascia sopra l'introduzione e sopra la prova (la prova di esempio). */
+  fascia?: ReactNode;
+  /** Al posto della schermata finale dello studente. */
+  finale?: (motivo: Finale) => ReactNode;
 }
 
 /**
@@ -97,9 +104,9 @@ export interface ProvaVerificaClientProps {
  * e registra le uscite. Niente di quello che mostra dice se una risposta è
  * giusta: solo «risposto» o «non risposto».
  */
-export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: ProvaVerificaClientProps) {
+export function ProvaVerificaClient({ compitoId, studentId, intro, locale, trasporto: trasportoDato, fascia, finale }: ProvaVerificaClientProps) {
   const t = useTranslations("esercizi.provaStudente");
-  const base = `/api/esercizi/verifiche/${compitoId}`;
+  const trasporto = useMemo(() => trasportoDato ?? trasportoServer(compitoId, locale), [trasportoDato, compitoId, locale]);
 
   const [fase, setFase] = useState<Fase>(() =>
     intro.stato === "consegnata" || intro.stato === "risultati"
@@ -124,7 +131,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   const [formulario, setFormulario] = useState(false);
 
   const codaRef = useRef<CodaSalvataggi | null>(null);
-  const eventiRef = useRef<InvioEventi | null>(null);
+  const eventiRef = useRef<RegistroEventi | null>(null);
   const finitaRef = useRef(false);
   // La coda chiusa dal server (prova finita per lui) e la pagina smontata:
   // fermano i tentativi di consegna allo scadere.
@@ -142,7 +149,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   const inProva = fase.tipo === "prova";
 
   useEffect(() => {
-    const eventi = new InvioEventi({ compitoId });
+    const eventi = trasporto.creaRegistroEventi();
     eventiRef.current = eventi;
     smontataRef.current = false;
     return () => {
@@ -150,7 +157,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       eventi.ferma();
       codaRef.current?.ferma();
     };
-  }, [compitoId]);
+  }, [trasporto]);
 
   const { fuori, rientra } = useSorveglianza({
     attiva: inProva,
@@ -201,12 +208,9 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       compitoId,
       studentId,
       onCambio: suCambioCoda,
+      storage: trasporto.storageCoda,
       invia: async (tentativoId: string, state: QuestionState) => {
-        const r = await fetch(withBasePath(`${base}/prova/risposte`), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", "x-savint-locale": locale },
-          body: JSON.stringify({ tentativoId, state }),
-        });
+        const r = await trasporto.salvaRisposta(tentativoId, state);
         return esitoDaRisposta(r.status, await leggiCorpo(r));
       },
     });
@@ -226,9 +230,9 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   async function entra() {
     setEntrando(true);
     const schermo = chiediSchermoIntero();
-    let r: Response;
+    let r: RispostaProva;
     try {
-      r = await fetch(withBasePath(`${base}/prova`), { method: "POST" });
+      r = await trasporto.entra();
     } catch {
       await schermo;
       esciDaSchermoIntero();
@@ -272,7 +276,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     if (finitaRef.current) return;
     if (coda && coda.pendenti().size > 0) return fallita("erroreNonSalvate");
     try {
-      const r = await fetch(withBasePath(`${base}/prova/consegna`), { method: "POST" });
+      const r = await trasporto.consegna(false);
       if (r.ok) return concludi("consegnata");
       const corpo = await leggiCorpo(r);
       if (r.status === 404 || r.status === 409) return concludi(finaleDa(corpo?.error));
@@ -280,7 +284,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     } catch {
       fallita("erroreConsegna");
     }
-  }, [base, concludi]);
+  }, [trasporto, concludi]);
 
   /** Si torna alla prova dalla schermata del tempo scaduto: il server ha
    * detto che la scadenza non è ancora passata (minuti aggiunti). La coda è
@@ -318,11 +322,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
         if (fermo()) break;
         if (!coda || coda.pendenti().size === 0) {
           try {
-            const r = await fetch(withBasePath(`${base}/prova/consegna`), {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ automatica: true }),
-            });
+            const r = await trasporto.consegna(true);
             const corpo = r.status === 409 ? await leggiCorpo(r) : null;
             if (corpo?.error === "non_scaduta" && corpo.scadenza) {
               aggiornaTempo(corpo.oraServer, corpo.scadenza);
@@ -341,7 +341,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     } finally {
       if (!riaperta) coda?.ferma();
     }
-  }, [base, concludi, aggiornaTempo, riapri]);
+  }, [trasporto, concludi, aggiornaTempo, riapri]);
 
   // Il conto alla rovescia.
   useEffect(() => {
@@ -365,7 +365,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
     if (!inProva) return;
     const id = setInterval(async () => {
       try {
-        const r = await fetch(withBasePath(`${base}/prova`), { cache: "no-store" });
+        const r = await trasporto.rileggi();
         const corpo = await leggiCorpo(r);
         if (r.ok && corpo) {
           aggiornaTempo(corpo.oraServer, corpo.scadenza);
@@ -378,7 +378,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       }
     }, POLLING_MS);
     return () => clearInterval(id);
-  }, [inProva, base, aggiornaTempo, concludi]);
+  }, [inProva, trasporto, aggiornaTempo, concludi]);
 
   function vai(i: number) {
     setCorrente(i);
@@ -392,6 +392,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   }
 
   if (fase.tipo === "finale") {
+    if (finale) return finale(fase.motivo);
     const titolo = fase.motivo === "tempo_scaduto" ? t("tempoScaduto") : fase.motivo === "consegnata" ? t("consegnata") : t("chiusa");
     const Icona = fase.motivo === "chiusa" ? Lock : CheckCircle2;
     return (
@@ -413,34 +414,37 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
   if (fase.tipo === "intro" || !prova) {
     const introFase = fase.tipo === "intro" ? fase : { tipo: "intro" as const };
     return (
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="space-y-4 border-b border-brand-blue/15 bg-brand-blue/5 p-6 sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {t("introTitolo", { quando: formattaQuando(new Date(intro.quando), locale) })}
-          </h1>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-slate-700">
-            <li className="flex items-center gap-2"><Clock aria-hidden="true" className="size-4 text-brand-blue" />{t("introDurata", { minuti: intro.durataMinuti })}</li>
-            <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="size-4 text-brand-blue" />{t("introEsercizi", { n: intro.esercizi })}</li>
-          </ul>
-        </div>
-        <div className="space-y-5 p-6 sm:p-8">
-          <p className="flex items-start gap-3 rounded-xl border border-brand-orange/30 bg-brand-orange/5 p-4 font-medium text-slate-800">
-            <Maximize aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-orange" />
-            <span>{t("introRegola")}</span>
-          </p>
-          <p className="text-sm text-slate-600">{t("introSalvataggio")}</p>
-          {introFase.nonIniziata && (
-            <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="font-semibold text-slate-900">{t("nonIniziata")}</p>
-              <p className="text-sm text-slate-600">{t("nonIniziataSpiegazione")}</p>
-            </div>
-          )}
-          {introFase.errore && <p role="alert" className="text-sm font-medium text-red-700">{t("erroreIngresso")}</p>}
-          <Button type="button" className="min-h-11 w-full rounded-xl sm:w-auto" disabled={entrando} onClick={() => void entra()}>
-            {introFase.nonIniziata ? t("riprova") : intro.giaEntrato ? t("riprendi") : t("inizia")}
-          </Button>
-        </div>
-      </section>
+      <>
+        {fascia}
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="space-y-4 border-b border-brand-blue/15 bg-brand-blue/5 p-6 sm:p-8">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {t("introTitolo", { quando: formattaQuando(new Date(intro.quando), locale) })}
+            </h1>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-slate-700">
+              <li className="flex items-center gap-2"><Clock aria-hidden="true" className="size-4 text-brand-blue" />{t("introDurata", { minuti: intro.durataMinuti })}</li>
+              <li className="flex items-center gap-2"><CheckCircle2 aria-hidden="true" className="size-4 text-brand-blue" />{t("introEsercizi", { n: intro.esercizi })}</li>
+            </ul>
+          </div>
+          <div className="space-y-5 p-6 sm:p-8">
+            <p className="flex items-start gap-3 rounded-xl border border-brand-orange/30 bg-brand-orange/5 p-4 font-medium text-slate-800">
+              <Maximize aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-orange" />
+              <span>{t("introRegola")}</span>
+            </p>
+            <p className="text-sm text-slate-600">{t("introSalvataggio")}</p>
+            {introFase.nonIniziata && (
+              <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="font-semibold text-slate-900">{t("nonIniziata")}</p>
+                <p className="text-sm text-slate-600">{t("nonIniziataSpiegazione")}</p>
+              </div>
+            )}
+            {introFase.errore && <p role="alert" className="text-sm font-medium text-red-700">{t("erroreIngresso")}</p>}
+            <Button type="button" className="min-h-11 w-full rounded-xl sm:w-auto" disabled={entrando} onClick={() => void entra()}>
+              {introFase.nonIniziata ? t("riprova") : intro.giaEntrato ? t("riprendi") : t("inizia")}
+            </Button>
+          </div>
+        </section>
+      </>
     );
   }
 
@@ -452,6 +456,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col bg-slate-50">
+      {fascia}
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
         <p
           role="timer"
@@ -536,7 +541,7 @@ export function ProvaVerificaClient({ compitoId, studentId, intro, locale }: Pro
       <CalcolatricePannello aperto={calcolatrice} onChiudi={() => setCalcolatrice(false)} />
       {prova.formularioTipo && (
         <FormularioPannello
-          src={withBasePath(`${base}/formulario`)}
+          src={trasporto.indirizzoFormulario}
           tipo={prova.formularioTipo}
           aperto={formulario}
           onChiudi={() => setFormulario(false)}
