@@ -3,7 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export type Scheda<T extends string> = { id: T; etichetta: string; contenuto: ReactNode };
+/** `icona`: un elemento già pronto (`<FileText />`), non il componente: la
+ * pagina del compito è del server, e una funzione non passa al browser. */
+export type Scheda<T extends string> = { id: T; etichetta: string; contenuto: ReactNode; icona?: ReactNode };
 
 /** Scrive la scheda attiva nell'indirizzo (`?scheda=…`) senza ricaricare la
  * pagina: un link copiato, o un ricaricamento, riapre la stessa scheda.
@@ -35,21 +37,29 @@ export function SchedePagina<T extends string>({ etichetta, schede, attiva, onCa
         onCambia(id);
         scriviSchedaNellIndirizzo(id);
       }}
-      className="gap-4"
+      className="gap-5"
     >
-      <TabsList variant="line" aria-label={etichetta} className="h-auto w-full justify-start gap-1 border-b border-border pb-0">
-        {schede.map((s) => (
-          <TabsTrigger
-            key={s.id}
-            value={s.id}
-            className="h-auto flex-none rounded-b-none px-4 py-2 text-sm data-active:text-foreground group-data-horizontal/tabs:after:bottom-[-1px] group-data-horizontal/tabs:after:h-[3px] after:bg-brand-orange"
-          >
-            {s.etichetta}
-          </TabsTrigger>
-        ))}
+      {/* Sul telefono le schede scorrono di lato invece di andare a capo. */}
+      <TabsList
+        variant="line"
+        aria-label={etichetta}
+        className="h-auto w-full justify-start gap-1 overflow-x-auto border-b border-border pb-0"
+      >
+        {schede.map((s) => {
+          return (
+            <TabsTrigger
+              key={s.id}
+              value={s.id}
+              className="h-auto min-h-11 flex-none gap-2 rounded-b-none px-3.5 pt-1 pb-2.5 text-base font-normal text-muted-foreground data-active:font-bold data-active:text-foreground md:text-[17px] group-data-horizontal/tabs:after:bottom-[-1px] group-data-horizontal/tabs:after:h-[3px] after:bg-brand-blue-strong dark:after:bg-brand-blue-text [&_svg:not([class*='size-'])]:size-[18px]"
+            >
+              {s.icona && <span aria-hidden className="contents">{s.icona}</span>}
+              {s.etichetta}
+            </TabsTrigger>
+          );
+        })}
       </TabsList>
       {schede.map((s) => (
-        <TabsContent key={s.id} value={s.id} className="space-y-6">
+        <TabsContent key={s.id} value={s.id} className="space-y-6 pt-2 text-base">
           {s.contenuto}
         </TabsContent>
       ))}

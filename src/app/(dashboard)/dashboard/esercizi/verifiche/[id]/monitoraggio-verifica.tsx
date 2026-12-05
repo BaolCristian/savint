@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { formattaOra } from "@/components/esercizi/verifica/data-verifica";
 import { formattaResiduo } from "@/components/esercizi/verifica/orologio-server";
 import { EserciziUscite } from "@/components/esercizi/verifica/uscite-esercizi";
+import { Barra, RiquadroSintesi, StatoVuoto } from "@/components/esercizi/registro/registro";
+import { DoorOpen, Users } from "lucide-react";
 import type { CorpoAzione, MonitoraggioJson } from "./verifica-docente-client";
 
 type Riga = MonitoraggioJson["righe"][number];
@@ -65,7 +67,7 @@ export function MinutiDialog({ titolo, descrizione, testo, accessibile, disabled
 
   return (
     <Dialog open={aperta} onOpenChange={cambiaApertura}>
-      <DialogTrigger render={<Button type="button" variant="outline" size="sm" disabled={disabled} />} aria-label={accessibile}>
+      <DialogTrigger render={<Button type="button" variant="outline" size={accessibile ? "sm" : "azione"} disabled={disabled} />} aria-label={accessibile}>
         {testo}
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
@@ -75,7 +77,7 @@ export function MinutiDialog({ titolo, descrizione, testo, accessibile, disabled
         </DialogHeader>
         <div className="flex flex-wrap gap-2">
           {SCELTE_MINUTI.map((n) => (
-            <Button key={n} type="button" variant="secondary" onClick={() => scegli(n)}>
+            <Button key={n} type="button" variant="secondary" size="azione" className="min-w-20" onClick={() => scegli(n)}>
               {t("minuti.scelta", { n })}
             </Button>
           ))}
@@ -111,10 +113,10 @@ export function MinutiDialog({ titolo, descrizione, testo, accessibile, disabled
 }
 
 const COLORE_STATO: Record<Riga["stato"], string> = {
-  non_entrato: "text-muted-foreground",
-  in_corso: "bg-brand-blue-50 text-brand-blue",
-  consegnato: "bg-brand-green-50 text-brand-green",
-  consegnato_auto: "bg-brand-green-50 text-brand-green",
+  non_entrato: "bg-muted text-muted-foreground",
+  in_corso: "bg-brand-orange-50 text-brand-orange-text",
+  consegnato: "bg-brand-green-50 text-brand-green-text",
+  consegnato_auto: "bg-brand-green-50 text-brand-green-text",
 };
 
 /** La tabella del monitoraggio: una riga per iscritto, nessun punteggio
@@ -160,18 +162,37 @@ export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, 
     if (await onAzione({ azione: "recupero", studentIds: daRecuperare })) setScelti(new Set());
   }
 
-  if (righe.length === 0) return <p className="text-sm text-muted-foreground">{tM("nessunoIscritto")}</p>;
+  if (righe.length === 0) return <StatoVuoto icona={Users}>{tM("nessunoIscritto")}</StatoVuoto>;
+
+  // La classe in quattro numeri, contati dalle righe che la pagina ha già.
+  const lavorano = righe.filter((r) => r.stato === "in_corso").length;
+  const consegnati = righe.filter((r) => r.stato === "consegnato" || r.stato === "consegnato_auto").length;
+  const nonEntrati = righe.filter((r) => r.stato === "non_entrato").length;
+  const usciti = righe.filter((r) => r.uscite > 0).length;
 
   return (
-    <section aria-labelledby="monitoraggio-titolo" className="space-y-3">
+    <section aria-labelledby="monitoraggio-titolo" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="monitoraggio-titolo" className="text-lg font-semibold">{tM("titolo")}</h2>
-        <p className="text-xs text-muted-foreground">{tM("aggiornato", { ora: formattaOra(new Date(oraServer), locale) })}</p>
+        <h2 id="monitoraggio-titolo" className="text-xl font-bold">{tM("titolo")}</h2>
+        <p className="text-sm text-muted-foreground">{tM("aggiornato", { ora: formattaOra(new Date(oraServer), locale) })}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <RiquadroSintesi etichetta={tM("sintesi.lavorano")} valore={lavorano} unita={tM("sintesi.su", { m: righe.length })} />
+        <RiquadroSintesi etichetta={tM("sintesi.consegnati")} valore={consegnati} unita={tM("sintesi.su", { m: righe.length })}>
+          <Barra valore={consegnati} massimo={righe.length} className="mt-2" />
+        </RiquadroSintesi>
+        <RiquadroSintesi etichetta={tM("sintesi.nonEntrati")} valore={nonEntrati} />
+        <RiquadroSintesi
+          etichetta={tM("sintesi.usciti")}
+          valore={usciti}
+          className={usciti > 0 ? "border-brand-orange/50 bg-brand-orange-50" : undefined}
+        />
       </div>
 
       {conFascia && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm text-brand-ink">
-          <Button type="button" size="sm" disabled={occupato || daRecuperare.length === 0} onClick={avviaRecupero}>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-orange/40 bg-brand-orange-50 px-4 py-3 text-base text-foreground">
+          <Button type="button" variant="brand" size="azione" disabled={occupato || daRecuperare.length === 0} onClick={avviaRecupero}>
             {tM("avviaRecupero", { n: daRecuperare.length })}
           </Button>
           <span className="min-w-0 flex-1 basis-60">{tM("recuperoAiuto")}</span>
@@ -180,18 +201,18 @@ export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, 
 
       {/* `relative`: le intestazioni sr-only (assolute) restano dentro la
           scatola che scorre, invece di allargare la pagina sul telefono. */}
-      <div className="relative overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[46rem] text-sm">
-          <thead className="bg-muted/50">
-            <tr className="border-b text-left">
-              {conRecupero && <th className="w-10 p-2 font-medium"><span className="sr-only">{tM("selezione")}</span></th>}
-              <th className="p-2 font-medium">{tM("studente")}</th>
-              <th className="p-2 font-medium">{tM("stato")}</th>
-              <th className="p-2 font-medium">{tM("risposti")}</th>
-              <th className="p-2 font-medium">{tM("tempo")}</th>
-              <th className="p-2 font-medium">{tM("uscite")}</th>
-              <th className="p-2 font-medium">{tM("salvataggio")}</th>
-              <th className="p-2 font-medium"><span className="sr-only">{tM("azioni")}</span></th>
+      <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
+        <table className="w-full min-w-[52rem] text-[15px] [&_td]:px-3 [&_td]:py-3 [&_th]:px-3">
+          <thead>
+            <tr className="border-b text-left text-sm text-muted-foreground">
+              {conRecupero && <th className="w-10 py-3 font-bold"><span className="sr-only">{tM("selezione")}</span></th>}
+              <th className="py-3 font-bold">{tM("studente")}</th>
+              <th className="py-3 font-bold">{tM("stato")}</th>
+              <th className="py-3 font-bold">{tM("risposti")}</th>
+              <th className="py-3 font-bold">{tM("tempo")}</th>
+              <th className="py-3 font-bold">{tM("uscite")}</th>
+              <th className="py-3 font-bold">{tM("salvataggio")}</th>
+              <th className="py-3 font-bold"><span className="sr-only">{tM("azioni")}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -199,61 +220,67 @@ export function MonitoraggioVerifica({ righe, oraServer, trascorsiMs, occupato, 
               const puoLavorare = r.secondiResidui != null;
               const recuperoAperto = r.recupero && (r.stato === "non_entrato" || r.stato === "in_corso");
               return (
-                <tr key={r.studentId} className="border-b last:border-b-0">
+                <tr key={r.studentId} className="border-b last:border-b-0 hover:bg-muted/40">
                   {conRecupero && (
-                    <td className="p-2">
+                    <td>
                       {r.recuperabile && (
                         <input
                           type="checkbox"
                           checked={scelti.has(r.studentId)}
                           onChange={(e) => cambiaScelta(r.studentId, e.target.checked)}
                           aria-label={tM("seleziona", { nome: r.nome })}
-                          className="size-4 accent-brand-orange"
+                          className="size-5 accent-brand-orange"
                         />
                       )}
                     </td>
                   )}
-                  <td className="p-2 font-medium">{r.nome}</td>
-                  <td className="p-2">
-                    <span className="flex flex-wrap items-center gap-1">
-                      <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${COLORE_STATO[r.stato]}`}>{tM(r.stato)}</span>
+                  <td className="font-bold">{r.nome}</td>
+                  <td>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${COLORE_STATO[r.stato]}`}>{tM(r.stato)}</span>
                       {r.recupero && (
-                        <span className="rounded bg-brand-orange-50 px-1.5 py-0.5 text-xs font-medium text-brand-orange">{tM("recupero")}</span>
+                        <span className="rounded-full bg-brand-orange-50 px-2.5 py-0.5 text-sm font-bold text-brand-orange-text">{tM("recupero")}</span>
                       )}
                     </span>
                   </td>
-                  <td className="p-2 tabular-nums">{tM("rispostiValore", { risposti: r.risposti, totale: r.totale })}</td>
-                  <td className="p-2">
+                  <td className="tabular-nums">
+                    <span>{tM("rispostiValore", { risposti: r.risposti, totale: r.totale })}</span>
+                    <Barra valore={r.risposti} massimo={r.totale} className="mt-1.5 h-2 w-20" />
+                  </td>
+                  <td>
                     <span className="flex flex-wrap items-center gap-1">
                       <span className="tabular-nums">
                         {puoLavorare ? formattaResiduo(r.secondiResidui! * 1000 - trascorsiMs) : tM("mai")}
                       </span>
                       {r.tempoExtraPct > 0 && (
-                        <span className="rounded bg-brand-magenta-50 px-1 text-xs text-brand-magenta">{tM("tempoExtra", { pct: r.tempoExtraPct })}</span>
+                        <span className="rounded-full bg-brand-magenta-50 px-2 text-sm font-bold text-brand-magenta-text">{tM("tempoExtra", { pct: r.tempoExtraPct })}</span>
                       )}
                       {r.minutiExtra > 0 && (
-                        <span className="rounded bg-brand-blue-50 px-1 text-xs text-brand-blue">{tM("minutiExtra", { n: r.minutiExtra })}</span>
+                        <span className="rounded-full bg-brand-blue-50 px-2 text-sm font-bold text-brand-blue-text">{tM("minutiExtra", { n: r.minutiExtra })}</span>
                       )}
                     </span>
                   </td>
-                  <td className="p-2">
+                  <td>
                     {r.uscite === 0 ? (
                       <span className="text-muted-foreground">{tM("nessunaUscita")}</span>
                     ) : (
-                      <span className="flex flex-col">
-                        <span className="font-medium text-brand-orange">{tM("usciteValore", { n: r.uscite })}</span>
+                      <span className="flex flex-col items-start gap-0.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange-50 px-2.5 py-1 font-bold text-brand-orange-text">
+                          <DoorOpen aria-hidden className="size-4" />
+                          <span>{tM("usciteValore", { n: r.uscite })}</span>
+                        </span>
                         {/* In quale esercizio: «esercizio 3, esercizio 5». */}
-                        <EserciziUscite esercizi={r.esercizioUscite ?? []} className="text-xs text-brand-orange" />
+                        <EserciziUscite esercizi={r.esercizioUscite ?? []} className="text-sm text-brand-orange-text" />
                         {r.secondiFuori > 0 && (
-                          <span className="text-xs text-muted-foreground tabular-nums">{tM("fuori", { tempo: formattaResiduo(r.secondiFuori * 1000) })}</span>
+                          <span className="text-sm text-muted-foreground tabular-nums">{tM("fuori", { tempo: formattaResiduo(r.secondiFuori * 1000) })}</span>
                         )}
                       </span>
                     )}
                   </td>
-                  <td className="p-2 tabular-nums">
+                  <td className="tabular-nums">
                     {r.ultimoSalvataggioAt ? formattaOra(new Date(r.ultimoSalvataggioAt), locale) : tM("mai")}
                   </td>
-                  <td className="p-2">
+                  <td>
                     <span className="flex flex-wrap justify-end gap-2">
                       {puoLavorare && (
                         <MinutiDialog

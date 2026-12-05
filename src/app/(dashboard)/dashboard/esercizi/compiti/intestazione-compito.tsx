@@ -1,45 +1,52 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { ClipboardCheck, NotebookPen } from "lucide-react";
+import { EtichettaStato, IntestazionePagina, type Tono } from "@/components/esercizi/registro/registro";
 
 /**
  * L'intestazione comune della pagina di un compito e di quella di una
- * verifica, così le due si somigliano: il ritorno all'elenco, che cos'è
- * (compito o verifica) e a che punto è, il titolo, la classe; sotto, i link
- * al contenuto (anteprima, stampa, prova) e i dati della pagina. Senza hook:
- * la usa la pagina del compito (server) e quella della verifica (client).
+ * verifica, così le due si somigliano: il ritorno all'elenco, il titolo
+ * grande con accanto che cos'è (compito o verifica), la classe e a che
+ * punto è; sotto, i dati della pagina e i link al contenuto (anteprima,
+ * stampa, prova). Senza hook: la usa la pagina del compito (server) e
+ * quella della verifica (client).
  */
-export function IntestazioneCompito({ tornaTesto, verifica, tipo, stato, coloreStato, titolo, classe, collegamenti, dettagli }: {
+export function IntestazioneCompito({ tornaTesto, verifica, tipo, stato, tonoStato, titolo, classe, collegamenti, dettagli }: {
   tornaTesto: string;
   verifica: boolean;
   tipo: string;
   stato: string;
-  coloreStato: string;
+  tonoStato: Tono;
   titolo: string;
   classe: string;
   collegamenti?: ReactNode;
   dettagli?: ReactNode;
 }) {
   return (
-    <header className="space-y-3">
-      <Link href="/dashboard/esercizi/compiti" className="text-sm text-brand-blue hover:underline">
-        {tornaTesto}
-      </Link>
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-              verifica ? "bg-brand-magenta/10 text-brand-magenta" : "bg-brand-orange/10 text-brand-orange"
-            }`}
-          >
-            {tipo}
-          </span>
-          <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${coloreStato}`}>{stato}</span>
-        </div>
-        <h1 className="text-2xl font-semibold break-words">{titolo}</h1>
-        <p className="text-sm text-muted-foreground">{classe}</p>
-        {collegamenti && <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 pt-1">{collegamenti}</div>}
-      </div>
-      {dettagli}
-    </header>
+    <IntestazionePagina
+      ritorno={{ href: "/dashboard/esercizi/compiti", testo: tornaTesto }}
+      icona={verifica ? ClipboardCheck : NotebookPen}
+      tinta={verifica ? "bg-brand-magenta-50 text-brand-magenta-text" : "bg-brand-green-50 text-brand-green-text"}
+      titolo={titolo}
+      etichette={
+        <span className="flex flex-wrap items-center gap-2">
+          <EtichettaStato tono={verifica ? "magenta" : "verde"}>{tipo}</EtichettaStato>
+          <EtichettaStato tono="neutro">{classe}</EtichettaStato>
+          <EtichettaStato tono={tonoStato}>{stato}</EtichettaStato>
+        </span>
+      }
+      dettagli={
+        (dettagli || collegamenti) && (
+          <div className="space-y-3">
+            {dettagli}
+            {collegamenti && <div className="flex flex-wrap items-center gap-x-5 gap-y-2">{collegamenti}</div>}
+          </div>
+        )
+      }
+    />
   );
 }
+
+/** Un link al contenuto nell'intestazione (anteprima, stampa, prova):
+ * icona e testo blu in grassetto, bersaglio comodo. */
+export const CLASSE_COLLEGAMENTO =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-md text-[15px] font-bold text-brand-blue-text hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";

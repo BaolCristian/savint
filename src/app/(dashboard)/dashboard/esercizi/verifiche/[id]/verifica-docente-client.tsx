@@ -25,7 +25,10 @@ import { ImpostazioniVerifica } from "./impostazioni-verifica";
 import { MinutiDialog, MonitoraggioVerifica } from "./monitoraggio-verifica";
 import { RisultatiVerifica } from "./risultati-verifica";
 import { statoDellaVerifica, type SchedaVerifica } from "@/lib/esercizi/stato-compiti";
-import { IntestazioneCompito } from "../../compiti/intestazione-compito";
+import { CLASSE_COLLEGAMENTO, IntestazioneCompito } from "../../compiti/intestazione-compito";
+import { TONO_FASE } from "../../compiti/elenco-compiti";
+import { StatoVuoto } from "@/components/esercizi/registro/registro";
+import { BarChart3, Eye, FlaskConical, Hourglass, Info, PencilLine } from "lucide-react";
 import { SchedePagina } from "../../compiti/schede-pagina";
 
 /** Un valore come arriva da JSON: le date diventano stringhe ISO. */
@@ -58,13 +61,6 @@ const OGNI_MS = 5_000;
 const MARGINE_AVVIO_MS = 1_000;
 // Il ritardo più lungo che setTimeout accetta (circa 24 giorni).
 const RITARDO_MAX_MS = 2_147_483_647;
-
-const COLORE_STATO: Record<VerificaJson["stato"], string> = {
-  PREPARATA: "bg-brand-blue-50 text-brand-blue",
-  IN_CORSO: "bg-brand-orange-50 text-brand-orange",
-  CHIUSA: "bg-muted text-foreground",
-  PUBBLICATA: "bg-brand-green-50 text-brand-green",
-};
 
 /**
  * La pagina della verifica dal lato del docente: una pagina sola, a schede
@@ -261,8 +257,8 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
         <>
           {!sparita && (
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" disabled={occupato} onClick={() => setDialogo("avvia")}>{t("avvia")}</Button>
-              <Button type="button" variant="outline" disabled={occupato || confermaRitiro} onClick={() => setConfermaRitiro(true)}>
+              <Button type="button" variant="brand" size="cta" disabled={occupato} onClick={() => setDialogo("avvia")}>{t("avvia")}</Button>
+              <Button type="button" variant="outline" size="azione" disabled={occupato || confermaRitiro} onClick={() => setConfermaRitiro(true)}>
                 {t("ritira")}
               </Button>
             </div>
@@ -272,33 +268,33 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
             <div
               role="alertdialog"
               aria-label={t("ritiraTitolo")}
-              className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+              className="space-y-3 rounded-2xl border-2 border-destructive/40 bg-destructive/5 p-5"
             >
-              <p className="font-medium">{t("ritiraTitolo")}</p>
-              <p className="text-sm text-muted-foreground">{t("ritiraTesto")}</p>
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={() => setConfermaRitiro(false)}>{t("annulla")}</Button>
-                <Button type="button" variant="destructive" disabled={occupato} onClick={ritira}>{t("ritiraConferma")}</Button>
+              <p className="text-lg font-bold">{t("ritiraTitolo")}</p>
+              <p className="text-base text-muted-foreground">{t("ritiraTesto")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="azione" onClick={() => setConfermaRitiro(false)}>{t("annulla")}</Button>
+                <Button type="button" variant="destructive" size="azione" disabled={occupato} onClick={ritira}>{t("ritiraConferma")}</Button>
               </div>
             </div>
           )}
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <ImpostazioniVerifica compitoId={compitoId} verifica={v} onSalvate={() => void aggiorna()} />
-            <section aria-labelledby="misure-titolo" className="space-y-3 rounded-xl border-2 border-brand-magenta bg-card p-4">
-              <h2 id="misure-titolo" className="text-sm font-semibold uppercase tracking-wide text-brand-magenta">{t("misure.titolo")}</h2>
-              <p className="text-sm text-muted-foreground">{t("misure.descrizione")}</p>
-              {erroreMisure && <p role="alert" className="text-sm text-destructive">{t("misure.errore")}</p>}
+            <section aria-labelledby="misure-titolo" className="space-y-3 self-start rounded-2xl border border-border border-t-4 border-t-brand-magenta bg-card p-5">
+              <h2 id="misure-titolo" className="text-lg font-bold">{t("misure.titolo")}</h2>
+              <p className="text-[15px] text-muted-foreground">{t("misure.descrizione")}</p>
+              {erroreMisure && <p role="alert" className="text-base text-destructive">{t("misure.errore")}</p>}
               {misure.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("misure.nessuno")}</p>
+                <p className="text-base text-muted-foreground">{t("misure.nessuno")}</p>
               ) : (
                 <ul className="divide-y divide-border">
                   {misure.map((m) => (
-                    <li key={m.studentId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-                      <div className="min-w-0">
-                        <p className="font-medium break-words">{m.nome}</p>
-                        <p className="text-sm text-muted-foreground">{riassuntoMisure(m.misure, t)}</p>
+                    <li key={m.studentId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-3">
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-base font-bold break-words">{m.nome}</p>
+                        <p className="text-[15px] text-muted-foreground">{riassuntoMisure(m.misure, t)}</p>
                         {m.personalizzate && (
-                          <span className="rounded bg-brand-magenta-50 px-1.5 py-0.5 text-xs font-medium text-brand-magenta">
+                          <span className="inline-block rounded-full bg-brand-magenta-50 px-2.5 py-0.5 text-sm font-bold text-brand-magenta-text">
                             {t("misure.personalizzate")}
                           </span>
                         )}
@@ -319,7 +315,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
           </div>
         </>
       ) : (
-        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{tSchede("preparaDopoAvvio")}</p>
+        <StatoVuoto icona={Info}>{tSchede("preparaDopoAvvio")}</StatoVuoto>
       )}
     </>
   );
@@ -327,11 +323,11 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
   // Svolgimento: il monitoraggio (mai un punteggio), minuti in più,
   // chiusura e recuperi.
   const svolgimento = preparata ? (
-    <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+    <StatoVuoto icona={Hourglass}>
       {v.avvioProgrammatoAt
         ? tSchede("svolgimentoProgrammato", { quando: formattaQuando(new Date(v.avvioProgrammatoAt), locale) })
         : tSchede("svolgimentoNonIniziato")}
-    </p>
+    </StatoVuoto>
   ) : (
     <>
       {!sparita && stato === "IN_CORSO" && (
@@ -343,7 +339,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
             disabled={occupato}
             onScegli={(minuti) => void esegui({ azione: "minuti", minuti })}
           />
-          <Button type="button" variant="destructive" disabled={occupato} onClick={() => setDialogo("chiudi")}>
+          <Button type="button" variant="destructive" size="azione" disabled={occupato} onClick={() => setDialogo("chiudi")}>
             {t("chiudi")}
           </Button>
         </div>
@@ -368,9 +364,9 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
       onPubblica={() => esegui({ azione: "pubblica" })}
     />
   ) : (
-    <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+    <StatoVuoto icona={BarChart3}>
       {preparata ? tSchede("risultatiNonIniziata") : tSchede("risultatiInCorso")}
-    </p>
+    </StatoVuoto>
   );
 
   return (
@@ -382,7 +378,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
         stato={fase === "programmata" && v.avvioProgrammatoAt
           ? tElenco("fase.programmata", { quando: formattaQuando(new Date(v.avvioProgrammatoAt), locale) })
           : tElenco(`fase.${fase}`)}
-        coloreStato={COLORE_STATO[stato]}
+        tonoStato={TONO_FASE[fase]}
         titolo={dati.titolo}
         classe={t("classe", { classe: dati.classe })}
         collegamenti={
@@ -392,21 +388,23 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
                 (uguali per tutti) che troveranno gli studenti. `Link`
                 aggiunge da sé il basePath. Anteprima e prova di esempio
                 servono in ogni scheda e in ogni stato: stanno qui. */}
-            <p className="text-sm text-muted-foreground">
-              {dati.verifica.numeriUguali ? tCreazione("numeriRiepilogoUguali") : tCreazione("numeriRiepilogoDiversi")}
-            </p>
-            <Link href={`/dashboard/esercizi/compiti/${compitoId}/anteprima`} className="text-sm text-brand-blue hover:underline">
+            <Link href={`/dashboard/esercizi/compiti/${compitoId}/anteprima`} className={CLASSE_COLLEGAMENTO}>
+              <Eye aria-hidden className="size-[18px]" />
               {tDettaglio("anteprimaLink")}
             </Link>
             {/* La verifica come la vive uno studente, in ogni stato: la
                 prova di esempio resta nel browser e non lascia tracce. */}
-            <Link href={`/dashboard/esercizi/verifiche/${compitoId}/prova`} className="text-sm text-brand-blue hover:underline">
+            <Link href={`/dashboard/esercizi/verifiche/${compitoId}/prova`} className={CLASSE_COLLEGAMENTO}>
+              <FlaskConical aria-hidden className="size-[18px]" />
               {tEsempio("link")}
             </Link>
+            <p className="text-[15px] text-muted-foreground">
+              {dati.verifica.numeriUguali ? tCreazione("numeriRiepilogoUguali") : tCreazione("numeriRiepilogoDiversi")}
+            </p>
           </>
         }
         dettagli={
-          <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 text-base [&_dd]:font-bold [&_dt]:text-sm">
             {preparata ? (
               <div>
                 <dt className="text-muted-foreground">{t("avvioPrevisto")}</dt>
@@ -432,7 +430,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
               <dt className="text-muted-foreground">{t("durata")}</dt>
               <dd className="font-medium">
                 {t("durataValore", { n: v.durataMinuti })}
-                {v.minutiExtra > 0 && <span className="ml-2 text-brand-blue">{t("durataATutti", { n: v.minutiExtra })}</span>}
+                {v.minutiExtra > 0 && <span className="ml-2 text-brand-blue-text">{t("durataATutti", { n: v.minutiExtra })}</span>}
               </dd>
             </div>
             <div>
@@ -443,7 +441,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
                     href={withBasePath(`${api}/formulario`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-brand-blue hover:underline"
+                    className="text-brand-blue-text hover:underline"
                   >
                     {t("apriFormulario")}
                   </a>
@@ -456,17 +454,17 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
         }
       />
 
-      {sparita && <p role="alert" className="text-sm text-destructive">{t("errori.nonTrovata")}</p>}
-      {errore && <p role="alert" className="text-sm text-destructive">{errore}</p>}
+      {sparita && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t("errori.nonTrovata")}</p>}
+      {errore && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{errore}</p>}
 
       <SchedePagina<SchedaVerifica>
         etichetta={tSchede("etichettaVerifica")}
         attiva={scheda}
         onCambia={setSchedaScelta}
         schede={[
-          { id: "prepara", etichetta: tSchede("prepara"), contenuto: prepara },
-          { id: "svolgimento", etichetta: tSchede("svolgimento"), contenuto: svolgimento },
-          { id: "risultati", etichetta: tSchede("risultati"), contenuto: risultati },
+          { id: "prepara", etichetta: tSchede("prepara"), contenuto: prepara, icona: <PencilLine /> },
+          { id: "svolgimento", etichetta: tSchede("svolgimento"), contenuto: svolgimento, icona: <Hourglass /> },
+          { id: "risultati", etichetta: tSchede("risultati"), contenuto: risultati, icona: <BarChart3 /> },
         ]}
       />
 
