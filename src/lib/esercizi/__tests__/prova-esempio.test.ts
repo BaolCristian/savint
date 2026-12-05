@@ -13,7 +13,7 @@ import { prisma } from "@/lib/db/client";
 import { haTitoloSulCompito } from "@/lib/esercizi/compiti";
 import { versioniConContenuto } from "@/lib/esercizi/estrazione";
 import { semeNumeriUguali } from "@/lib/esercizi/seme-numeri";
-import { contenutiOriginaliEsempio, provaDiEsempio } from "../prova-esempio";
+import { contenutiOriginaliEsempio, formularioDiEsempio, provaDiEsempio } from "../prova-esempio";
 
 // Un contenuto con svolgimento e spiegazioni: la prova deve riceverlo
 // ripulito, come lo studente.
@@ -161,5 +161,23 @@ describe("contenutiOriginaliEsempio", () => {
     } as never);
     expect(await contenutiOriginaliEsempio("c1", "doc1", ["v4"])).toEqual({ v4: contenuto(4) });
     expect(await contenutiOriginaliEsempio("c1", "doc1", ["v2"])).toBeNull();
+  });
+});
+
+describe("formularioDiEsempio", () => {
+  it("il file del formulario per il docente con titolo, solo leggendo", async () => {
+    expect(await formularioDiEsempio("c1", "doc1")).toBe("f.pdf");
+    // Una sola lettura del compito: nessuna sincronizzazione della verifica.
+    expect(prisma.compito.findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("null per chi non ha titolo, per un compito ritirato o senza formulario", async () => {
+    vi.mocked(haTitoloSulCompito).mockResolvedValue(false);
+    expect(await formularioDiEsempio("c1", "altro")).toBeNull();
+    vi.mocked(haTitoloSulCompito).mockResolvedValue(true);
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, ritiratoAt: new Date() } as never);
+    expect(await formularioDiEsempio("c1", "doc1")).toBeNull();
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue({ ...COMPITO, verifica: { ...VERIFICA, formularioFile: null } } as never);
+    expect(await formularioDiEsempio("c1", "doc1")).toBeNull();
   });
 });

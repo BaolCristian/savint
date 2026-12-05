@@ -38,7 +38,9 @@ export function ProvaEsempioClient({ prova, locale }: { prova: ProvaEsempioJson;
         calcolatrice: prova.calcolatrice,
         formulario: prova.formulario,
         formularioTipo: prova.formularioTipo,
-        indirizzoFormulario: withBasePath(`/api/esercizi/verifiche/${prova.compitoId}/formulario`),
+        // La rotta di sola lettura della prova di esempio: quella dello
+        // studente sincronizza la verifica e conta le richieste nel database.
+        indirizzoFormulario: withBasePath(`/api/esercizi/verifiche/${prova.compitoId}/esempio/formulario`),
       }),
     // `giro` è il motivo stesso del ricalcolo.
     // eslint-disable-next-line react-hooks/exhaustive-deps

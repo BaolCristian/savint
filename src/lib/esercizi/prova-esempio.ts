@@ -141,6 +141,14 @@ export async function provaDiEsempio(compitoId: string, teacherId: string): Prom
   };
 }
 
+/** Il file del formulario della verifica, per la prova di esempio: null se
+ * il docente non può vederla o se non ce n'è uno. Solo una lettura: niente
+ * `sincronizzaVerifica`, che potrebbe avviare, chiudere o consegnare. */
+export async function formularioDiEsempio(compitoId: string, teacherId: string): Promise<string | null> {
+  const c = await verificaVisibile(compitoId, teacherId);
+  return c?.verifica.formularioFile ?? null;
+}
+
 /** I contenuti ORIGINALI (con svolgimento) di versioni della verifica, per
  * la correzione della prova di esempio dopo la consegna. Null se il docente
  * non può vedere la verifica o se una versione chiesta non è della verifica
