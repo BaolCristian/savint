@@ -830,7 +830,7 @@ export function NuovoCompitoClient({
             {blocchi.map((b) => {
               const nome = etichetta(b);
               return (
-                <li key={b.chiave} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm text-brand-ink">
+                <li key={b.chiave} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm text-foreground">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                     {b.tipo === "argomento" && (
                       <>
@@ -1120,7 +1120,7 @@ export function NuovoCompitoClient({
         </div>
 
         {verifica && classe && blocchi.length > 0 && daMandare !== null && (
-          <div aria-live="polite" className="space-y-1 rounded-lg bg-brand-green-50 px-3 py-2 text-sm text-brand-ink">
+          <div aria-live="polite" className="space-y-1 rounded-lg bg-brand-green-50 px-3 py-2 text-sm text-foreground">
             {daMandareVerifica === null ? (
               <p className="text-destructive">{tV("campiNonValidi")}</p>
             ) : (
@@ -1204,7 +1204,7 @@ export function NuovoCompitoClient({
                 onClick={() => setAnteprimaAperta((a) => !a)}
                 aria-expanded={anteprimaAperta}
                 disabled={!pronto}
-                className="h-10 border-brand-green bg-brand-green-50 px-3 font-semibold text-brand-ink hover:bg-brand-green-50/70"
+                className="h-10 border-brand-green bg-brand-green-50 px-3 font-semibold text-foreground hover:bg-brand-green-50/70"
               >
                 <Eye aria-hidden="true" />
                 {anteprimaAperta ? t("chiudiAnteprima") : t("anteprima")}
@@ -1263,7 +1263,7 @@ export function NuovoCompitoClient({
         </div>
 
         {avviso && (
-          <p role="alert" className="rounded-lg bg-brand-orange-50 px-3 py-2 text-sm font-medium text-brand-ink">
+          <p role="alert" className="rounded-lg bg-brand-orange-50 px-3 py-2 text-sm font-medium text-foreground">
             {avviso}
           </p>
         )}

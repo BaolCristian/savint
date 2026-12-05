@@ -403,7 +403,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
               </span>
               <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t("titolo")}</h1>
             </div>
-            {modificato && <span className="rounded-full bg-brand-orange-50 px-3 py-1 text-xs font-medium text-brand-ink">{t("modificheNonSalvate")}</span>}
+            {modificato && <span className="rounded-full bg-brand-orange-50 px-3 py-1 text-xs font-medium text-foreground">{t("modificheNonSalvate")}</span>}
           </div>
           <SchedaCatalogo
             meta={editor.meta}
@@ -420,7 +420,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
           <section aria-label={t("sezioni.contenuto")} className="overflow-hidden rounded-xl border bg-card shadow-sm">
             <div className="flex items-center gap-2 border-b bg-brand-blue-50/60 px-5 py-3">
               <BookOpenCheck className="size-4 text-brand-blue" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-brand-ink">{t("sezioni.contenuto")}</h2>
+              <h2 className="text-sm font-semibold text-foreground">{t("sezioni.contenuto")}</h2>
             </div>
             <div className="space-y-5 p-5">
               <div className="flex flex-col gap-1.5">
@@ -470,7 +470,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
           <section aria-label={t("parti.titolo")} className="overflow-hidden rounded-xl border bg-card shadow-sm">
             <div className="flex items-center gap-2 border-b bg-brand-orange-50 px-5 py-3">
               <ListChecks className="size-4 text-brand-orange" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-brand-ink">{t("parti.titolo")}</h2>
+              <h2 className="text-sm font-semibold text-foreground">{t("parti.titolo")}</h2>
             </div>
 
             <div className={editor.parti.length > 0 ? "space-y-5 p-5" : ""}>
@@ -480,7 +480,7 @@ export function EditorEsercizio({ valoreIniziale, esercizioId, onSalvato }: Edit
                 // nessuna etichetta "Parte N" oltre all'ordine nel DOM
                 // (correzione riportata dalla revisione del task precedente).
                 <div key={i} className="space-y-3 border-b pb-5 last:border-b-0 last:pb-0">
-                  <h3 className="text-sm font-semibold text-brand-ink">{t("parti.numeroParte", { numero: i + 1 })}</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{t("parti.numeroParte", { numero: i + 1 })}</h3>
                   {parte.tipo === "numerica" ? (
                     <ParteNumerica
                       parte={parte}

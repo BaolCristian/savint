@@ -227,7 +227,7 @@ export function RedazioneElencoClient({ voci, testi, admin = false }: { voci: Vo
                               href={`/dashboard/esercizi/anteprima/${v.id}`}
                               title={v.commentiApertiTesto}
                               aria-label={v.commentiApertiTesto}
-                              className="inline-flex items-center gap-1 rounded-full border border-brand-orange/40 bg-brand-orange-50 px-2 py-0.5 text-xs font-medium text-brand-ink hover:bg-brand-orange/20"
+                              className="inline-flex items-center gap-1 rounded-full border border-brand-orange/40 bg-brand-orange-50 px-2 py-0.5 text-xs font-medium text-foreground hover:bg-brand-orange/20"
                             >
                               <MessageSquareIcon className="size-3.5 text-brand-orange" aria-hidden />
                               {v.commentiAperti}

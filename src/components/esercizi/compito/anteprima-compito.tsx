@@ -92,7 +92,7 @@ export function AnteprimaCompito({
   return (
     <section className="space-y-3">
       {avvisi.length > 0 && (
-        <div className="space-y-1 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm font-medium text-brand-ink">
+        <div className="space-y-1 rounded-lg bg-brand-orange-50 px-3 py-2 text-sm font-medium text-foreground">
           {avvisi.map((a) => (
             <p key={a}>{a}</p>
           ))}

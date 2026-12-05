@@ -62,7 +62,7 @@ export function GruppoScelte<T extends string>({
         );
       })}
       {nota && (
-        <p id={idNota} className="rounded-md bg-brand-green-50 px-2 py-1.5 text-xs text-brand-ink">
+        <p id={idNota} className="rounded-md bg-brand-green-50 px-2 py-1.5 text-xs text-foreground">
           {nota}
         </p>
       )}

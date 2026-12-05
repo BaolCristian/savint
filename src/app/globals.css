@@ -49,6 +49,19 @@
   --color-brand-orange-50: var(--brand-orange-50);
   --color-brand-green-50: var(--brand-green-50);
   --color-brand-magenta-50: var(--brand-magenta-50);
+  --color-brand-blue-text: var(--brand-blue-text);
+  --color-brand-orange-text: var(--brand-orange-text);
+  --color-brand-green-text: var(--brand-green-text);
+  --color-brand-magenta-text: var(--brand-magenta-text);
+  --color-brand-violet-text: var(--brand-violet-text);
+  --color-brand-teal-text: var(--brand-teal-text);
+  --color-brand-blue-strong: var(--brand-blue-strong);
+  --color-punteggio-alto: var(--punteggio-alto);
+  --color-punteggio-alto-testo: var(--punteggio-alto-testo);
+  --color-punteggio-medio: var(--punteggio-medio);
+  --color-punteggio-medio-testo: var(--punteggio-medio-testo);
+  --color-punteggio-basso: var(--punteggio-basso);
+  --color-punteggio-basso-testo: var(--punteggio-basso-testo);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -99,6 +112,25 @@
   --brand-orange-50: color-mix(in srgb, var(--brand-orange) 12%, white);
   --brand-green-50: color-mix(in srgb, var(--brand-green) 12%, white);
   --brand-magenta-50: color-mix(in srgb, var(--brand-magenta) 10%, white);
+  /* Varianti scure per il TESTO colorato: i colori del gufo sono troppo
+     chiari per un testo piccolo su bianco o sulle tinte -50 (AA, almeno
+     4,5:1). Il colore pieno resta per barre, bordi e icone grandi. */
+  --brand-blue-text: #1A5BB8;
+  --brand-orange-text: #9A4A05;
+  --brand-green-text: #356E15;
+  --brand-magenta-text: #A80F4C;
+  --brand-violet-text: #5B3DBF;
+  --brand-teal-text: #0B6E6E;
+  /* Il blu dei pulsanti principali: il testo bianco sopra è in AA. */
+  --brand-blue-strong: #1D66CC;
+  /* Registro a colori: le tre fasce di un punteggio (fondo e testo).
+     Il colore non è mai l'unico segnale: nella casella c'è il numero. */
+  --punteggio-alto: #D9F0CC;
+  --punteggio-alto-testo: #24560C;
+  --punteggio-medio: #FDE3C2;
+  --punteggio-medio-testo: #7D3D00;
+  --punteggio-basso: #FAD0E0;
+  --punteggio-basso-testo: #930C40;
   /* stato successo (prima inesistente) */
   --success: var(--brand-green);
   --success-foreground: oklch(0.985 0 0);
@@ -144,6 +176,24 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  /* In tema scuro le tinte tenui si mescolano col fondo delle carte, non
+     col bianco: prima erano riquadri pastello accesi sul nero. */
+  --brand-blue-50: color-mix(in srgb, var(--brand-blue) 22%, oklch(0.205 0 0));
+  --brand-orange-50: color-mix(in srgb, var(--brand-orange) 20%, oklch(0.205 0 0));
+  --brand-green-50: color-mix(in srgb, var(--brand-green) 20%, oklch(0.205 0 0));
+  --brand-magenta-50: color-mix(in srgb, var(--brand-magenta) 22%, oklch(0.205 0 0));
+  --brand-blue-text: #93BFF8;
+  --brand-orange-text: #FDBA6E;
+  --brand-green-text: #A3DC80;
+  --brand-magenta-text: #F79AC0;
+  --brand-violet-text: #C2B2F7;
+  --brand-teal-text: #7ADADA;
+  --punteggio-alto: #26421B;
+  --punteggio-alto-testo: #C2EDA8;
+  --punteggio-medio: #4A3214;
+  --punteggio-medio-testo: #FFD5A3;
+  --punteggio-basso: #4E1B30;
+  --punteggio-basso-testo: #FFBDD6;
 }
 
 @layer base {
