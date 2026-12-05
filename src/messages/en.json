@@ -2184,7 +2184,14 @@
           "chiudiRecupero": "Close make-up",
           "chiudiRecuperoDi": "Close make-up of {nome}",
           "nessunoIscritto": "No student enrolled in this class.",
-          "aggiornato": "Updated at {ora}"
+          "aggiornato": "Updated at {ora}",
+          "sintesi": {
+            "lavorano": "Working now",
+            "consegnati": "Submitted",
+            "nonEntrati": "Haven't joined",
+            "usciti": "Left at least once",
+            "su": "of {m}"
+          }
         },
         "errori": {
           "stato": "The test changed in the meantime: the updated status is below.",
@@ -2255,7 +2262,49 @@
             "esercizioVuoto": "nobody did it"
           },
           "tabellaTitolo": "Students and exercises",
-          "tabellaAiuto": "Click a score to open the student's answer and adjust the points; click the exits to see when each happened."
+          "tabellaAiuto": "Click a score to open the student's answer and adjust the points; click the exits to see when each happened.",
+          "frase": {
+            "nessuno": "Nobody has submitted yet.",
+            "tutti": "All {m} students submitted. The class average is {media} out of {pieno}.",
+            "alcuni": "{n, plural, one {# student out of {m} submitted} other {# students out of {m} submitted}}. The class average is {media} out of {pieno}."
+          },
+          "peggiore": "Exercise {n}, “{titolo}”, went badly: on average {media} points out of {max}. It may be worth going over it again in class.",
+          "peggioreColonna": "went worst",
+          "riquadri": {
+            "consegnati": "Submitted",
+            "su": "of {m}",
+            "manca": "{nome} is missing",
+            "mancano": "{n} missing",
+            "tutti": "the whole class",
+            "media": "Class average",
+            "mediaNota": "{pct}% of the points",
+            "nessunaMedia": "–",
+            "votoAlto": "Highest mark",
+            "fasceVoto": "How many students per mark, out of 10",
+            "fasciaVoto": "{da}–{a}",
+            "fasciaVotoAria": "mark {da} to {a}: {n, plural, one {# student} other {# students}}"
+          },
+          "legenda": {
+            "alto": "All or nearly all the points",
+            "medio": "About half",
+            "basso": "Few or none",
+            "nota": "Click a number to see the answer and adjust the score."
+          },
+          "mediaClasse": "Class average",
+          "mediaEsercizio": "Exercise {n}, {valore}",
+          "nonConsegnato": "Did not submit the test",
+          "suPieno": "/{pieno}",
+          "prima": {
+            "titolo": "Before publishing",
+            "corrette": "{n, plural, one {The submission is already marked} other {The # submissions are already marked}}. You can change a score by clicking it.",
+            "modificate": "{n, plural, one {You changed # score by hand} other {You changed # scores by hand}}: the table marks {n, plural, one {it} other {them}} with a pencil.",
+            "uscite": "{nomi} left the test at least once: the exits are in the last column.",
+            "assenti": "{nomi} did not submit: no mark to publish for now.",
+            "recupero": "{nomi} {n, plural, one {is} other {are}} still taking the make-up: you'll publish it later with “Publish the new ones”.",
+            "nuove": "{n, plural, one {# test submitted after publishing is} other {# tests submitted after publishing are}} waiting to be published.",
+            "altri": "{n, plural, one {one other} other {# others}}",
+            "pubblicatiTitolo": "Results published"
+          }
         },
         "studente": {
           "titolo": "Test results",
@@ -2387,15 +2436,42 @@
         "avvia": "Prepare and start",
         "apri": "Open",
         "segui": "Follow the test",
-        "risultati": "See the results"
+        "risultati": "See the results",
+        "pubblica": "Publish the results"
       },
       "azioneDi": "{azione}: {titolo}, {classe}",
-      "vediTutti": "All assignments and tests"
+      "vediTutti": "All assignments and tests",
+      "colonne": {
+        "cosa": "Assignment or test",
+        "classe": "Class",
+        "percorso": "Where it stands",
+        "consegne": "Submissions"
+      },
+      "tappe": {
+        "prepara": "Prepare",
+        "svolgimento": "In progress",
+        "risultati": "Results"
+      },
+      "tappa": {
+        "da_avviare": "To start",
+        "programmata": "Scheduled",
+        "in_corso": "In progress",
+        "da_pubblicare": "To publish",
+        "pubblicata": "Published",
+        "nuovi_da_pubblicare": "New ones to publish",
+        "non_aperto": "Opens {data}",
+        "assegnato": "In progress",
+        "assegnatoScadenza": "Due {data}",
+        "scaduto": "Past due",
+        "completato": "Everyone submitted"
+      },
+      "tappaFatta": "done",
+      "nessunaConsegna": "None yet"
     },
     "schede": {
       "etichettaVerifica": "Test sections",
       "etichettaCompito": "Assignment sections",
-      "torna": "← Assignments and tests",
+      "torna": "Assignments and tests",
       "prepara": "Prepare",
       "svolgimento": "In progress",
       "risultati": "Results",

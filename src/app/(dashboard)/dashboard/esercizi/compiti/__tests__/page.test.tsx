@@ -54,15 +54,17 @@ describe("pagina «Compiti e verifiche»", () => {
   it("compiti e verifiche in un elenco solo: che cos'è, per quale classe, lo stato e UN pulsante", async () => {
     vi.mocked(elencoCompitiEVerifiche).mockResolvedValue([VERIFICA, COMPITO]);
     await rendi();
-    const [rv, rc] = screen.getAllByRole("listitem");
+    // Le righe dell'elenco, non le tappe del percorso (un <ol> dentro ogni riga).
+    const [rv, rc] = screen.getAllByRole("listitem").filter((li) => li.closest("ol") === null);
     expect(within(rv!).getByText("tipo.VERIFICA")).toBeInTheDocument();
-    expect(within(rv!).getByText("fase.in_corso")).toBeInTheDocument();
+    expect(within(rv!).getByText("tappa.in_corso")).toBeInTheDocument();
     expect(within(rv!).getByText(/consegnate:\{"n":7,"m":20\}/)).toBeInTheDocument();
     expect(within(rv!).getByRole("link", { name: /azione\.segui/ })).toHaveAttribute(
       "href", "/dashboard/esercizi/verifiche/ver1?scheda=svolgimento",
     );
     expect(within(rc!).getByText("tipo.COMPITO")).toBeInTheDocument();
-    expect(within(rc!).getByText(/1A/)).toBeInTheDocument();
+    // La classe: nella sua colonna (schermo largo) o sotto il titolo (stretto); il CSS ne mostra una.
+    expect(within(rc!).getAllByText(/1A/).length).toBeGreaterThan(0);
     expect(within(rc!).getByRole("link", { name: "Percentuali" })).toHaveAttribute("href", "/dashboard/esercizi/compiti/comp1?scheda=risultati");
   });
 

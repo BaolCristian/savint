@@ -2184,7 +2184,14 @@
           "chiudiRecupero": "Chiudi recupero",
           "chiudiRecuperoDi": "Chiudi recupero di {nome}",
           "nessunoIscritto": "Nessuno studente iscritto a questa classe.",
-          "aggiornato": "Aggiornato alle {ora}"
+          "aggiornato": "Aggiornato alle {ora}",
+          "sintesi": {
+            "lavorano": "Stanno lavorando",
+            "consegnati": "Hanno consegnato",
+            "nonEntrati": "Non sono entrati",
+            "usciti": "Usciti almeno una volta",
+            "su": "su {m}"
+          }
         },
         "errori": {
           "stato": "La verifica è cambiata nel frattempo: qui sotto lo stato aggiornato.",
@@ -2255,7 +2262,49 @@
             "esercizioVuoto": "nessuno l'ha svolto"
           },
           "tabellaTitolo": "Studenti ed esercizi",
-          "tabellaAiuto": "Un clic su un punteggio apre la risposta dello studente e i punti da correggere; un clic sulle uscite le ore di ciascuna."
+          "tabellaAiuto": "Un clic su un punteggio apre la risposta dello studente e i punti da correggere; un clic sulle uscite le ore di ciascuna.",
+          "frase": {
+            "nessuno": "Nessuno ha ancora consegnato.",
+            "tutti": "Tutti i {m} studenti hanno consegnato. La media della classe è {media} su {pieno}.",
+            "alcuni": "{n, plural, one {# studente su {m} ha consegnato} other {# studenti su {m} hanno consegnato}}. La media della classe è {media} su {pieno}."
+          },
+          "peggiore": "L'esercizio {n}, «{titolo}», è andato male: in media {media} punti su {max}. Forse conviene riprenderlo in classe.",
+          "peggioreColonna": "andato peggio",
+          "riquadri": {
+            "consegnati": "Hanno consegnato",
+            "su": "su {m}",
+            "manca": "manca {nome}",
+            "mancano": "mancano {n}",
+            "tutti": "tutta la classe",
+            "media": "Media della classe",
+            "mediaNota": "il {pct}% dei punti",
+            "nessunaMedia": "–",
+            "votoAlto": "Voto più alto",
+            "fasceVoto": "Quanti studenti per voto, in decimi",
+            "fasciaVoto": "{da}–{a}",
+            "fasciaVotoAria": "voto da {da} a {a}: {n, plural, one {# studente} other {# studenti}}"
+          },
+          "legenda": {
+            "alto": "Tutti o quasi tutti i punti",
+            "medio": "Circa metà",
+            "basso": "Pochi o nessuno",
+            "nota": "Clicca un numero per vedere la risposta e correggere il punteggio."
+          },
+          "mediaClasse": "Media della classe",
+          "mediaEsercizio": "Esercizio {n}, {valore}",
+          "nonConsegnato": "Non ha consegnato la verifica",
+          "suPieno": "/{pieno}",
+          "prima": {
+            "titolo": "Prima di pubblicare",
+            "corrette": "{n, plural, one {La consegna è già corretta} other {Le # consegne sono già corrette}}. Puoi cambiare un punteggio cliccandoci sopra.",
+            "modificate": "{n, plural, one {Hai cambiato a mano # punteggio} other {Hai cambiato a mano # punteggi}}: nella tabella {n, plural, one {è segnato} other {sono segnati}} con la matita.",
+            "uscite": "{nomi} {n, plural, one {è uscito} other {sono usciti}} dalla verifica almeno una volta: le uscite sono nell'ultima colonna.",
+            "assenti": "{nomi} non {n, plural, one {ha} other {hanno}} consegnato: per ora nessun voto da pubblicare.",
+            "recupero": "{nomi} {n, plural, one {sta} other {stanno}} ancora facendo il recupero: lo pubblicherai dopo, con «Pubblica i nuovi».",
+            "nuove": "{n, plural, one {# prova consegnata dopo la pubblicazione aspetta} other {# prove consegnate dopo la pubblicazione aspettano}} di essere pubblicate.",
+            "altri": "{n, plural, one {un altro} other {altri #}}",
+            "pubblicatiTitolo": "Risultati pubblicati"
+          }
         },
         "studente": {
           "titolo": "Risultati della verifica",
@@ -2387,15 +2436,42 @@
         "avvia": "Prepara e avvia",
         "apri": "Apri",
         "segui": "Segui lo svolgimento",
-        "risultati": "Vedi i risultati"
+        "risultati": "Vedi i risultati",
+        "pubblica": "Pubblica i risultati"
       },
       "azioneDi": "{azione}: {titolo}, {classe}",
-      "vediTutti": "Tutti i compiti e le verifiche"
+      "vediTutti": "Tutti i compiti e le verifiche",
+      "colonne": {
+        "cosa": "Compito o verifica",
+        "classe": "Classe",
+        "percorso": "A che punto è",
+        "consegne": "Consegne"
+      },
+      "tappe": {
+        "prepara": "Prepara",
+        "svolgimento": "Svolgimento",
+        "risultati": "Risultati"
+      },
+      "tappa": {
+        "da_avviare": "Da avviare",
+        "programmata": "Programmata",
+        "in_corso": "In corso",
+        "da_pubblicare": "Da pubblicare",
+        "pubblicata": "Pubblicati",
+        "nuovi_da_pubblicare": "Nuove da pubblicare",
+        "non_aperto": "Si apre il {data}",
+        "assegnato": "In corso",
+        "assegnatoScadenza": "Scade il {data}",
+        "scaduto": "Scaduto",
+        "completato": "Tutti hanno consegnato"
+      },
+      "tappaFatta": "fatto",
+      "nessunaConsegna": "Nessuno ancora"
     },
     "schede": {
       "etichettaVerifica": "Sezioni della verifica",
       "etichettaCompito": "Sezioni del compito",
-      "torna": "← Compiti e verifiche",
+      "torna": "Compiti e verifiche",
       "prepara": "Prepara",
       "svolgimento": "Svolgimento",
       "risultati": "Risultati",
