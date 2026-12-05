@@ -5,8 +5,6 @@ import { elencoRedazione } from "@/lib/esercizi/redazione";
 import { puo, utenteDaSessione } from "@/lib/esercizi/accesso";
 import { testiCondivisione } from "@/components/esercizi/condivisione/testi-condivisione";
 import { Button } from "@/components/ui/button";
-import { TeacherExercisesNav } from "../teacher-exercises-nav";
-import { etichetteNav } from "../aree";
 import { IntestazioneArea } from "../intestazione-area";
 import { RedazioneElencoClient, type VoceElenco } from "./redazione-elenco-client";
 
@@ -96,13 +94,17 @@ export default async function Page({
 
   return (
     <div className="space-y-4 p-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <IntestazioneArea
         area="esercizi"
         titolo={t("titolo")}
         descrizione={tUi("pages.exercises")}
         azioni={
           <>
+            {/* Le azioni che creano esercizi stanno qui, dove gli esercizi
+                vivono (non più nel menu laterale). */}
+            <Link href="/dashboard/esercizi/prompt-ia">
+              <Button type="button" variant="outline">{t("creaConIa")}</Button>
+            </Link>
             <Link href="/dashboard/esercizi/redazione/importa">
               <Button type="button" variant="outline">{t("importa")}</Button>
             </Link>

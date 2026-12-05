@@ -129,11 +129,9 @@ describe("pagina dei modelli", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("la barra della sezione ha la scheda Modelli, segnata come corrente", async () => {
+  it("niente secondo menu nella pagina: il luogo lo dice la barra laterale", async () => {
     await rendi();
-    const scheda = screen.getByRole("link", { name: "nav.models" });
-    expect(scheda).toHaveAttribute("href", "/dashboard/esercizi/modelli");
-    expect(scheda).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "nav.models" })).toBeNull();
   });
 
   it("senza modelli mostra il messaggio vuoto", async () => {

@@ -4,14 +4,11 @@ import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { classiDelDocente } from "@/lib/esercizi/classi";
 import { compitiDellaClasse } from "@/lib/esercizi/compiti";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { TeacherExercisesNav } from "../teacher-exercises-nav";
-import { etichetteNav } from "../aree";
 import { IntestazioneArea } from "../intestazione-area";
 
 export default async function Page() {
   const session = await redirectUnlessTeacher();
   const t = await getTranslations("esercizi.compiti");
-  const tUi = await getTranslations("teacherExercisesUi");
 
   const classi = await classiDelDocente(session.user.id);
 
@@ -30,7 +27,6 @@ export default async function Page() {
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       {/* Nuovo compito, Task 7: questa pagina e' lo STORICO, e in alto c'e'
           la sola strada per dare un compito nuovo. Il <details> "Assegna un
           compito preparato" (CompitoForm) non c'e' piu': un modello si usa

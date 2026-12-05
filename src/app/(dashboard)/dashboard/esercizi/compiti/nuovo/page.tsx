@@ -7,8 +7,6 @@ import { argomentiDisponibili, caricaModello } from "@/lib/esercizi/batterie";
 import { classiDelDocente } from "@/lib/esercizi/classi";
 import { elencoContenitori } from "@/lib/esercizi/contenitori";
 import { eserciziAssegnabili, type Blocco } from "@/lib/esercizi/estrazione";
-import { TeacherExercisesNav } from "../../teacher-exercises-nav";
-import { etichetteNav } from "../../aree";
 import { NuovoCompitoClient } from "./nuovo-compito-client";
 
 type Parametri = { classe?: string; raccolta?: string; argomento?: string; modello?: string; esercizio?: string; tipo?: string };
@@ -51,7 +49,6 @@ const quantiDa = (disponibili: number | undefined) => Math.max(1, Math.min(5, di
 export default async function Page({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await redirectUnlessTeacher();
   const t = await getTranslations("esercizi.nuovoCompito");
-  const tUi = await getTranslations("teacherExercisesUi");
   const tCompiti = await getTranslations("esercizi.compiti");
   const grezzi = (await searchParams) ?? {};
   const p: Parametri = {
@@ -108,7 +105,6 @@ export default async function Page({ searchParams }: { searchParams?: Promise<Re
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <div className="space-y-1">
         <Link href="/dashboard/esercizi/compiti" className="text-sm text-brand-blue hover:underline">
           {tCompiti("torna")}

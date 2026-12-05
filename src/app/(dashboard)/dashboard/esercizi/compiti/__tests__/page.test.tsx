@@ -49,11 +49,6 @@ describe("pagina dei compiti assegnati", () => {
     expect(screen.queryByRole("link", { name: "preparation.title" })).toBeNull();
   });
 
-  it("la barra della sezione ha la scheda Modelli", async () => {
-    await rendi();
-    expect(screen.getByRole("link", { name: "nav.models" })).toHaveAttribute("href", "/dashboard/esercizi/modelli");
-  });
-
   it("elenca i compiti già assegnati alle classi del docente, linkando al dettaglio", async () => {
     vi.mocked(compitiDellaClasse).mockResolvedValue([
       { id: "comp1", tipo: "COMPITO", batteria: "Verifica 1", dueAt: null, esercizi: 3 },

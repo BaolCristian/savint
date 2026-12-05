@@ -11,8 +11,6 @@ import { testiCondivisione } from "@/components/esercizi/condivisione/testi-cond
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ContenitoreDetailClient } from "./contenitore-detail-client";
 import { ModificaRaccolta } from "./modifica-raccolta";
-import { TeacherExercisesNav } from "../../teacher-exercises-nav";
-import { etichetteNav } from "../../aree";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const session = await redirectUnlessTeacher();
@@ -60,7 +58,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <div>
         <Link href="/dashboard/esercizi/contenitori" className="mb-2 inline-block text-sm text-brand-blue hover:underline">
           {t("torna")}

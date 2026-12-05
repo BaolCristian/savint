@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardPlus, CalendarClock, ArrowRight } from "lucide-react";
+import { ChevronRight, ClipboardPlus, CalendarClock, ArrowRight, Sparkles, FileUp, FilePlus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { classiDelDocente } from "@/lib/esercizi/classi";
 import { compitiDellaClasse } from "@/lib/esercizi/compiti";
-import { TeacherExercisesNav } from "./teacher-exercises-nav";
-import { AREE, etichetteNav, type Area } from "./aree";
+import { AREE, type Area } from "./aree";
 
 // Quanti compiti gia' dati mostrare qui, per classe. La pagina dei compiti
 // li elenca tutti; qui servono gli ultimi, quelli che il docente ha appena
@@ -80,7 +80,6 @@ export default async function Page() {
     // ereditato dal body resta quello chiaro; dichiararlo qui lo fa
     // risolvere dentro lo scope scuro, e tutto il resto lo eredita.
     <div className="max-w-4xl space-y-8 text-foreground">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <div>
         {/* Il nome della sezione e' contesto, non il titolo: lo dice gia' la
             barra laterale. Resta un h1 per chi naviga per intestazioni, ma
@@ -103,6 +102,23 @@ export default async function Page() {
           </span>
           <ChevronRight className="relative h-6 w-6 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
         </Link>
+        {/* Le azioni che nel menu laterale non ci sono più (il menu elenca
+            solo i luoghi): qui, accanto a quella principale, e nelle pagine
+            a cui appartengono. */}
+        <nav aria-label={tUi("hub.actionsLabel")} className="mt-3 flex flex-wrap gap-2">
+          <Link href="/dashboard/esercizi/prompt-ia" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Sparkles className="h-4 w-4" aria-hidden />
+            {tUi("hub.createWithAi")}
+          </Link>
+          <Link href="/dashboard/esercizi/redazione/importa" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <FileUp className="h-4 w-4" aria-hidden />
+            {tUi("hub.importExercises")}
+          </Link>
+          <Link href="/dashboard/esercizi/redazione/nuovo" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <FilePlus className="h-4 w-4" aria-hidden />
+            {tUi("hub.newExercise")}
+          </Link>
+        </nav>
       </div>
 
       {/* Senza classi non puo' esserci nessun compito, e la pagina dei

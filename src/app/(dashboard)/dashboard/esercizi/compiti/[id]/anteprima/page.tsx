@@ -8,8 +8,6 @@ import { versioniConContenuto } from "@/lib/esercizi/estrazione";
 import { prisma } from "@/lib/db/client";
 import { AnteprimaCompito } from "@/components/esercizi/compito/anteprima-compito";
 import { Button } from "@/components/ui/button";
-import { TeacherExercisesNav } from "../../../teacher-exercises-nav";
-import { etichetteNav } from "../../../aree";
 
 /** L'anteprima di un compito GIÀ assegnato, "come la vedono i ragazzi"
  * (spec, "Anteprima del compito"): gli esercizi del compito uno dopo
@@ -61,7 +59,6 @@ export default async function Page({
 
   const t = await getTranslations("esercizi.nuovoCompito.dettaglio");
   const tNc = await getTranslations("esercizi.nuovoCompito");
-  const tUi = await getTranslations("teacherExercisesUi");
   const tCreazione = await getTranslations("esercizi.verifica.creazione");
 
   let iscritti: { id: string; nome: string }[] = [];
@@ -114,7 +111,6 @@ export default async function Page({
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <div className="space-y-1">
         <Link href={`/dashboard/esercizi/compiti/${compito.id}`} className="text-sm text-brand-blue hover:underline">
           {t("tornaCompito")}

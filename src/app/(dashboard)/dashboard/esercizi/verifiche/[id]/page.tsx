@@ -2,8 +2,6 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { misureDellaVerifica, monitoraggioVerifica } from "@/lib/esercizi/verifiche";
-import { TeacherExercisesNav } from "../../teacher-exercises-nav";
-import { etichetteNav } from "../../aree";
 import { VerificaDocenteClient, type MonitoraggioJson } from "./verifica-docente-client";
 
 // La pagina di una verifica per il docente: preparazione, monitoraggio e
@@ -21,14 +19,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   // Le misure si cambiano solo prima dell'avvio: dopo non servono qui.
   const misure = monitoraggio.verifica.stato === "PREPARATA" ? await misureDellaVerifica(id, session.user.id) : null;
 
-  const tUi = await getTranslations("teacherExercisesUi");
   // Il client riceve il monitoraggio nella stessa forma della GET (date come
   // stringhe ISO): un solo tipo per lo stato iniziale e per gli aggiornamenti.
   const iniziale = JSON.parse(JSON.stringify(monitoraggio)) as MonitoraggioJson;
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <VerificaDocenteClient compitoId={id} iniziale={iniziale} misureIniziali={misure} />
     </div>
   );

@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
-import { TeacherExercisesNav } from "../../teacher-exercises-nav";
-import { etichetteNav } from "../../aree";
 import { ImportaClient } from "./importa-client";
 
 /** L'import di esercizi generati da un'IA: il docente incolla (o carica) il
@@ -13,12 +11,10 @@ export default async function Page() {
   await redirectUnlessTeacher();
   const t = await getTranslations("esercizi.redazione.importa");
   const tElenco = await getTranslations("esercizi.redazione.elenco");
-  const tUi = await getTranslations("teacherExercisesUi");
   const locale = (await getLocale()) === "en" ? "en" : "it";
 
   return (
     <div className="space-y-4 p-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <Link href="/dashboard/esercizi/redazione" className="text-sm text-brand-blue hover:underline">
         {tElenco("torna")}
       </Link>

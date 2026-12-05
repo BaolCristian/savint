@@ -11,8 +11,6 @@ import { ClassiForm } from "./classi-form";
 import { CreaClasseForm } from "./crea-classe-form";
 import { ClasseCodice } from "./classe-codice";
 import { MisurePdpDialog } from "./misure-pdp-dialog";
-import { TeacherExercisesNav } from "../teacher-exercises-nav";
-import { etichetteNav } from "../aree";
 import { IntestazioneArea } from "../intestazione-area";
 
 /** Il docente dichiara quali classi insegna, scegliendo fra TUTTE quelle
@@ -94,7 +92,6 @@ export default async function Page() {
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <IntestazioneArea
         area="classi"
         titolo={t("titolo")}

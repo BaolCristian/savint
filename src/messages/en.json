@@ -1,16 +1,5 @@
 {
   "teacherExercisesUi": {
-    "nav": {
-      "label": "Exercise management",
-      "overview": "Overview",
-      "catalog": "Exercises",
-      "collections": "Collections",
-      "assignments": "Assignments",
-      "classes": "Classes",
-      "models": "Templates",
-      "prepare": "Prepare",
-      "assign": "Assign"
-    },
     "catalog": {
       "search": "Search the catalog",
       "year": "Year",
@@ -64,7 +53,11 @@
       "optional": "optional",
       "classesCount": "{n, plural, one {# class} other {# classes}}",
       "modelsHint": "Want to give an assignment again? Save it as a template and reuse it in one click.",
-      "modelsLink": "Go to templates"
+      "modelsLink": "Go to templates",
+      "actionsLabel": "More actions",
+      "createWithAi": "Create exercises with AI",
+      "importExercises": "Import exercises",
+      "newExercise": "New exercise"
     },
     "pages": {
       "exercises": "Exercises you wrote, those shared with you and the school's. Open, try and assign them from here."
@@ -1879,7 +1872,8 @@
         "importati": "{importati, plural, =0 {No exercises imported} one {# exercise imported} other {# exercises imported}}{saltati, plural, =0 {.} other {, # skipped (invalid, already present or not saved).}}",
         "assegna": "Assign",
         "assegnaArgomento": "Assign this topic",
-        "stampaArgomento": "Print (PDF)"
+        "stampaArgomento": "Print (PDF)",
+        "creaConIa": "Create with AI"
       },
       "importa": {
         "titolo": "Import exercises from JSON",

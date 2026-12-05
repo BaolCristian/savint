@@ -63,10 +63,16 @@ describe("hub della sezione esercizi del docente", () => {
     expect(screen.queryByText("assegnaTitolo")).toBeNull();
   });
 
-  it("la barra della sezione ha la scheda Modelli", async () => {
+  // Un solo menu, quello laterale: le azioni che ne sono uscite restano qui.
+  it("niente secondo menu nella pagina; le azioni Crea con l'IA, Importa e Nuovo esercizio sì", async () => {
     await rendi();
-    expect(screen.getByRole("link", { name: "teacherExercisesUi.nav.models" })).toHaveAttribute(
-      "href", "/dashboard/esercizi/modelli",
+    expect(screen.queryByRole("link", { name: "teacherExercisesUi.nav.models" })).toBeNull();
+    expect(screen.getByRole("link", { name: "teacherExercisesUi.hub.createWithAi" })).toHaveAttribute("href", "/dashboard/esercizi/prompt-ia");
+    expect(screen.getByRole("link", { name: "teacherExercisesUi.hub.importExercises" })).toHaveAttribute(
+      "href", "/dashboard/esercizi/redazione/importa",
+    );
+    expect(screen.getByRole("link", { name: "teacherExercisesUi.hub.newExercise" })).toHaveAttribute(
+      "href", "/dashboard/esercizi/redazione/nuovo",
     );
   });
 

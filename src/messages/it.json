@@ -1,16 +1,5 @@
 {
   "teacherExercisesUi": {
-    "nav": {
-      "label": "Gestione esercizi",
-      "overview": "Panoramica",
-      "catalog": "Esercizi",
-      "collections": "Raccolte",
-      "assignments": "Compiti",
-      "classes": "Classi",
-      "models": "Modelli",
-      "prepare": "Prepara",
-      "assign": "Assegna"
-    },
     "catalog": {
       "search": "Cerca nel catalogo",
       "year": "Anno",
@@ -64,7 +53,11 @@
       "optional": "facoltativo",
       "classesCount": "{n, plural, one {# classe} other {# classi}}",
       "modelsHint": "Vuoi ridare un compito già usato? Salvalo come modello e riusalo con un clic.",
-      "modelsLink": "Vai ai modelli"
+      "modelsLink": "Vai ai modelli",
+      "actionsLabel": "Altre azioni",
+      "createWithAi": "Crea esercizi con l'IA",
+      "importExercises": "Importa esercizi",
+      "newExercise": "Nuovo esercizio"
     },
     "pages": {
       "exercises": "Gli esercizi che hai scritto, quelli condivisi con te e quelli della scuola. Da qui li apri, li provi e li assegni."
@@ -1879,7 +1872,8 @@
         "importati": "{importati, plural, =0 {Nessun esercizio importato} one {# esercizio importato} other {# esercizi importati}}{saltati, plural, =0 {.} one {, # saltato (non valido, già presente o non salvato).} other {, # saltati (non validi, già presenti o non salvati).}}",
         "assegna": "Assegna",
         "assegnaArgomento": "Assegna questo argomento",
-        "stampaArgomento": "Stampa (PDF)"
+        "stampaArgomento": "Stampa (PDF)",
+        "creaConIa": "Crea con l'IA"
       },
       "importa": {
         "titolo": "Importa esercizi da JSON",

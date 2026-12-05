@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { redirectUnlessTeacher } from "@/lib/auth/require-role";
 import { andamentoDellaClasse } from "@/lib/esercizi/statistiche";
-import { TeacherExercisesNav } from "../../../teacher-exercises-nav";
-import { etichetteNav } from "../../../aree";
 
 /** L'andamento di una classe per argomento, su tutti i suoi compiti non
  * ritirati: dove la classe è debole, prima di decidere cosa riassegnare.
@@ -21,11 +19,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!esito.ok) notFound();
 
   const t = await getTranslations("esercizi");
-  const tUi = await getTranslations("teacherExercisesUi");
 
   return (
     <div className="space-y-6">
-      <TeacherExercisesNav labels={etichetteNav(tUi)} />
       <div className="space-y-1">
         <Link href="/dashboard/esercizi/classi" className="text-sm text-brand-blue hover:underline">
           {t("statistiche.tornaClassi")}

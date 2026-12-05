@@ -70,19 +70,3 @@ export const AREE: Record<Area, StileArea> = {
     bordo: "border-brand-teal",
   },
 };
-
-/** Le etichette della barra, dal namespace `teacherExercisesUi`: una sola
- * funzione invece della stessa lista ricopiata su ogni pagina. */
-export function etichetteNav(tUi: (chiave: string) => string) {
-  return {
-    label: tUi("nav.label"),
-    overview: tUi("nav.overview"),
-    catalog: tUi("nav.catalog"),
-    collections: tUi("nav.collections"),
-    assignments: tUi("nav.assignments"),
-    classes: tUi("nav.classes"),
-    models: tUi("nav.models"),
-    prepare: tUi("nav.prepare"),
-    assign: tUi("nav.assign"),
-  };
-}

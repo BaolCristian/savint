@@ -278,10 +278,11 @@ describe("elenco della redazione", () => {
     );
   });
 
-  it("la barra della sezione ha la scheda Modelli", async () => {
+  it("niente secondo menu nella pagina; «Crea con l'IA» è un pulsante della pagina", async () => {
     vi.mocked(elencoRedazione).mockResolvedValue([]);
     await rendi();
-    expect(screen.getByRole("link", { name: "nav.models" })).toHaveAttribute("href", "/dashboard/esercizi/modelli");
+    expect(screen.queryByRole("link", { name: "nav.models" })).toBeNull();
+    expect(screen.getByRole("button", { name: "creaConIa" }).closest("a")).toHaveAttribute("href", "/dashboard/esercizi/prompt-ia");
   });
 
   it("senza esercizi mostra il messaggio vuoto", async () => {
