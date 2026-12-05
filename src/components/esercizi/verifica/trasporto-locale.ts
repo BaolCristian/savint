@@ -98,6 +98,10 @@ export class TrasportoLocale implements TrasportoProva {
     return risposta(200, { ...this.tempo(), consegnata: this.consegnata });
   }
 
+  // Accetta qualunque stato. Il server vero lo convalida contro il contenuto
+  // originale (400 `invalid_state`, e tiene l'ultimo stato valido); qui il
+  // contenuto originale non c'è (la prova riceve quello ripulito, come lo
+  // studente), quindi non si può convalidare: lo stato si tiene com'è.
   async salvaRisposta(tentativoId: string, state: QuestionState): Promise<RispostaProva> {
     if (this.scadenza === null || !this.o.esercizi.some((e) => e.tentativoId === tentativoId)) {
       return risposta(404, { error: "non_trovata" });
