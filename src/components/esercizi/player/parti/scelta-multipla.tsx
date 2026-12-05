@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { ContenutoHtml } from "../contenuto-html";
 import type { InputParteProps } from "./index";
 
@@ -18,11 +19,14 @@ export function InputSceltaMultipla({ parte, valore, onChange, disabilitato }: I
   // Mostrate nell'ordine mescolato per questo studente; le spunte restano
   // nell'ordine originale, quello che il motore si aspetta.
   const ordine = parte.ordine ?? scelte.map((_, i) => i);
+  // Unico per ogni campo montato, non solo per parte: nella verifica tutti
+  // gli esercizi sono nella pagina insieme e ognuno ha una parte «p0».
+  const base = `${useId()}-scelta-${parte.path}`;
   return (
     <div className="space-y-1">
       {ordine.map((i) => {
         const html = scelte[i] ?? "";
-        const id = `scelta-${parte.path}-${i}`;
+        const id = `${base}-${i}`;
         return (
           <div key={id} className="flex items-center gap-2">
             <input

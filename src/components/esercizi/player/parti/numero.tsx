@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import type { InputParteProps } from "./index";
@@ -8,7 +9,9 @@ import type { InputParteProps } from "./index";
  * interpreta lui, il campo non corregge né normalizza nulla). */
 export function InputNumero({ parte, valore, onChange, disabilitato, inLinea }: InputParteProps) {
   const t = useTranslations("esercizi");
-  const id = `campo-${parte.path}`;
+  // Unico per ogni campo montato, non solo per parte: nella verifica tutti
+  // gli esercizi sono nella pagina insieme e ognuno ha una parte «p0».
+  const id = `${useId()}-campo-${parte.path}`;
   const contenuto = (
     <>
       <label htmlFor={id} className="sr-only">
