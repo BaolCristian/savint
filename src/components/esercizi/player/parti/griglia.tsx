@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { ContenutoHtml } from "../contenuto-html";
 import type { InputParteProps } from "./index";
@@ -16,6 +17,9 @@ import type { InputParteProps } from "./index";
  * `boolean[][]` della stessa forma su una griglia quadrata: l'ambiguità
  * non si vede finché qualcuno non prova a correggerla. */
 export function InputGriglia({ parte, valore, onChange, disabilitato }: InputParteProps) {
+  // Unico per ogni gruppo di pallini montato, non solo per parte: nella verifica tutti
+  // gli esercizi sono nella pagina insieme e ognuno ha una parte «p0».
+  const gruppo = `${useId()}-${parte.path}`;
   const t = useTranslations("esercizi");
   const righe = parte.righe ?? [];
   const colonne = parte.colonne ?? [];
@@ -63,7 +67,7 @@ export function InputGriglia({ parte, valore, onChange, disabilitato }: InputPar
               <td key={j} className="text-center">
                 <input
                   type={parte.unaPerRiga ? "radio" : "checkbox"}
-                  name={parte.unaPerRiga ? `${parte.path}-riga-${i}` : undefined}
+                  name={parte.unaPerRiga ? `${gruppo}-riga-${i}` : undefined}
                   aria-label={t("cellaGriglia", { riga: posizione + 1, colonna: j + 1 })}
                   checked={ticks[j]?.[i] ?? false}
                   disabled={disabilitato}

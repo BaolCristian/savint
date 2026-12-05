@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { renderLatex } from "@savint/engine";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,9 @@ import type { InputParteProps } from "./index";
  * ragionamento sul contenitore `span`). */
 export function InputEspressione({ parte, valore, onChange, disabilitato, inLinea }: InputParteProps) {
   const t = useTranslations("esercizi");
-  const id = `campo-${parte.path}`;
+  // Unico per ogni campo montato, non solo per parte: nella verifica tutti
+  // gli esercizi sono nella pagina insieme e ognuno ha una parte «p0».
+  const id = `${useId()}-campo-${parte.path}`;
   const testo = typeof valore === "string" ? valore : "";
   const { campoRef, inserisciSimbolo } = useTastieraSimboli(testo, onChange);
 
