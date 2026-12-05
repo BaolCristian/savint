@@ -2,8 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { StatoVuoto } from "@/components/esercizi/registro/registro";
+import { cn } from "@/lib/utils";
 
 export type StatoCatalogo = "notStarted" | "inProgress" | "completed";
 
@@ -46,18 +49,21 @@ export function CatalogoEsercizi({ esercizi }: { esercizi: EsercizioCatalogo[] }
     setAnno("");
   };
 
+  // I campi alti 44 px e le righe intere cliccabili: sul telefono si
+  // tocca con il pollice.
+  const campo = "h-11 w-full min-w-0 rounded-xl border border-border bg-card text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
   return (
-    <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+    <div className="space-y-4">
+      <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <label className="relative block">
           <span className="sr-only">{t("catalogSearch")}</span>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             value={ricerca}
             onChange={(event) => setRicerca(event.target.value)}
             placeholder={t("catalogSearch")}
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none transition focus-visible:border-brand-blue focus-visible:ring-3 focus-visible:ring-brand-blue/20"
+            className={cn(campo, "pl-10 pr-3 placeholder:text-muted-foreground")}
           />
         </label>
         <label className="sr-only" htmlFor="catalogo-argomento">{t("catalogTopic")}</label>
@@ -65,7 +71,7 @@ export function CatalogoEsercizi({ esercizi }: { esercizi: EsercizioCatalogo[] }
           id="catalogo-argomento"
           value={argomento}
           onChange={(event) => setArgomento(event.target.value)}
-          className="h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus-visible:border-brand-blue focus-visible:ring-3 focus-visible:ring-brand-blue/20"
+          className={cn(campo, "px-3")}
         >
           <option value="">{t("catalogAllTopics")}</option>
           {argomenti.map((voce) => <option key={voce} value={voce}>{voce}</option>)}
@@ -75,7 +81,7 @@ export function CatalogoEsercizi({ esercizi }: { esercizi: EsercizioCatalogo[] }
           id="catalogo-anno"
           value={anno}
           onChange={(event) => setAnno(event.target.value)}
-          className="h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus-visible:border-brand-blue focus-visible:ring-3 focus-visible:ring-brand-blue/20"
+          className={cn(campo, "px-3")}
         >
           <option value="">{t("catalogAllYears")}</option>
           {anni.map((voce) => <option key={voce} value={voce}>{t("catalogYearValue", { year: voce })}</option>)}
@@ -83,23 +89,30 @@ export function CatalogoEsercizi({ esercizi }: { esercizi: EsercizioCatalogo[] }
       </div>
 
       {filtrati.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white/60 px-4 py-8 text-center">
-          <p className="font-medium text-slate-800">{t("catalogNoMatches")}</p>
-          <button type="button" onClick={azzera} className="mt-2 text-sm font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">
-            {t("catalogReset")}
-          </button>
-        </div>
+        <StatoVuoto
+          icona={Search}
+          azione={
+            <button type="button" onClick={azzera} className={buttonVariants({ variant: "outline", size: "azione" })}>
+              {t("catalogReset")}
+            </button>
+          }
+        >
+          <p className="font-bold text-foreground">{t("catalogNoMatches")}</p>
+        </StatoVuoto>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {filtrati.map((e) => (
             <li key={e.id}>
-              <Link href={`/studente/esercizio/${e.id}`} className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/80 p-3 transition hover:border-brand-blue/30 hover:bg-brand-blue/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand-blue/30">
+              <Link href={`/studente/esercizio/${e.id}`} className="flex min-h-16 min-w-0 items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 sm:px-5">
                 <span className="min-w-0">
-                  <span className="block line-clamp-2 font-semibold text-slate-900">{e.title}</span>
-                  <span className="block text-sm text-slate-500">{t("catalogMetadata", { year: e.yearLevel, topic: e.topic, difficulty: e.difficulty })}</span>
-                  {e.dettaglioTentativo && <span className="block text-sm font-medium text-brand-blue">{e.dettaglioTentativo}</span>}
+                  <span className="block line-clamp-2 text-[17px] font-bold">{e.title}</span>
+                  <span className="block text-[15px] text-muted-foreground">{t("catalogMetadata", { year: e.yearLevel, topic: e.topic, difficulty: e.difficulty })}</span>
+                  {e.dettaglioTentativo && <span className={cn("block text-[15px] font-bold", e.status === "completed" ? "text-brand-green-text" : "text-brand-blue-text")}>{e.dettaglioTentativo}</span>}
                 </span>
-                <span className="shrink-0 text-sm font-medium text-brand-blue">{t(e.status === "inProgress" ? "continue" : e.status === "completed" ? "practiceAgain" : "start")}</span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-[15px] font-bold text-brand-blue-text">
+                  {t(e.status === "inProgress" ? "continue" : e.status === "completed" ? "practiceAgain" : "start")}
+                  <ChevronRight aria-hidden className="size-[18px]" />
+                </span>
               </Link>
             </li>
           ))}

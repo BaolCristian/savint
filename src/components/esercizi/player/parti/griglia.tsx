@@ -46,12 +46,12 @@ export function InputGriglia({ parte, valore, onChange, disabilitato }: InputPar
   }
 
   return (
-    <table className="w-full border-collapse text-sm">
+    <table className="w-full border-collapse text-base">
       <thead>
         <tr>
           <th />
           {colonne.map((c, j) => (
-            <th key={j} scope="col">
+            <th key={j} scope="col" className="px-2 pb-2 text-center font-bold">
               <ContenutoHtml html={c} />
             </th>
           ))}
@@ -59,14 +59,15 @@ export function InputGriglia({ parte, valore, onChange, disabilitato }: InputPar
       </thead>
       <tbody>
         {ordine.map((i, posizione) => (
-          <tr key={i}>
-            <th scope="row" className="text-left font-normal">
+          <tr key={i} className="border-t border-border">
+            <th scope="row" className="py-2.5 pr-2 text-left font-normal">
               <ContenutoHtml html={righe[i] ?? ""} />
             </th>
             {colonne.map((_, j) => (
-              <td key={j} className="text-center">
+              <td key={j} className="px-2 py-2.5 text-center">
                 <input
                   type={parte.unaPerRiga ? "radio" : "checkbox"}
+                  className="size-5 accent-brand-blue-strong"
                   name={parte.unaPerRiga ? `${gruppo}-riga-${i}` : undefined}
                   aria-label={t("cellaGriglia", { riga: posizione + 1, colonna: j + 1 })}
                   checked={ticks[j]?.[i] ?? false}

@@ -2314,7 +2314,20 @@
           "esercitatiAiuto": "L'allenamento non cambia il risultato della verifica.",
           "nonPubblicati": "Risultati non ancora pubblicati",
           "nonPubblicatiSpiegazione": "La tua verifica è consegnata: vedrai qui punti e correzioni quando il docente li pubblicherà.",
-          "tornaHome": "Torna alla home"
+          "tornaHome": "Torna alla home",
+          "punteggio": "Il tuo punteggio",
+          "pieni": "Esercizi con tutti i punti",
+          "su": "su {m}",
+          "perEsercizio": "Esercizio per esercizio",
+          "perEsercizioAiuto": "Tocca un numero per andare alla correzione di quell'esercizio.",
+          "casella": "Esercizio {n}: {punti} punti su {max}",
+          "casellaBreve": "Es. {n}",
+          "casellaMax": "su {max}",
+          "fascia": {
+            "alto": "Tutti o quasi tutti i punti",
+            "medio": "Circa metà dei punti",
+            "basso": "Pochi punti o nessuno"
+          }
         },
         "revisione": {
           "rispostaAttesa": "Risposta attesa",
@@ -2535,6 +2548,7 @@
     "exercisePosition": "Esercizio {current} di {total}",
     "assignmentSuccess": "Ottimo, passiamo al prossimo esercizio.",
     "assignmentCompletionError": "Non siamo riusciti a registrare il completamento. Riprova.",
-    "assignmentSummary": "Completati: {completed} su {total}."
+    "assignmentSummary": "Completati: {completed} su {total}.",
+    "homeDescription": "Le verifiche, i compiti della tua classe e gli esercizi per allenarti."
   }
 }

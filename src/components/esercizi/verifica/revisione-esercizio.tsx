@@ -102,32 +102,32 @@ export function RevisioneEsercizio({ seed, content, state, locale, vistaDocente 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (errore) return <p role="alert">{t("errore")}</p>;
+  if (errore) return <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-base font-bold text-destructive">{t("errore")}</p>;
   if (!revisione) return null;
 
   return (
     <ScopeGrafici.Provider value={revisione.scope}>
       <div className="space-y-4">
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-5 leading-relaxed text-slate-800 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
+        <div className="rounded-2xl border border-border bg-card px-4 py-5 text-base leading-relaxed text-card-foreground sm:px-6 md:text-[17px] [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
           <ContenutoHtml html={revisione.statementHtml} />
         </div>
         {revisione.parti.map(({ pubblica, engine, risposta, feedback }) => (
-          <div key={pubblica.path} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+          <div key={pubblica.path} className="space-y-3 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6">
             <InputParte parte={pubblica} valore={risposta} onChange={nessunCambio} disabilitato />
             {feedback.map((voce, i) => (
               <VoceFeedback key={i} voce={vistaDocente ? { ...voce, message: feedbackInTerzaPersona(voce.message) } : voce} />
             ))}
             {pubblica.type !== "information" && (
-              <div className="rounded-md bg-muted/50 p-3 text-sm">
-                <strong>{t("rispostaAttesa")}: </strong>
+              <div className="rounded-xl bg-brand-blue-50 px-4 py-3 text-[15px] text-foreground">
+                <strong className="text-brand-blue-text">{t("rispostaAttesa")}: </strong>
                 <RispostaAttesa parteEngine={engine} partePubblica={pubblica} />
               </div>
             )}
           </div>
         ))}
         {revisione.adviceHtml.trim().length > 0 && (
-          <section className="space-y-2 rounded-2xl border border-brand-blue/20 bg-brand-blue/5 p-5 text-sm">
-            <h4 className="font-semibold text-slate-900">{t("svolgimento")}</h4>
+          <section className="space-y-2 rounded-2xl border border-brand-green/30 bg-brand-green-50 p-4 text-[15px] text-foreground sm:p-6">
+            <h4 className="text-base font-bold text-brand-green-text">{t("svolgimento")}</h4>
             <ContenutoHtml html={revisione.adviceHtml} />
           </section>
         )}

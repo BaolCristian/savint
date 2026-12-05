@@ -2314,7 +2314,20 @@
           "esercitatiAiuto": "Practice does not change the test result.",
           "nonPubblicati": "Results not published yet",
           "nonPubblicatiSpiegazione": "Your test is submitted: you will see points and marking here when the teacher publishes them.",
-          "tornaHome": "Back to home"
+          "tornaHome": "Back to home",
+          "punteggio": "Your score",
+          "pieni": "Exercises with full marks",
+          "su": "out of {m}",
+          "perEsercizio": "Exercise by exercise",
+          "perEsercizioAiuto": "Tap a number to go to that exercise's correction.",
+          "casella": "Exercise {n}: {punti} points out of {max}",
+          "casellaBreve": "Ex. {n}",
+          "casellaMax": "out of {max}",
+          "fascia": {
+            "alto": "All or nearly all the points",
+            "medio": "About half the points",
+            "basso": "Few points or none"
+          }
         },
         "revisione": {
           "rispostaAttesa": "Expected answer",
@@ -2535,6 +2548,7 @@
     "exercisePosition": "Exercise {current} of {total}",
     "assignmentSuccess": "Great work, moving to the next exercise.",
     "assignmentCompletionError": "We could not save the completion. Please try again.",
-    "assignmentSummary": "Completed: {completed} of {total}."
+    "assignmentSummary": "Completed: {completed} of {total}.",
+    "homeDescription": "Your tests, your class homework and exercises to practise on."
   }
 }

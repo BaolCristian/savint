@@ -53,7 +53,7 @@ export function InputEspressione({ parte, valore, onChange, disabilitato, inLine
         inputMode="text"
         autoComplete="off"
         placeholder={inLinea ? undefined : t("segnapostoEspressione")}
-        className={inLinea ? "w-40" : undefined}
+        className={inLinea ? "h-11 rounded-lg bg-card px-3 text-base md:text-base w-40" : "h-11 max-w-md rounded-xl bg-card px-3.5 text-lg md:text-lg"}
         value={testo}
         disabled={disabilitato}
         onChange={(e) => onChange(e.target.value)}
@@ -68,11 +68,11 @@ export function InputEspressione({ parte, valore, onChange, disabilitato, inLine
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <TastieraSimboli onInserisci={inserisciSimbolo} disabilitato={disabilitato} />
       <div className="flex items-center gap-2">{contenuto}</div>
       {anteprimaLatex !== null && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
           <span>{t("anteprimaEspressione")}</span>
           <Formula tex={anteprimaLatex} />
         </div>

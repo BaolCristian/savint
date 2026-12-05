@@ -23,20 +23,21 @@ export function InputSceltaMultipla({ parte, valore, onChange, disabilitato }: I
   // gli esercizi sono nella pagina insieme e ognuno ha una parte «p0».
   const base = `${useId()}-scelta-${parte.path}`;
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       {ordine.map((i) => {
         const html = scelte[i] ?? "";
         const id = `${base}-${i}`;
         return (
-          <div key={id} className="flex items-center gap-2">
+          <div key={id} className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card px-3.5 has-[:checked]:border-brand-blue has-[:checked]:bg-brand-blue-50 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
             <input
               type="checkbox"
+              className="size-5 shrink-0 accent-brand-blue-strong"
               id={id}
               checked={stato[i] ?? false}
               disabled={disabilitato}
               onChange={() => commuta(i)}
             />
-            <label htmlFor={id}>
+            <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer py-2.5 text-base md:text-[17px]">
               <ContenutoHtml html={html} />
             </label>
           </div>

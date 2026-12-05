@@ -22,7 +22,7 @@ export function InputTesto({ parte, valore, onChange, disabilitato, inLinea }: I
         inputMode="text"
         autoComplete="off"
         placeholder={inLinea ? undefined : t("segnapostoTesto")}
-        className={inLinea ? "w-40" : undefined}
+        className={inLinea ? "h-11 rounded-lg bg-card px-3 text-base md:text-base w-40" : "h-11 max-w-md rounded-xl bg-card px-3.5 text-lg md:text-lg"}
         value={typeof valore === "string" ? valore : ""}
         disabled={disabilitato}
         onChange={(e) => onChange(e.target.value)}

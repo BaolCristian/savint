@@ -58,7 +58,7 @@ export function InputParte(props: InputParteProps) {
 
   if (parte.type === "gapfill") {
     return (
-      <div className="space-y-2" data-parte={parte.path}>
+      <div className="space-y-3" data-parte={parte.path}>
         <InputGapfill {...props} />
       </div>
     );
@@ -74,7 +74,7 @@ export function InputParte(props: InputParteProps) {
   }
 
   return (
-    <div className="space-y-2" data-parte={parte.path}>
+    <div className="space-y-3" data-parte={parte.path}>
       <ContenutoHtml html={parte.promptHtml} />
       {campo(props)}
     </div>
