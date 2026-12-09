@@ -153,6 +153,18 @@ describe("VerificaDocenteClient — scelta dei numeri", () => {
       );
     },
   );
+
+  it.each(["PREPARATA", "IN_CORSO", "CHIUSA", "PUBBLICATA"] as const)(
+    "accanto all'anteprima, il link «Stampa» in ogni stato (%s)",
+    (stato) => {
+      rotte[`GET ${API}/risultati`] = () => json({ stato, totalePieno: 0, colonne: [], righe: [] });
+      rendi(monitoraggio({ stato }));
+      expect(screen.getByRole("link", { name: messaggiIt.esercizi.stampa.linkVerifica })).toHaveAttribute(
+        "href",
+        "/stampa/compito/v1",
+      );
+    },
+  );
 });
 
 describe("VerificaDocenteClient — monitoraggio in corso", () => {
