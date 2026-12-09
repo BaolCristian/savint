@@ -9,12 +9,13 @@ import { ScopeGrafici } from "@/components/esercizi/player/grafico-funzione";
 import { costruisciParte, RispostaAttesa } from "@/components/esercizi/player/risposta-attesa";
 import type { PartePubblica } from "@/components/esercizi/player/parti";
 import { opzioniMotore } from "@/lib/esercizi/opzioni-motore";
-import type { FoglioStampa } from "@/lib/esercizi/stampa";
+import { formattaPunti } from "@/components/esercizi/verifica/data-verifica";
+import type { EsercizioStampa, FoglioStampa } from "@/lib/esercizi/stampa";
 
 export interface VerificaStampabileProps {
   titolo: string;
   classe: string;
-  esercizi: { titolo: string; content: unknown }[];
+  esercizi: EsercizioStampa[];
   fogli: FoglioStampa[];
   conSoluzioni: boolean;
   /** Solo le soluzioni, senza i fogli per gli studenti: il PDF del docente. */
@@ -23,8 +24,8 @@ export interface VerificaStampabileProps {
 }
 
 type EsercizioCaricato =
-  | { titolo: string; ok: true; domanda: Question; parti: PartePubblica[] }
-  | { titolo: string; ok: false };
+  | { titolo: string; punti?: number; ok: true; domanda: Question; parti: PartePubblica[] }
+  | { titolo: string; punti?: number; ok: false };
 
 const LETTERE = "abcdefghijklmnopqrstuvwxyz";
 /** Le scelte in maiuscolo, per non confonderle con le lettere delle domande. */
@@ -38,15 +39,18 @@ function haGiaLettera(html: string): boolean {
 }
 
 /** Ogni esercizio di un foglio ha il suo seme: lo stesso esercizio in due
- * versioni dà numeri diversi, e lo stesso foglio ristampato dà gli stessi. */
+ * versioni dà numeri diversi, e lo stesso foglio ristampato dà gli stessi.
+ * Un esercizio di una verifica porta il seme del tentativo (`e.seme`), che
+ * si usa tale e quale, come fa il player: stessi numeri, stesso ordine
+ * delle risposte che lo studente ha avuto online. */
 function caricaFoglio(foglio: FoglioStampa, esercizi: VerificaStampabileProps["esercizi"], locale: "it" | "en"): EsercizioCaricato[] {
   // Nel modo STUDENTE il foglio porta i suoi esercizi (le versioni del suo studente).
   return (foglio.esercizi ?? esercizi).map((e, i) => {
     try {
-      const domanda = loadQuestion(e.content as NumbasQuestionJSON, { seed: `${foglio.seme}:${i}`, ...opzioniMotore(locale) });
-      return { titolo: e.titolo, ok: true, domanda, parti: domanda.parts.map(costruisciParte) };
+      const domanda = loadQuestion(e.content as NumbasQuestionJSON, { seed: e.seme ?? `${foglio.seme}:${i}`, ...opzioniMotore(locale) });
+      return { titolo: e.titolo, punti: e.punti, ok: true, domanda, parti: domanda.parts.map(costruisciParte) };
     } catch {
-      return { titolo: e.titolo, ok: false };
+      return { titolo: e.titolo, punti: e.punti, ok: false };
     }
   });
 }
@@ -101,7 +105,8 @@ function SpazioRisposta({ parte }: { parte: PartePubblica }) {
   return <p className="mt-3">{t("risposta")} {RIGA}</p>;
 }
 
-function Parte({ parte, indice, totale }: { parte: PartePubblica; indice: number; totale: number }) {
+/** `conPunti` falso in una verifica: lì contano i punti dell'esercizio, non i marks del motore. */
+function Parte({ parte, indice, totale, conPunti }: { parte: PartePubblica; indice: number; totale: number; conPunti: boolean }) {
   const t = useTranslations("esercizi.stampa");
   const spazi = parte.type === "gapfill" ? (parte.gaps ?? []).map((_, i) => <span key={i}> {RIGA} </span>) : undefined;
   return (
@@ -111,7 +116,7 @@ function Parte({ parte, indice, totale }: { parte: PartePubblica; indice: number
         <div className="min-w-0 flex-1">
           <ContenutoHtml html={parte.promptHtml} segnaposti={spazi} />
         </div>
-        {parte.marks > 0 && <span className="shrink-0 text-xs text-slate-500">{t("punti", { n: parte.marks })}</span>}
+        {conPunti && parte.marks > 0 && <span className="shrink-0 text-xs text-slate-500">{t("punti", { n: parte.marks })}</span>}
       </div>
       <SpazioRisposta parte={parte} />
     </li>
@@ -142,12 +147,19 @@ function Foglio({ foglio, caricati, props }: { foglio: FoglioStampa; caricati: E
 
       {caricati.map((e, i) => (
         <article key={i} className="space-y-3">
-          <h3 className="font-semibold">{t("esercizio", { n: i + 1, titolo: e.titolo })}</h3>
+          <div className="flex items-baseline justify-between gap-4">
+            <h3 className="font-semibold">{t("esercizio", { n: i + 1, titolo: e.titolo })}</h3>
+            {e.punti != null && (
+              <span className="shrink-0 text-sm font-semibold">
+                {t("puntiEsercizio", { n: e.punti, punti: formattaPunti(e.punti, props.locale) })}
+              </span>
+            )}
+          </div>
           {e.ok ? (
             <ScopeGrafici.Provider value={e.domanda.scope}>
               <ContenutoHtml html={e.domanda.statementHtml} />
               <ol className="space-y-4">
-                {e.parti.map((p, j) => <Parte key={p.path} parte={p} indice={j} totale={e.parti.length} />)}
+                {e.parti.map((p, j) => <Parte key={p.path} parte={p} indice={j} totale={e.parti.length} conPunti={e.punti == null} />)}
               </ol>
             </ScopeGrafici.Provider>
           ) : (

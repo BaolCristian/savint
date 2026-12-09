@@ -1507,6 +1507,7 @@
       "data": "Data",
       "esercizio": "Esercizio {n} – {titolo}",
       "punti": "{n, plural, one {# punto} other {# punti}}",
+      "puntiEsercizio": "{n, plural, one {{punti} punto} other {{punti} punti}}",
       "risposta": "Risposta:",
       "soluzioniTitolo": "Soluzioni per il docente",
       "svolgimento": "Svolgimento",
@@ -1514,7 +1515,12 @@
       "nessunEsercizio": "Questo compito non ha esercizi da stampare.",
       "nessunoStudente": "La classe non ha studenti iscritti: scegli un numero di versioni.",
       "nessunoStudentePerStudente": "La classe non ha studenti iscritti: non c'è nessun foglio da stampare.",
-      "link": "Stampa come verifica"
+      "link": "Stampa come verifica",
+      "tornaVerifica": "← Torna alla verifica",
+      "aiutoVerifica": "Si stampa la verifica come l'hanno avuta gli studenti online: stessi esercizi, stessi numeri, stesso ordine delle risposte. Nella finestra di stampa scegli «Salva come PDF» per avere il file.",
+      "nonEntrati": "{n, plural, one {# studente non è ancora entrato nella verifica e non ha un foglio: i numeri si sorteggiano quando lo studente entra.} other {# studenti non sono ancora entrati nella verifica e non hanno un foglio: i numeri si sorteggiano quando lo studente entra.}}",
+      "nessunoEntrato": "Nessuno studente è ancora entrato nella verifica: i numeri si sorteggiano quando lo studente entra, quindi non c'è ancora nessun foglio da stampare.",
+      "linkVerifica": "Stampa"
     },
     "stampaEsercitazione": {
       "titoloPagina": "Stampa l'esercitazione",

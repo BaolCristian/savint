@@ -28,7 +28,7 @@ import { statoDellaVerifica, type SchedaVerifica } from "@/lib/esercizi/stato-co
 import { CLASSE_COLLEGAMENTO, IntestazioneCompito } from "../../compiti/intestazione-compito";
 import { TONO_FASE } from "../../compiti/elenco-compiti";
 import { StatoVuoto } from "@/components/esercizi/registro/registro";
-import { BarChart3, Eye, FlaskConical, Hourglass, Info, PencilLine } from "lucide-react";
+import { BarChart3, Eye, FlaskConical, Hourglass, Info, PencilLine, Printer } from "lucide-react";
 import { SchedePagina } from "../../compiti/schede-pagina";
 
 /** Un valore come arriva da JSON: le date diventano stringhe ISO. */
@@ -88,6 +88,7 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
   // L'etichetta del link all'anteprima è quella della pagina del compito.
   const tDettaglio = useTranslations("esercizi.nuovoCompito.dettaglio");
   const tEsempio = useTranslations("esercizi.verifica.provaEsempio");
+  const tStampa = useTranslations("esercizi.stampa");
   const tElenco = useTranslations("esercizi.elenco");
   const tSchede = useTranslations("esercizi.schede");
   const locale = useLocale() === "en" ? "en" : "it";
@@ -397,6 +398,12 @@ export function VerificaDocenteClient({ compitoId, iniziale, misureIniziali, sch
             <Link href={`/dashboard/esercizi/verifiche/${compitoId}/prova`} className={CLASSE_COLLEGAMENTO}>
               <FlaskConical aria-hidden className="size-[18px]" />
               {tEsempio("link")}
+            </Link>
+            {/* La verifica su carta, com'è stata data online: prima dello
+                svolgimento (numeri uguali) o dopo, per correggerla in classe. */}
+            <Link href={`/stampa/compito/${compitoId}`} className={CLASSE_COLLEGAMENTO}>
+              <Printer aria-hidden className="size-[18px]" />
+              {tStampa("linkVerifica")}
             </Link>
             <p className="text-[15px] text-muted-foreground">
               {dati.verifica.numeriUguali ? tCreazione("numeriRiepilogoUguali") : tCreazione("numeriRiepilogoDiversi")}
