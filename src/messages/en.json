@@ -1514,7 +1514,12 @@
       "nessunEsercizio": "This assignment has no exercises to print.",
       "nessunoStudente": "The class has no enrolled students: choose a number of versions.",
       "nessunoStudentePerStudente": "The class has no enrolled students: there is no sheet to print.",
-      "link": "Print as a test"
+      "link": "Print as a test",
+      "tornaVerifica": "← Back to the test",
+      "aiutoVerifica": "The test is printed as the students had it online: same exercises, same numbers, same order of the answers. In the print window choose “Save as PDF” to get the file.",
+      "nonEntrati": "{n, plural, one {# student has not entered the test yet and has no sheet: the numbers are drawn when the student enters.} other {# students have not entered the test yet and have no sheet: the numbers are drawn when the student enters.}}",
+      "nessunoEntrato": "No student has entered the test yet: the numbers are drawn when the student enters, so there is no sheet to print yet.",
+      "linkVerifica": "Print"
     },
     "stampaEsercitazione": {
       "titoloPagina": "Print the worksheet",

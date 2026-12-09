@@ -90,4 +90,44 @@ describe("pagina di stampa del compito", () => {
     vi.mocked(datiStampaCompito).mockResolvedValue(null);
     await expect(Page({ params: Promise.resolve({ id: "c1" }), searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_NOT_FOUND");
   });
+
+  describe("verifica", () => {
+    const foglio = (etichetta: string) => ({ etichetta, nominativo: true, seme: `c1:${etichetta}`, esercizi: [{ titolo: "E1", content: {}, seme: "t1" }] });
+    const comune = { etichetta: "", nominativo: false, seme: "c1:verifica", esercizi: [{ titolo: "E1", content: {}, seme: "s:numeri:v1" }] };
+
+    it("numeri uguali: un solo foglio comune, senza scelta delle versioni, e si torna alla verifica", async () => {
+      vi.mocked(datiStampaCompito).mockResolvedValue({ ...dati, verifica: { perStudente: false, nonEntrati: 0, fogli: [comune] } });
+      const v = await apri({ versioni: "3" });
+      expect(v).toHaveAttribute("data-fogli", "");
+      expect(v).toHaveAttribute("data-soluzioni", "true");
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox")).toBeChecked();
+      expect(screen.getByRole("link", { name: "tornaVerifica" })).toHaveAttribute("href", "/dashboard/esercizi/verifiche/c1");
+      expect(screen.getByText("aiutoVerifica")).toBeInTheDocument();
+      expect(screen.queryByText("aiuto")).not.toBeInTheDocument();
+      expect(screen.queryByText(/nonEntrati/)).not.toBeInTheDocument();
+    });
+
+    it("un foglio per studente entrato, e una nota fuori stampa per chi non è entrato", async () => {
+      vi.mocked(datiStampaCompito).mockResolvedValue({
+        ...dati,
+        esercizi: [],
+        verifica: { perStudente: true, nonEntrati: 2, fogli: [foglio("Anna"), foglio("Marco")] },
+      });
+      const v = await apri({ soluzioni: "", scelto: "1" });
+      expect(v).toHaveAttribute("data-fogli", "Anna,Marco");
+      expect(v).toHaveAttribute("data-soluzioni", "false");
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      const nota = screen.getByText('nonEntrati:{"n":2}');
+      expect(nota.closest(".print\\:hidden")).not.toBeNull();
+    });
+
+    it("nessuno è entrato: un messaggio al posto dei fogli", async () => {
+      vi.mocked(datiStampaCompito).mockResolvedValue({ ...dati, esercizi: [], verifica: { perStudente: true, nonEntrati: 2, fogli: [] } });
+      render(await Page({ params: Promise.resolve({ id: "c1" }), searchParams: Promise.resolve({}) }));
+      expect(screen.getByText("nessunoEntrato")).toBeInTheDocument();
+      expect(screen.queryByTestId("verifica")).not.toBeInTheDocument();
+      expect(screen.queryByText(/nonEntrati/)).not.toBeInTheDocument();
+    });
+  });
 });
