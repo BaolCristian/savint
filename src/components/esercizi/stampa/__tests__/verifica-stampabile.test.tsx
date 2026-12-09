@@ -161,4 +161,31 @@ describe("VerificaStampabile", () => {
       expect(stampato(seme, "altro:foglio")).toBe(foglio);
     });
   });
+
+  it("verifica: i punti dell'esercizio accanto al titolo, non quelli del motore accanto alle parti", () => {
+    const { container } = render(
+      <VerificaStampabile
+        titolo="Verifica"
+        classe="1A"
+        esercizi={[]}
+        fogli={[{ etichetta: "Anna", nominativo: true, seme: "c1:s1", esercizi: [{ ...esercizi[0]!, seme: "t1", punti: 2.5 }] }]}
+        conSoluzioni
+        locale="it"
+      />,
+    );
+    const foglio = testoDelFoglio(container, 0);
+    expect(foglio).toContain('puntiEsercizio:{"n":2.5,"punti":"2,5"}');
+    expect(foglio).not.toContain("punti:");
+    const soluzioni = screen.getByText("soluzioniTitolo").closest("section")!;
+    expect(soluzioni.textContent).not.toMatch(/punti/i);
+  });
+
+  it("compito: senza punti dell'esercizio restano quelli del motore accanto alle parti", () => {
+    const { container } = render(
+      <VerificaStampabile titolo="Verifica" classe="1A" esercizi={esercizi} fogli={[fogli[0]!]} conSoluzioni={false} locale="it" />,
+    );
+    const foglio = testoDelFoglio(container, 0);
+    expect(foglio).toContain('punti:{"n":2}');
+    expect(foglio).not.toContain("puntiEsercizio");
+  });
 });

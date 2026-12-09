@@ -1507,6 +1507,7 @@
       "data": "Data",
       "esercizio": "Esercizio {n} – {titolo}",
       "punti": "{n, plural, one {# punto} other {# punti}}",
+      "puntiEsercizio": "{n, plural, one {{punti} punto} other {{punti} punti}}",
       "risposta": "Risposta:",
       "soluzioniTitolo": "Soluzioni per il docente",
       "svolgimento": "Svolgimento",

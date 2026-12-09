@@ -126,7 +126,14 @@ describe("datiStampaCompito — verifica", () => {
     tipo: "VERIFICA",
     modo: o.modo ?? "CLASSE",
     drawSeed: "semeC",
-    verifica: { numeriUguali: o.numeriUguali ?? false },
+    // Due blocchi da un esercizio: 2 punti il primo, 3,5 il secondo.
+    verifica: {
+      numeriUguali: o.numeriUguali ?? false,
+      layout: [
+        { quanti: 1, punti: 2, quantiPdp: 1, scelti: false, nonPerPdp: [] },
+        { quanti: 1, punti: 3.5, quantiPdp: 1, scelti: false, nonPerPdp: [] },
+      ],
+    },
     classe: {
       ...compito.classe,
       studenti: [...compito.classe.studenti, { studente: { id: "s3", name: "Carla Verdi", email: "c@x.it" } }],
@@ -149,8 +156,8 @@ describe("datiStampaCompito — verifica", () => {
     vi.mocked(prisma.compito.findUnique).mockResolvedValue(verifica({ numeriUguali: true }) as never);
     const dati = await datiStampaCompito("c1", "d1");
     const esercizi = [
-      { titolo: "Secondo", content: { n: 2 }, seme: "semeC:numeri:v2" },
-      { titolo: "Primo", content: { n: 1 }, seme: "semeC:numeri:v1" },
+      { titolo: "Secondo", content: { n: 2 }, seme: "semeC:numeri:v2", punti: 2 },
+      { titolo: "Primo", content: { n: 1 }, seme: "semeC:numeri:v1", punti: 3.5 },
     ];
     expect(dati?.esercizi).toEqual(esercizi);
     expect(dati?.verifica).toEqual({
@@ -172,14 +179,14 @@ describe("datiStampaCompito — verifica", () => {
       perStudente: true,
       nonEntrati: 1,
       fogli: [
-        { etichetta: "anna@x.it", nominativo: true, seme: "c1:s1", esercizi: [{ titolo: "Primo", content: { n: 1 }, seme: "t-a1" }] },
+        { etichetta: "anna@x.it", nominativo: true, seme: "c1:s1", esercizi: [{ titolo: "Primo", content: { n: 1 }, seme: "t-a1", punti: 3.5 }] },
         {
           etichetta: "Marco Rossi",
           nominativo: true,
           seme: "c1:s2",
           esercizi: [
-            { titolo: "Secondo", content: { n: 2 }, seme: "t-m2" },
-            { titolo: "Primo", content: { n: 1 }, seme: "t-m1" },
+            { titolo: "Secondo", content: { n: 2 }, seme: "t-m2", punti: 2 },
+            { titolo: "Primo", content: { n: 1 }, seme: "t-m1", punti: 3.5 },
           ],
         },
       ],
@@ -197,7 +204,9 @@ describe("datiStampaCompito — verifica", () => {
     expect(versioniDiTuttiGliStudenti).not.toHaveBeenCalled();
     expect(dati?.verifica?.perStudente).toBe(true);
     expect(dati?.verifica?.nonEntrati).toBe(2);
-    expect(dati?.verifica?.fogli.map((f) => [f.etichetta, f.esercizi?.map((e) => e.seme)])).toEqual([["Marco Rossi", ["t-m1", "t-m2"]]]);
+    expect(dati?.verifica?.fogli.map((f) => [f.etichetta, f.esercizi?.map((e) => [e.seme, e.punti])])).toEqual([
+      ["Marco Rossi", [["t-m1", 2], ["t-m2", 3.5]]],
+    ]);
   });
 
   it("nessuno entrato: nessun foglio, e tutti gli iscritti contati fra chi manca", async () => {

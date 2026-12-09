@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db/client";
 import type { ModoEstrazione } from "@prisma/client";
 import { haTitoloSulCompito } from "./compiti";
 import { semeNumeriUguali } from "./seme-numeri";
+import { posizioniDellaProva, type LayoutBlocco } from "./verifica-regole";
 import { versioniDiTuttiGliStudenti } from "./versioni-compito";
 
 /** Quante versioni si possono chiedere, oltre a "una per studente". */
@@ -36,6 +37,10 @@ export type EsercizioStampa = {
   /** Il seme esatto con cui caricare l'esercizio (quello del tentativo di
    * una verifica): se c'è vince su quello costruito dal foglio. */
   seme?: string;
+  /** Solo per una verifica: i punti dell'esercizio nel suo blocco del
+   * layout, quelli della correzione (`puntiCella`). Se ci sono, la stampa
+   * mostra questi accanto all'esercizio e non i punti del motore. */
+  punti?: number;
 };
 
 /** La stampa di una VERIFICA, com'è stata data online. */
@@ -109,7 +114,7 @@ export async function datiStampaCompito(compitoId: string, teacherId: string): P
     where: { id: compitoId },
     include: {
       batteria: { select: { name: true } },
-      verifica: { select: { numeriUguali: true } },
+      verifica: { select: { numeriUguali: true, layout: true } },
       classe: {
         select: {
           name: true,
@@ -127,7 +132,12 @@ export async function datiStampaCompito(compitoId: string, teacherId: string): P
   const base = { compitoId: compito.id, titolo: compito.batteria.name, classe: compito.classe.name, studenti };
 
   if (compito.tipo === "VERIFICA") {
-    const verifica = await stampaDellaVerifica(compito, studenti, compito.verifica?.numeriUguali ?? false);
+    const verifica = await stampaDellaVerifica(
+      compito,
+      studenti,
+      compito.verifica?.numeriUguali ?? false,
+      (compito.verifica?.layout ?? []) as LayoutBlocco[],
+    );
     const esercizi = verifica.perStudente ? [] : (verifica.fogli[0]?.esercizi ?? []);
     return { ...base, modo: compito.modo, esercizi, eserciziPerStudente: null, verifica };
   }
@@ -175,16 +185,22 @@ async function stampaDellaVerifica(
   compito: { id: string; modo: ModoEstrazione; drawSeed: string; drawnVersionIds: string[] },
   studenti: { id: string; nome: string }[],
   numeriUguali: boolean,
+  layout: LayoutBlocco[],
 ): Promise<StampaVerifica> {
+  // I punti di ogni posizione dell'estrazione, dal blocco del layout che la
+  // contiene: gli stessi su cui si riporta il punteggio del motore.
+  const puntiDi = new Map(posizioniDellaProva(layout, [], false).map((p) => [p.posizione, p.punti]));
   if (numeriUguali && compito.modo === "CLASSE") {
     const versioni = await prisma.esercizioVersione.findMany({
       where: { id: { in: compito.drawnVersionIds } },
       include: { esercizio: { select: { title: true } } },
     });
     const perId = new Map(versioni.map((v) => [v.id, v]));
-    const esercizi = compito.drawnVersionIds.flatMap((id): EsercizioStampa[] => {
+    const esercizi = compito.drawnVersionIds.flatMap((id, k): EsercizioStampa[] => {
       const v = perId.get(id);
-      return v ? [{ titolo: v.esercizio.title, content: v.content as unknown, seme: semeNumeriUguali(compito.drawSeed, id) }] : [];
+      return v
+        ? [{ titolo: v.esercizio.title, content: v.content as unknown, seme: semeNumeriUguali(compito.drawSeed, id), punti: puntiDi.get(k) }]
+        : [];
     });
     return { perStudente: false, nonEntrati: 0, fogli: [{ etichetta: "", nominativo: false, seme: `${compito.id}:verifica`, esercizi }] };
   }
@@ -226,7 +242,12 @@ async function stampaDellaVerifica(
       etichetta: p.student.name ?? p.student.email,
       nominativo: true,
       seme: `${compito.id}:${p.studentId}`,
-      esercizi: tentativi.map((t) => ({ titolo: t.versione.esercizio.title, content: t.versione.content as unknown, seme: t.seed })),
+      esercizi: tentativi.map((t) => ({
+        titolo: t.versione.esercizio.title,
+        content: t.versione.content as unknown,
+        seme: t.seed,
+        punti: puntiDi.get(versioni.indexOf(t.esercizioVersioneId)),
+      })),
     };
   }).sort((a, b) => a.etichetta.localeCompare(b.etichetta, "it"));
 
