@@ -9,7 +9,12 @@ vi.mock("next-intl", () => ({
   useLocale: () => "it",
 }));
 
+import { loadQuestion, type NumbasQuestionJSON } from "@savint/engine";
 import { VerificaStampabile } from "../verifica-stampabile";
+import { ContenutoHtml } from "@/components/esercizi/player/contenuto-html";
+import { costruisciParte } from "@/components/esercizi/player/risposta-attesa";
+import { opzioniMotore } from "@/lib/esercizi/opzioni-motore";
+import { contenutoPerVerifica } from "@/lib/esercizi/verifica-regole";
 
 // "Sconti successivi": una scelta singola e una risposta numerica.
 const { question } = JSON.parse(
@@ -118,5 +123,42 @@ describe("VerificaStampabile", () => {
     );
     expect(container.querySelectorAll("section.foglio")).toHaveLength(0);
     expect(screen.getByText("soluzioniTitolo").closest("section")!.innerHTML).toBe(attese);
+  });
+
+  it("verifica: col seme del tentativo stampa gli stessi numeri e lo stesso ordine delle risposte del player", () => {
+    // Come la domanda arriva allo studente in `entraNellaProva`: contenuto
+    // senza aiuti, caricato dal player col seme del tentativo così com'è.
+    const comeNelPlayer = (seed: string) => {
+      const q = loadQuestion(contenutoPerVerifica(question) as NumbasQuestionJSON, { seed, ...opzioniMotore("it") });
+      const scelta = costruisciParte(q.parts[0]!);
+      const html = (h: string) => render(<div><ContenutoHtml html={h} /></div>).container.firstElementChild!.innerHTML;
+      return { testo: html(q.statementHtml), scelte: (scelta.ordine ?? []).map((i) => html(scelta.scelte![i]!)) };
+    };
+    const stampato = (seme: string, semeFoglio: string) => {
+      const { container } = render(
+        <VerificaStampabile
+          titolo="Verifica"
+          classe="1A"
+          esercizi={[]}
+          fogli={[{ etichetta: "Anna", nominativo: true, seme: semeFoglio, esercizi: [{ ...esercizi[0]!, seme }] }]}
+          conSoluzioni={false}
+          locale="it"
+        />,
+      );
+      return container.querySelector("section.foglio")!.innerHTML;
+    };
+
+    const semi = ["9f1c2e4a-tentativo-uno", "4b7d0c3e-tentativo-due"];
+    const attesi = semi.map(comeNelPlayer);
+    expect(attesi[0]!.testo).not.toBe(attesi[1]!.testo);
+    semi.forEach((seme, k) => {
+      const foglio = stampato(seme, `c1:s${k}`);
+      expect(foglio).toContain(attesi[k]!.testo);
+      const posizioni = attesi[k]!.scelte.map((h) => foglio.indexOf(h));
+      expect(posizioni.every((p) => p >= 0)).toBe(true);
+      expect([...posizioni].sort((a, b) => a - b)).toEqual(posizioni);
+      // Il seme del foglio non conta: vince quello dell'esercizio.
+      expect(stampato(seme, "altro:foglio")).toBe(foglio);
+    });
   });
 });

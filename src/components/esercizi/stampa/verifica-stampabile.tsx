@@ -9,12 +9,12 @@ import { ScopeGrafici } from "@/components/esercizi/player/grafico-funzione";
 import { costruisciParte, RispostaAttesa } from "@/components/esercizi/player/risposta-attesa";
 import type { PartePubblica } from "@/components/esercizi/player/parti";
 import { opzioniMotore } from "@/lib/esercizi/opzioni-motore";
-import type { FoglioStampa } from "@/lib/esercizi/stampa";
+import type { EsercizioStampa, FoglioStampa } from "@/lib/esercizi/stampa";
 
 export interface VerificaStampabileProps {
   titolo: string;
   classe: string;
-  esercizi: { titolo: string; content: unknown }[];
+  esercizi: EsercizioStampa[];
   fogli: FoglioStampa[];
   conSoluzioni: boolean;
   /** Solo le soluzioni, senza i fogli per gli studenti: il PDF del docente. */
@@ -38,12 +38,15 @@ function haGiaLettera(html: string): boolean {
 }
 
 /** Ogni esercizio di un foglio ha il suo seme: lo stesso esercizio in due
- * versioni dà numeri diversi, e lo stesso foglio ristampato dà gli stessi. */
+ * versioni dà numeri diversi, e lo stesso foglio ristampato dà gli stessi.
+ * Un esercizio di una verifica porta il seme del tentativo (`e.seme`), che
+ * si usa tale e quale, come fa il player: stessi numeri, stesso ordine
+ * delle risposte che lo studente ha avuto online. */
 function caricaFoglio(foglio: FoglioStampa, esercizi: VerificaStampabileProps["esercizi"], locale: "it" | "en"): EsercizioCaricato[] {
   // Nel modo STUDENTE il foglio porta i suoi esercizi (le versioni del suo studente).
   return (foglio.esercizi ?? esercizi).map((e, i) => {
     try {
-      const domanda = loadQuestion(e.content as NumbasQuestionJSON, { seed: `${foglio.seme}:${i}`, ...opzioniMotore(locale) });
+      const domanda = loadQuestion(e.content as NumbasQuestionJSON, { seed: e.seme ?? `${foglio.seme}:${i}`, ...opzioniMotore(locale) });
       return { titolo: e.titolo, ok: true, domanda, parti: domanda.parts.map(costruisciParte) };
     } catch {
       return { titolo: e.titolo, ok: false };

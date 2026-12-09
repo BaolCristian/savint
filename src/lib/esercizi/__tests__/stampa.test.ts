@@ -1,12 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+// Solo letture: una scrittura qui fallirebbe (il metodo non c'è).
 vi.mock("@/lib/db/client", () => ({
-  prisma: { compito: { findUnique: vi.fn() }, esercizioVersione: { findMany: vi.fn() } },
+  prisma: {
+    compito: { findUnique: vi.fn() },
+    esercizioVersione: { findMany: vi.fn() },
+    provaVerifica: { findMany: vi.fn() },
+    estrazioneStudente: { findMany: vi.fn() },
+  },
 }));
 vi.mock("../compiti", () => ({ haTitoloSulCompito: vi.fn() }));
+vi.mock("../versioni-compito", () => ({ versioniDiTuttiGliStudenti: vi.fn() }));
 
 import { prisma } from "@/lib/db/client";
 import { haTitoloSulCompito } from "../compiti";
+import { versioniDiTuttiGliStudenti } from "../versioni-compito";
 import { datiStampaCompito, fogliDiStampa, leggiSceltaVersioni } from "../stampa";
 
 const compito = {
@@ -32,6 +40,9 @@ beforeEach(() => {
     { id: "v2", content: { n: 2 }, esercizio: { title: "Secondo" } },
   ] as never);
   vi.mocked(haTitoloSulCompito).mockReset().mockResolvedValue(true);
+  vi.mocked(prisma.provaVerifica.findMany).mockReset().mockResolvedValue([]);
+  vi.mocked(prisma.estrazioneStudente.findMany).mockReset().mockResolvedValue([]);
+  vi.mocked(versioniDiTuttiGliStudenti).mockReset();
 });
 
 describe("leggiSceltaVersioni", () => {
@@ -106,5 +117,102 @@ describe("datiStampaCompito", () => {
     vi.mocked(haTitoloSulCompito).mockResolvedValueOnce(false);
     expect(await datiStampaCompito("c1", "altro")).toBeNull();
     expect(prisma.esercizioVersione.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("datiStampaCompito — verifica", () => {
+  const verifica = (o: { modo?: "CLASSE" | "STUDENTE"; numeriUguali?: boolean } = {}) => ({
+    ...compito,
+    tipo: "VERIFICA",
+    modo: o.modo ?? "CLASSE",
+    drawSeed: "semeC",
+    verifica: { numeriUguali: o.numeriUguali ?? false },
+    classe: {
+      ...compito.classe,
+      studenti: [...compito.classe.studenti, { studente: { id: "s3", name: "Carla Verdi", email: "c@x.it" } }],
+    },
+  });
+  const tentativo = (versioneId: string, seed: string) => ({
+    esercizioVersioneId: versioneId,
+    seed,
+    versione: { content: { n: Number(versioneId.slice(1)) }, esercizio: { title: versioneId === "v1" ? "Primo" : "Secondo" } },
+  });
+  // Marco ha la prova completa; Anna ha «meno esercizi» (solo la posizione
+  // 1); Carla ha la riga delle misure ma non è ancora entrata.
+  const prove = [
+    { studentId: "s2", posizioni: [0, 1], student: { name: "Marco Rossi", email: "m@x.it" }, tentativi: [tentativo("v1", "t-m1"), tentativo("v2", "t-m2")] },
+    { studentId: "s1", posizioni: [1], student: { name: null, email: "anna@x.it" }, tentativi: [tentativo("v1", "t-a1")] },
+    { studentId: "s3", posizioni: [], student: { name: "Carla Verdi", email: "c@x.it" }, tentativi: [] },
+  ];
+
+  it("numeri uguali, modo CLASSE: un solo foglio comune col seme dei numeri uguali di ogni esercizio", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue(verifica({ numeriUguali: true }) as never);
+    const dati = await datiStampaCompito("c1", "d1");
+    const esercizi = [
+      { titolo: "Secondo", content: { n: 2 }, seme: "semeC:numeri:v2" },
+      { titolo: "Primo", content: { n: 1 }, seme: "semeC:numeri:v1" },
+    ];
+    expect(dati?.esercizi).toEqual(esercizi);
+    expect(dati?.verifica).toEqual({
+      perStudente: false,
+      nonEntrati: 0,
+      fogli: [{ etichetta: "", nominativo: false, seme: "c1:verifica", esercizi }],
+    });
+    expect(fogliDiStampa(dati!, { tipo: "file", quante: 3 })).toEqual(dati!.verifica!.fogli);
+    expect(fogliDiStampa(dati!, { tipo: "studenti" })).toEqual(dati!.verifica!.fogli);
+  });
+
+  it("numeri diversi: un foglio per studente entrato, coi suoi tentativi nel suo ordine e i loro semi", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue(verifica() as never);
+    vi.mocked(prisma.provaVerifica.findMany).mockResolvedValue(prove as never);
+    const dati = await datiStampaCompito("c1", "d1");
+    expect(prisma.provaVerifica.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { compitoId: "c1" } }));
+    expect(dati?.esercizi).toEqual([]);
+    expect(dati?.verifica).toEqual({
+      perStudente: true,
+      nonEntrati: 1,
+      fogli: [
+        { etichetta: "anna@x.it", nominativo: true, seme: "c1:s1", esercizi: [{ titolo: "Primo", content: { n: 1 }, seme: "t-a1" }] },
+        {
+          etichetta: "Marco Rossi",
+          nominativo: true,
+          seme: "c1:s2",
+          esercizi: [
+            { titolo: "Secondo", content: { n: 2 }, seme: "t-m2" },
+            { titolo: "Primo", content: { n: 1 }, seme: "t-m1" },
+          ],
+        },
+      ],
+    });
+    expect(fogliDiStampa(dati!, { tipo: "file", quante: 2 })).toEqual(dati!.verifica!.fogli);
+  });
+
+  it("modo STUDENTE: l'ordine viene dall'estrazione già salvata, senza crearne di nuove", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue(verifica({ modo: "STUDENTE", numeriUguali: true }) as never);
+    vi.mocked(prisma.provaVerifica.findMany).mockResolvedValue([
+      { studentId: "s2", posizioni: [0, 1], student: { name: "Marco Rossi", email: "m@x.it" }, tentativi: [tentativo("v2", "t-m2"), tentativo("v1", "t-m1")] },
+    ] as never);
+    vi.mocked(prisma.estrazioneStudente.findMany).mockResolvedValue([{ studentId: "s2", versionIds: ["v1", "v2"] }] as never);
+    const dati = await datiStampaCompito("c1", "d1");
+    expect(versioniDiTuttiGliStudenti).not.toHaveBeenCalled();
+    expect(dati?.verifica?.perStudente).toBe(true);
+    expect(dati?.verifica?.nonEntrati).toBe(2);
+    expect(dati?.verifica?.fogli.map((f) => [f.etichetta, f.esercizi?.map((e) => e.seme)])).toEqual([["Marco Rossi", ["t-m1", "t-m2"]]]);
+  });
+
+  it("nessuno entrato: nessun foglio, e tutti gli iscritti contati fra chi manca", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValue(verifica() as never);
+    const dati = await datiStampaCompito("c1", "d1");
+    expect(dati?.verifica).toEqual({ perStudente: true, nonEntrati: 3, fogli: [] });
+    expect(fogliDiStampa(dati!, { tipo: "studenti" })).toEqual([]);
+  });
+
+  it("non rende niente per una verifica ritirata o di un altro docente", async () => {
+    vi.mocked(prisma.compito.findUnique).mockResolvedValueOnce({ ...verifica(), ritiratoAt: new Date() } as never);
+    expect(await datiStampaCompito("c1", "d1")).toBeNull();
+    vi.mocked(prisma.compito.findUnique).mockResolvedValueOnce(verifica() as never);
+    vi.mocked(haTitoloSulCompito).mockResolvedValueOnce(false);
+    expect(await datiStampaCompito("c1", "altro")).toBeNull();
+    expect(prisma.provaVerifica.findMany).not.toHaveBeenCalled();
   });
 });
