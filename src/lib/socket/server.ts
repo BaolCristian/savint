@@ -967,6 +967,21 @@ export function setupSocketHandlers(io: TypedIO) {
         console.error("impostaSchermoIntero error:", err);
         return;
       }
+      // La partita è partita (o finita) durante il salvataggio: l'opzione non
+      // cambia più; il database torna al valore in memoria
+      if (game.phase !== "lobby" || games.get(game.sessionId) !== game) {
+        if (on !== game.schermoIntero) {
+          try {
+            await prisma.session.update({
+              where: { id: game.sessionId },
+              data: { schermoIntero: game.schermoIntero },
+            });
+          } catch (err) {
+            console.error("impostaSchermoIntero revert error:", err);
+          }
+        }
+        return;
+      }
       game.schermoIntero = on;
       io.to(room(game.sessionId)).emit("schermoIntero", { on });
       aggiornaOsservatori(io, game);
