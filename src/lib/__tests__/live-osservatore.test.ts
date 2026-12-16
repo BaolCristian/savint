@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   accumula,
+  accumulaDomanda,
   fotografia,
   applica,
   totale,
@@ -69,6 +70,21 @@ describe("accumula", () => {
   });
 });
 
+describe("accumulaDomanda", () => {
+  it("somma una domanda una volta sola anche se chiusa due volte", () => {
+    const prec = new Map<string, Cumulato>();
+    const righe = [{ playerName: "Ada", count: 2, totalMs: 3000 }];
+    let ultima = accumulaDomanda(prec, righe, 0, -1);
+    expect(ultima).toBe(0);
+    ultima = accumulaDomanda(prec, righe, 0, ultima);
+    expect(ultima).toBe(0);
+    expect(prec.get("Ada")).toEqual({ count: 2, totalMs: 3000, domande: 1 });
+    ultima = accumulaDomanda(prec, [{ playerName: "Ada", count: 1, totalMs: 500 }], 1, ultima);
+    expect(ultima).toBe(1);
+    expect(prec.get("Ada")).toEqual({ count: 3, totalMs: 3500, domande: 2 });
+  });
+});
+
 describe("fotografia", () => {
   it("esclude __host__, numera la domanda, zeri per gli assenti, ordine alfabetico", () => {
     const f = fotografia({
@@ -119,6 +135,20 @@ describe("fotografia", () => {
       domanda: { count: 2, totalMs: 900 },
       precedenti: { count: 1, totalMs: 10, domande: 1 },
     });
+  });
+
+  it("fuori dalla domanda ignora il registro (già sommato nei precedenti)", () => {
+    for (const fase of ["lobby", "between-questions", "ended"] as const) {
+      const f = fotografia({
+        ...base,
+        fase,
+        giocatori: [{ nome: "Ada", connesso: true, senzaSchermoIntero: false }],
+        registro: new Map([["Ada", { count: 2, totalMs: 900, awaySince: null }]]),
+        precedenti: new Map([["Ada", { count: 2, totalMs: 900, domande: 1 }]]),
+      });
+      expect(f.giocatori[0].domanda).toEqual({ count: 0, totalMs: 0 });
+      expect(f.giocatori[0].precedenti).toEqual({ count: 2, totalMs: 900, domande: 1 });
+    }
   });
 });
 

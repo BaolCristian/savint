@@ -42,7 +42,26 @@ export function accumula(prec: Map<string, Cumulato>, righe: RigaPresenza[]): vo
   }
 }
 
-/** Scatta la fotografia della partita; il giocatore `__host__` (il docente) non compare. */
+/**
+ * Somma la domanda `indice` nel cumulato solo se non è già stata sommata
+ * (`giaAccumulata`): la chiusura di una domanda può arrivare due volte.
+ * Restituisce l'indice dell'ultima domanda sommata.
+ */
+export function accumulaDomanda(
+  prec: Map<string, Cumulato>,
+  righe: RigaPresenza[],
+  indice: number,
+  giaAccumulata: number,
+): number {
+  if (indice === giaAccumulata) return giaAccumulata;
+  accumula(prec, righe);
+  return indice;
+}
+
+/**
+ * Scatta la fotografia della partita; il giocatore `__host__` (il docente) non compare.
+ * Il registro conta solo durante la domanda: dopo è già sommato nei precedenti.
+ */
 export function fotografia(i: {
   fase: StatoOsservatore["fase"];
   indiceDomanda: number;
@@ -58,7 +77,7 @@ export function fotografia(i: {
   const giocatori = i.giocatori
     .filter((g) => g.nome !== "__host__")
     .map((g): GiocatoreOsservato => {
-      const p = i.registro.get(g.nome);
+      const p = i.fase === "in-question" ? i.registro.get(g.nome) : undefined;
       return {
         nome: g.nome,
         connesso: g.connesso,

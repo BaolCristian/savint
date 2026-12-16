@@ -13,7 +13,7 @@ import {
 } from "@/lib/live-presenza";
 import { salvaPresenze } from "@/lib/live-presenza-db";
 import {
-  accumula,
+  accumulaDomanda,
   fotografia,
   motivoDa,
   type Cumulato,
@@ -108,6 +108,8 @@ interface GameState {
   fuori: Map<string, FuoriOra>;
   /** Uscite delle domande già chiuse, sommate per giocatore (per l'osservatore) */
   presenzePrecedenti: Map<string, Cumulato>;
+  /** Indice dell'ultima domanda già sommata in presenzePrecedenti (-1: nessuna) */
+  domandaAccumulata: number;
 }
 
 const games = new Map<string, GameState>(); // keyed by sessionId
@@ -158,9 +160,7 @@ function scattaFotografia(io: TypedIO, game: GameState): StatoOsservatore {
       senzaSchermoIntero: false,
     })),
     risposte: game.answeredBy,
-    // A domanda chiusa il registro è già sommato nei precedenti (chiudiPresenze)
-    // e resta in memoria fino alla domanda dopo: passarlo lo conterebbe due volte
-    registro: game.phase === "in-question" ? game.presenze : new Map(),
+    registro: game.presenze,
     fuori: game.fuori,
     precedenti: game.presenzePrecedenti,
   });
@@ -462,6 +462,7 @@ export function setupSocketHandlers(io: TypedIO) {
             presenze: new Map(),
             fuori: new Map(),
             presenzePrecedenti: new Map(),
+            domandaAccumulata: -1,
           });
         }
 
@@ -697,7 +698,15 @@ export function setupSocketHandlers(io: TypedIO) {
       // await, so a second message sent together with the first stops here.
       if (game.answeredBy.has(currentPlayerName)) return;
       game.answeredBy.add(currentPlayerName);
-      segnaTornato(game.presenze, currentPlayerName, Date.now());
+      const rispostaAt = Date.now();
+      segnaTornato(game.presenze, currentPlayerName, rispostaAt);
+      if (game.fuori.delete(currentPlayerName)) {
+        io.to(stanzaOsservatori(game.sessionId)).emit("eventoOsservatore", {
+          tipo: "rientro",
+          nome: currentPlayerName,
+          at: rispostaAt,
+        });
+      }
 
       // Already in the database (e.g. answered before a server restart)
       const existingAnswer = await prisma.answer.findUnique({
@@ -1358,6 +1367,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
         if (g.players.size === 0) {
           games.delete(sessionId);
+          io.to(stanzaOsservatori(sessionId)).emit("fineOsservazione");
         }
       }, RECONNECT_GRACE_PERIOD_MS);
 
@@ -1418,7 +1428,13 @@ async function buildFinalLeaderboard(game: GameState) {
 /** Fine domanda: chiude gli intervalli aperti e salva il registro (non nelle sessioni di prova). */
 function chiudiPresenze(game: GameState, questionId: string) {
   chiudiTutti(game.presenze, Date.now());
-  accumula(game.presenzePrecedenti, righe(game.presenze));
+  // Una domanda si somma una volta sola: runShowResults può arrivare due volte
+  game.domandaAccumulata = accumulaDomanda(
+    game.presenzePrecedenti,
+    righe(game.presenze),
+    game.currentQuestionIndex,
+    game.domandaAccumulata,
+  );
   game.fuori.clear();
   if (!game.isTest) {
     void salvaPresenze(prisma, game.sessionId, questionId, righe(game.presenze));
