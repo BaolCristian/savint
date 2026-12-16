@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { ANSWER_TILES, CONFETTI_COLORS, GAME, PODIUM_TIMELINE } from "@/lib/game-theme";
 import { useSocket } from "@/lib/socket/client";
 import { usePresenza } from "./usa-presenza";
+import { useSchermoIntero } from "./usa-schermo-intero";
+import { useSorveglianza } from "@/components/esercizi/verifica/usa-sorveglianza";
 import { fetchCustomEmoticons, buildCategories, randomEmoji, isCustomAvatar } from "@/lib/emoji-avatars";
 import { useSearchParams } from "next/navigation";
 import { withBasePath } from "@/lib/base-path";
 import { playCorrect, playWrong, playTick, playTimeUp, setMuted } from "@/lib/sounds";
-import { UserX, Pencil } from "lucide-react";
+import { UserX, Pencil, Maximize } from "lucide-react";
 import { TimerRing } from "@/components/live/timer-ring";
 import { SiteFooter } from "@/components/site-footer";
 import type {
@@ -26,6 +28,9 @@ import type {
   PointsBreakdown,
 } from "@/types";
 import type { QuestionType } from "@prisma/client";
+import type { MotivoUscita } from "@/lib/live-osservatore";
+// Solo il tipo: prova-verifica.ts legge il database e non entra nel bundle.
+import type { EventoInput } from "@/lib/esercizi/prova-verifica";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -285,6 +290,25 @@ function AvatarDisplay({ avatar, className }: { avatar: string; className?: stri
 /*  PlayerView                                                         */
 /* ------------------------------------------------------------------ */
 
+/** Il motivo dell'uscita, dalla sorveglianza degli esercizi a quello di `ps` */
+const MOTIVO_PS: Record<NonNullable<EventoInput["motivo"]>, MotivoUscita> = {
+  SCHERMO_INTERO: "schermo",
+  SCHEDA: "scheda",
+  FOCUS: "focus",
+};
+
+/**
+ * La sorveglianza degli esercizi per UNA domanda: non disegna niente. Va
+ * montata con `key` = indice della domanda, così riparte da capo a ogni
+ * domanda anche quando la fase resta "question" (chi non risponde non
+ * riceve il riscontro e passa dritto alla domanda dopo): un episodio
+ * rimasto aperto non nasconde le uscite delle domande seguenti.
+ */
+function SorveglianzaDomanda({ attiva, onEvento }: { attiva: boolean; onEvento: (e: EventoInput) => void }) {
+  useSorveglianza({ attiva, scartoMs: 0, onEvento });
+  return null;
+}
+
 interface PlayerViewProps {
   testMode?: boolean;
   testPin?: string;
@@ -312,6 +336,13 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
   const [podiumRevealed, setPodiumRevealed] = useState(true);
   /** True once the first question has started: the name is then fixed */
   const [gameStarted, setGameStarted] = useState(false);
+  /** Opzione del docente «risposte a schermo intero» per questa partita */
+  const [schermoIntero, setSchermoIntero] = useState(false);
+  /** Ogni (ri)annuncio del server con l'opzione accesa: si ridice `sf` */
+  const [annuncioSchermo, setAnnuncioSchermo] = useState(0);
+  /** Il browser ha rifiutato lo schermo intero a un clic: sorvegliato come
+   * un dispositivo che non ce l'ha, finché non ci entra davvero */
+  const [schermoRifiutato, setSchermoRifiutato] = useState(false);
   /** Edit panel in the waiting room: draft name and picture */
   const [editing, setEditing] = useState(false);
   const [draftAvatar, setDraftAvatar] = useState("");
@@ -418,7 +449,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     // (Matching playerJoined by name missed a name with a trailing space —
     // the server stores it trimmed — and a retry, which the server announces
     // as playerReconnected.)
-    const onGameState = (data: { sessionId: string; status?: string; playerToken?: string }) => {
+    const onGameState = (data: { sessionId: string; status?: string; playerToken?: string; schermoIntero?: boolean }) => {
       const joinedName = joinedNameRef.current || name;
       // Save identity for reconnection (not in the teacher's test panel)
       if (!testMode && data.sessionId && joinedName) {
@@ -432,6 +463,9 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
       // Set both ways: a new game entered from the same page (after
       // "play again") starts in its waiting room, where the name is free.
       setGameStarted(data.status === "IN_PROGRESS");
+      setSchermoIntero(data.schermoIntero === true);
+      // Anche dopo un riavvio del server, che non sa più chi non può
+      if (data.schermoIntero === true) setAnnuncioSchermo((n) => n + 1);
       setError(null);
       setPhase((p) => (p === "join" ? "waiting" : p));
     };
@@ -442,8 +476,11 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
       totalQuestions: number;
       phase: "waiting" | "question" | "feedback";
       playerAvatar?: string;
+      schermoIntero?: boolean;
     }) => {
       setError(null);
+      setSchermoIntero(data.schermoIntero === true);
+      if (data.schermoIntero === true) setAnnuncioSchermo((n) => n + 1);
       // A reloaded page picked a new random picture: put back the real one
       if (data.playerAvatar) setAvatar(data.playerAvatar);
       if (data.currentQuestion !== undefined) setGameStarted(true);
@@ -501,6 +538,11 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
       setMuted(muted);
     };
 
+    // Il docente accende o spegne l'opzione in sala d'attesa
+    const onSchermoIntero = ({ on }: { on: boolean }) => {
+      setSchermoIntero(on === true);
+    };
+
     socket.on("sessionError", onSessionError);
     socket.on("renameSuccess", onRenameSuccess);
     socket.on("kicked", onKicked);
@@ -513,6 +555,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     socket.on("gameCancelled", onGameCancelled);
     socket.on("gameOver", onGameOver);
     socket.on("muteChanged", onMuteChanged);
+    socket.on("schermoIntero", onSchermoIntero);
 
     return () => {
       socket.off("sessionError", onSessionError);
@@ -527,6 +570,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
       socket.off("gameCancelled", onGameCancelled);
       socket.off("gameOver", onGameOver);
       socket.off("muteChanged", onMuteChanged);
+      socket.off("schermoIntero", onSchermoIntero);
     };
   }, [socket, name, pin, testMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -625,6 +669,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     clearSaved();
     setPhase("join");
     setGameStarted(false);
+    setSchermoIntero(false);
     setPin("");
     setName("");
     setQuestionData(null);
@@ -633,11 +678,95 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     setPodium(null);
   }, [socket, t]);
 
+  /* ---------- schermo intero (opzione del docente) ---------- */
+
+  // Nella modalità di prova del docente l'opzione non vale
+  const conSchermoIntero = schermoIntero && !testMode;
+  const schermo = useSchermoIntero();
+
+  // Il server sa se questo browser può andare a schermo intero: detto quando
+  // l'opzione si accende (di nuovo, se la si riaccende) e a ogni gameState o
+  // rejoinSuccess che la annuncia accesa (un server riavviato l'ha scordato)
+  useEffect(() => {
+    if (conSchermoIntero) socket?.emit("sf", { ok: schermo.supportato && !schermoRifiutato });
+  }, [conSchermoIntero, annuncioSchermo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Un clic chiede lo schermo intero, una volta sola. Se il browser rifiuta
+  // (browser gestiti, webview, criteri della scuola) non si blocca lo
+  // studente: niente sovrapposizione, il docente vede «senza schermo
+  // intero» e da qui in poi valgono scheda e focus, come senza l'API.
+  const chiediSchermo = async () => {
+    if (await schermo.entra()) return;
+    setSchermoRifiutato(true);
+    socket?.emit("sf", { ok: false });
+    // L'uscita aperta a inizio domanda per lo schermo mancato si chiude:
+    // lo studente è qui, ha appena cliccato
+    if (phase === "question") socket?.emit("ps", { on: true });
+  };
+
+  // Se poi ci entra davvero, tutto torna come per gli altri
+  useEffect(() => {
+    if (!schermoRifiutato) return;
+    const suSchermo = () => {
+      if (document.fullscreenElement == null) return;
+      setSchermoRifiutato(false);
+      if (conSchermoIntero) socket?.emit("sf", { ok: true });
+    };
+    document.addEventListener("fullscreenchange", suSchermo);
+    return () => document.removeEventListener("fullscreenchange", suSchermo);
+  }, [schermoRifiutato, conSchermoIntero, socket]);
+
+  // Al podio e fuori dalla partita si lascia lo schermo intero, ma solo se
+  // l'opzione era accesa in questa partita: spenta, tutto come prima
+  const opzioneUsataRef = useRef(false);
+  useEffect(() => {
+    if (conSchermoIntero) opzioneUsataRef.current = true;
+  }, [conSchermoIntero]);
+  const finePartita = phase === "podium" || phase === "join" || phase === "cancelled" || phase === "kicked";
+  useEffect(() => {
+    if (!finePartita || !opzioneUsataRef.current) return;
+    opzioneUsataRef.current = false;
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    } catch {
+      // Niente schermo intero da lasciare.
+    }
+  }, [finePartita]);
+
+  // Opzione spenta (o schermo intero rifiutato dal browser): la presenza come
+  // sempre; accesa: la sorveglianza degli esercizi (`SorveglianzaDomanda`,
+  // nella schermata della domanda), che sa anche dello schermo intero. Una
+  // sola delle due è attiva.
+  const sorveglianzaSchermo = conSchermoIntero && !schermoRifiutato;
   usePresenza(
-    phase === "question" && !submitted && !testMode,
+    phase === "question" && !testMode && !sorveglianzaSchermo,
     (on) => socket?.emit("ps", { on }),
     questionData?.questionIndex,
   );
+  // Il server data l'uscita a quando riceve `ps`, non all'`at` dell'evento:
+  // un'uscita per FOCUS (vista dopo i 2 s di tolleranza) risulta così circa
+  // 2 s più corta che nella verifica.
+  const inviaEvento = (e: EventoInput) => {
+    if (e.tipo === "RIENTRO") socket?.emit("ps", { on: true });
+    else socket?.emit("ps", { on: false, m: e.motivo ? MOTIVO_PS[e.motivo] : undefined });
+  };
+
+  // Partita avviata: oltre la sala d'attesa, prima del podio
+  const inPartita =
+    phase === "countdown" || phase === "question" || phase === "feedback" || (phase === "waiting" && gameStarted);
+  // Solo lo schermo intero mancato la mostra: scheda o focus persi no
+  const fuoriDalloSchermo = sorveglianzaSchermo && inPartita && schermo.supportato && !schermo.attivo ? (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="fuori-titolo" className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-center text-card-foreground shadow-xl">
+        <Maximize aria-hidden="true" className="mx-auto size-10 text-brand-orange-text" />
+        <h2 id="fuori-titolo" className="text-xl font-bold">{t("fullscreenOutTitle")}</h2>
+        <p className="text-base text-foreground/85">{t("fullscreenOutBody")}</p>
+        <button type="button" className="h-12 w-full rounded-xl text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90" onClick={() => void chiediSchermo()}>
+          {t("fullscreenBack")}
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   /* ---------- render phases ---------- */
 
@@ -866,7 +995,12 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
   ) : null;
 
   if (phase === "countdown") {
-    return <PlayerCountdownScreen onComplete={() => setPhase("question")} />;
+    return (
+      <>
+        <PlayerCountdownScreen onComplete={() => setPhase("question")} />
+        {fuoriDalloSchermo}
+      </>
+    );
   }
 
   if (phase === "waiting") {
@@ -968,6 +1102,24 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
         <p className="text-base sm:text-lg lg:text-xl text-brand-blue">
           {gameStarted ? t("waitingNextQuestion") : t("waitingForStart")}
         </p>
+        {conSchermoIntero && !gameStarted && (
+          <div className="mt-4 flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl bg-white/90 p-4 shadow-lg">
+            <p className="flex items-center gap-2 font-semibold text-brand-ink">
+              <Maximize aria-hidden="true" className="size-5 text-brand-orange-text" />
+              {t("fullscreenNotice")}
+            </p>
+            {schermo.supportato && !schermo.attivo && !schermoRifiutato && (
+              <button
+                type="button"
+                onClick={() => void chiediSchermo()}
+                className="h-11 w-full rounded-xl bg-brand-blue-strong text-white font-bold hover:bg-brand-blue-strong/90 transition-colors"
+              >
+                {t("fullscreenEnter")}
+              </button>
+            )}
+          </div>
+        )}
+        {fuoriDalloSchermo}
       </div>
     );
   }
@@ -978,6 +1130,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
         {reconnectionBanner}
         {pinBadge()}
         {leaveButton()}
+        <SorveglianzaDomanda key={questionData.questionIndex} attiva={sorveglianzaSchermo} onEvento={inviaEvento} />
         {/* Header */}
         <div className="mb-1 sm:mb-2 flex items-center justify-between">
           <span className="text-xs sm:text-sm lg:text-base font-medium text-gray-400">
@@ -1069,6 +1222,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
             />
           </div>
         )}
+        {fuoriDalloSchermo}
       </div>
     );
   }
@@ -1179,6 +1333,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
             <AvatarDisplay avatar={avatar} className={isCustomAvatar(avatar) ? "w-10 h-10 sm:w-12 sm:h-12" : "text-2xl sm:text-3xl"} />
           </div>
         </div>
+        {fuoriDalloSchermo}
       </div>
     );
   }
@@ -1211,6 +1366,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     const handlePlayAgain = () => {
       setPhase("join");
       setGameStarted(false);
+      setSchermoIntero(false);
       setPin("");
       setQuestionData(null);
       setFeedback(null);

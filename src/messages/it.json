@@ -351,6 +351,8 @@
     "mySessions": "Le mie sessioni",
     "noSessions": "Nessuna sessione ancora. Avvia un quiz per creare una sessione!",
     "rejoin": "Rientra nella sessione",
+    "rejoinConfirmTitle": "Rientrare nel quiz?",
+    "rejoinConfirmBody": "Prenderai il controllo del quiz su questo computer",
     "lobby": "Lobby",
     "inProgress": "In corso",
     "finished": "Terminata",
@@ -449,6 +451,8 @@
     "kickConfirmTitle": "Espellere {name}?",
     "kickConfirmDescription": "Il giocatore verrà rimosso dalla sessione e non potrà rientrare con lo stesso nome.",
     "kickConfirmAction": "Espelli",
+    "fullscreenOption": "Risposte a schermo intero",
+    "fullscreenOptionHelp": "Chi esce dallo schermo intero viene segnalato",
     "kickDuringQuestion": "Attendi la fine della domanda per espellere",
     "kickedTitle": "Sei stato rimosso dalla sessione",
     "kickedSubtitle": "Il docente ti ha rimosso da questo quiz.",
@@ -535,7 +539,12 @@
     "teacherLoginPrompt": "Sei un docente?",
     "teacherLoginAction": "Accedi",
     "exercisesPrompt": "Hai esercizi da svolgere?",
-    "exercisesAction": "Vai agli esercizi"
+    "exercisesAction": "Vai agli esercizi",
+    "fullscreenNotice": "Questo quiz si gioca a schermo intero",
+    "fullscreenEnter": "Entra a schermo intero",
+    "fullscreenOutTitle": "Sei uscito dallo schermo intero — rientra",
+    "fullscreenOutBody": "L'uscita è stata registrata. Il quiz continua e il tempo scorre.",
+    "fullscreenBack": "Rientra"
   },
   "legal": {
     "termsTitle": "Accettazione delle condizioni di utilizzo",

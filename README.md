@@ -55,6 +55,8 @@ SAVINT brings three tools for the classroom into one place: **live quizzes** tha
 - **Player reconnection**: players who switch apps or lose connection can automatically rejoin within 2 minutes
 - **Session management**: teachers can rejoin active sessions and terminate them from the dashboard; sessions auto-expire after a configurable timeout (default 2 hours)
 - **Time away from the page**: in live quizzes the session detail shows, per player and per question, how often and for how long a student left the quiz page while a question was open
+- **Live view of who left the page**: while the quiz runs on the classroom screen, the teacher can open the session detail on a second computer and see, within a second, who is away from the quiz page right now (with a running timer), who left earlier and who has answered; this data never reaches the students or the projected screen
+- **Fullscreen answers (optional)**: a switch in the lobby asks students to play in fullscreen; leaving fullscreen is reported like any other exit and the student gets a one-tap "Back to fullscreen" prompt (nothing is blocked or penalised); devices that cannot go fullscreen, such as iPhones, are flagged to the teacher
 - **Remove disruptive players**: during the lobby, the teacher can kick a player from the session; the kicked nickname is blocked from rejoining that session
 - **Content moderation**: report system, admin review panel, quiz suspension
 - **Responsive**: optimized for interactive whiteboards (teacher) and phones (students)

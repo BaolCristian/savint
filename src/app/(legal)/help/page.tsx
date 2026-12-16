@@ -80,7 +80,11 @@ export default function HelpPage() {
         <strong>Uscite dalla scheda</strong> dice quante volte e per quanto
         tempo ogni giocatore ha lasciato la pagina del quiz mentre una domanda
         era aperta. È un&apos;indicazione, non una prova: basta una notifica o
-        un cambio di app per farla scattare.
+        un cambio di app per farla scattare. Durante il quiz puoi seguire le
+        uscite dal vivo aprendo la pagina della sessione su un secondo
+        computer. Se in sala d&apos;attesa accendi l&apos;opzione{" "}
+        <strong>Risposte a schermo intero</strong>, vengono segnalati anche
+        gli studenti che escono dallo schermo intero.
       </p>
 
       <h3>Importazione quiz</h3>

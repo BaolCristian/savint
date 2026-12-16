@@ -291,6 +291,7 @@ model Session {
   pin       String        @unique
   status    SessionStatus @default(LOBBY)
   isTest    Boolean       @default(false)
+  schermoIntero Boolean     @default(false)
   startedAt DateTime?
   endedAt   DateTime?
   createdAt DateTime      @default(now())

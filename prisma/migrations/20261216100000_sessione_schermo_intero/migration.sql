@@ -1,0 +1,1 @@
+ALTER TABLE "Session" ADD COLUMN "schermoIntero" BOOLEAN NOT NULL DEFAULT false;

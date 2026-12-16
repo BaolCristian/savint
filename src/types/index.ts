@@ -1,4 +1,5 @@
 import type { QuestionType } from "@prisma/client";
+import type { EventoOsservatore, MotivoUscita, StatoOsservatore } from "@/lib/live-osservatore";
 
 // Question option schemas per type
 export type MultipleChoiceOptions = {
@@ -104,6 +105,8 @@ export interface ServerToClientEvents {
     phase: "waiting" | "question" | "feedback";
     /** The picture the player had: a reloaded page has forgotten it */
     playerAvatar?: string;
+    /** Il docente chiede le risposte a schermo intero */
+    schermoIntero?: boolean;
   }) => void;
   questionStart: (data: {
     questionIndex: number;
@@ -171,6 +174,8 @@ export interface ServerToClientEvents {
     sessionId: string;
     /** Secret for this player: needed to rejoin or reclaim the name */
     playerToken?: string;
+    /** Il docente chiede le risposte a schermo intero */
+    schermoIntero?: boolean;
   }) => void;
   muteChanged: (data: { muted: boolean }) => void;
   /** The host cancelled the game: nothing is kept */
@@ -178,6 +183,14 @@ export interface ServerToClientEvents {
   kicked: (data: { reason: "host" }) => void;
   playerRenamed: (data: { oldName: string; newName: string; playerAvatar?: string }) => void;
   renameSuccess: (data: { newName: string }) => void;
+  /** Solo all'osservatore: fotografia completa della partita */
+  statoOsservatore: (data: StatoOsservatore) => void;
+  /** Solo all'osservatore: uscita, rientro o risposta di un giocatore */
+  eventoOsservatore: (data: EventoOsservatore) => void;
+  /** Partita finita o annullata. */
+  fineOsservazione: () => void;
+  /** Opzione «risposte a schermo intero» cambiata dal docente (a tutta la stanza) */
+  schermoIntero: (data: { on: boolean }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -206,5 +219,11 @@ export interface ClientToServerEvents {
   /** Host only: stop the game and delete it with all its answers */
   cancelGame: () => void;
   /** Presenza del giocatore durante la domanda */
-  ps: (data: { on: boolean }) => void;
+  ps: (data: { on: boolean; m?: MotivoUscita }) => void;
+  /** Osservatore in sola lettura (secondo computer del docente) */
+  osserva: (data: { sessionId: string; token: string }) => void;
+  /** Solo docente, solo in sala d'attesa. */
+  impostaSchermoIntero: (data: { on: boolean }) => void;
+  /** Il giocatore dice se il suo browser può andare a schermo intero. */
+  sf: (data: { ok: boolean }) => void;
 }

@@ -11,7 +11,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { redirect } from "next/navigation";
 import { ExportButtons } from "@/components/session/export-buttons";
-import Link from "next/link";
 import { TerminateButton } from "@/components/session/terminate-button";
 import { DeleteSessionButton } from "@/components/session/delete-session-button";
 import {
@@ -26,6 +25,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { SessionStatsCharts } from "@/components/stats/session-stats-charts";
 import { daSegnalare, riepilogoPerGiocatore, soloPresenze } from "@/lib/live-presenza";
 import { testiPresenza } from "@/lib/live-presenza-testi";
+import { createObserverToken } from "@/lib/socket/host-token";
+import { PannelloDalVivo } from "@/components/live/pannello-dal-vivo";
+import { RientraButton } from "./rientra-button";
 
 export default async function SessionDetailPage({
   params,
@@ -36,7 +38,8 @@ export default async function SessionDetailPage({
   const t = await getTranslations("sessions");
   const tc = await getTranslations("common");
   const tq = await getTranslations("questionEditor");
-  const tp = testiPresenza(await getLocale());
+  const locale = await getLocale();
+  const tp = testiPresenza(locale);
   const authSession = await auth();
   if (!authSession?.user?.id) redirect("/api/auth/signin");
 
@@ -54,6 +57,11 @@ export default async function SessionDetailPage({
   });
 
   if (!session) notFound();
+
+  // Il gettone dell'osservatore solo dopo il controllo di proprietà, e solo
+  // finché il quiz è aperto.
+  const dalVivo = session.status === "LOBBY" || session.status === "IN_PROGRESS";
+  const gettoneOsservatore = dalVivo ? createObserverToken(session.id) : null;
 
   // --- Compute stats ---
   const answers = session.answers;
@@ -192,6 +200,14 @@ export default async function SessionDetailPage({
     IMAGE_HOTSPOT: tq("imageHotspot"),
   };
 
+  const etichetta = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold";
+  /** Colore delle uscite: verde nessuna, giallo sotto la soglia, rosso oltre. */
+  function coloreUscite(presenza: { domande: number; totalMs: number } | undefined) {
+    if (!presenza) return "bg-green-100 text-green-600 dark:bg-green-950/40 dark:text-green-400";
+    if (daSegnalare(presenza)) return "bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-400";
+    return "bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400";
+  }
+
   const statusColors: Record<string, string> = {
     LOBBY: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
     IN_PROGRESS: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
@@ -218,6 +234,11 @@ export default async function SessionDetailPage({
             <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusColors[session.status] ?? ""}`}>
               {statusLabel[session.status] ?? session.status}
             </span>
+            {session.schermoIntero && (
+              <span className={`${etichetta} bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300`}>
+                {tp.schermoInteroSi}
+              </span>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
             PIN {session.pin} &middot; {session.createdAt.toLocaleDateString("it-IT", {
@@ -233,13 +254,7 @@ export default async function SessionDetailPage({
         <div className="flex flex-wrap gap-2 items-center">
           {(session.status === "LOBBY" || session.status === "IN_PROGRESS") && (
             <>
-              <Link
-                href={`/live/host/${session.id}`}
-                target="_blank"
-                className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded-lg transition-all text-sm"
-              >
-                {t("rejoin")}
-              </Link>
+              <RientraButton sessionId={session.id} />
               <TerminateButton sessionId={session.id} />
             </>
           )}
@@ -247,6 +262,10 @@ export default async function SessionDetailPage({
           <DeleteSessionButton sessionId={session.id} redirectToList />
         </div>
       </div>
+
+      {gettoneOsservatore && (
+        <PannelloDalVivo sessionId={session.id} token={gettoneOsservatore} locale={locale} />
+      )}
 
       {/* ================================================================ */}
       {/*  KPI CARDS                                                       */}
@@ -418,16 +437,16 @@ export default async function SessionDetailPage({
                         <TableCell className="text-right pr-4 text-xs tabular-nums whitespace-nowrap">
                           {presenza ? (
                             <>
-                              <span className={daSegnalare(presenza) ? "font-semibold text-amber-600 dark:text-amber-400" : ""}>
+                              <span className={`${etichetta} ${coloreUscite(presenza)}`}>
                                 {daSegnalare(presenza) && "⚠ "}
                                 {tp.volte(presenza.count)} · {tp.durata(presenza.totalMs)}
                               </span>
-                              <span className="block text-[11px] text-muted-foreground">
+                              <span className="block mt-0.5 text-[11px] text-muted-foreground">
                                 {tp.inDomande(presenza.domande, totalQuestions)} · {tp.giusteDopo(presenza.giusteDopo, presenza.domande)}
                               </span>
                             </>
                           ) : (
-                            <span className="text-muted-foreground">—</span>
+                            <span className={`${etichetta} ${coloreUscite(undefined)}`}>—</span>
                           )}
                         </TableCell>
                       </TableRow>
@@ -485,13 +504,14 @@ export default async function SessionDetailPage({
                       <TableRow className="hover:bg-transparent">
                         <TableCell />
                         <TableCell colSpan={4} className="pt-0 pr-4 text-xs text-muted-foreground whitespace-normal">
-                          <span className="font-medium">{tp.perDomanda}:</span>{" "}
-                          {q.presenze.map((p, i) => (
-                            <span key={p.playerName}>
-                              {i > 0 && ", "}
-                              {p.playerName} ({tp.volte(p.count)} · {tp.durata(p.totalMs)})
-                            </span>
-                          ))}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium">{tp.perDomanda}:</span>
+                            {q.presenze.map((p) => (
+                              <span key={p.playerName} className={`${etichetta} bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400`}>
+                                {p.playerName} · {tp.volte(p.count)} · {tp.durata(p.totalMs)}
+                              </span>
+                            ))}
+                          </div>
                         </TableCell>
                       </TableRow>
                     )}

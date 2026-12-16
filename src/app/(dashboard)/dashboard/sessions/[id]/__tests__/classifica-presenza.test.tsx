@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
 // Classifica del dettaglio sessione: chi compare solo nelle presenze va in
@@ -17,8 +17,15 @@ vi.mock("@/components/session/export-buttons", () => ({ ExportButtons: () => nul
 vi.mock("@/components/session/terminate-button", () => ({ TerminateButton: () => null }));
 vi.mock("@/components/session/delete-session-button", () => ({ DeleteSessionButton: () => null }));
 vi.mock("@/components/stats/session-stats-charts", () => ({ SessionStatsCharts: () => null }));
+vi.mock("../rientra-button", () => ({ RientraButton: () => null }));
+vi.mock("@/components/live/pannello-dal-vivo", () => ({
+  PannelloDalVivo: (p: { sessionId: string; token: string; locale: string }) => (
+    <div data-testid="pannello" data-session={p.sessionId} data-token={p.token} data-locale={p.locale} />
+  ),
+}));
+vi.stubEnv("AUTH_SECRET", "segreto-di-prova");
 
-const sessione = {
+const sessione: { status: string } & Record<string, unknown> = {
   id: "s1",
   pin: "123456",
   status: "FINISHED",
@@ -98,5 +105,95 @@ describe("colonna delle uscite nella classifica", () => {
     expect(cella("Elena").textContent).toContain("3 volte · 3 s");
     expect(cella("Elena").textContent).not.toContain("⚠");
     expect(cella("Anna").textContent).not.toContain("⚠");
+  });
+});
+
+describe("pannello dal vivo", () => {
+  afterEach(() => {
+    sessione.status = "FINISHED";
+  });
+
+  it("con la sessione in corso rende il pannello con l'id e un gettone", async () => {
+    sessione.status = "IN_PROGRESS";
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    const pannello = screen.getByTestId("pannello");
+    expect(pannello.getAttribute("data-session")).toBe("s1");
+    expect(pannello.getAttribute("data-token")).toMatch(/^[0-9a-f]{64}$/);
+    expect(pannello.getAttribute("data-locale")).toBe("it");
+  });
+
+  it("anche in attesa (LOBBY)", async () => {
+    sessione.status = "LOBBY";
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(screen.getByTestId("pannello")).toBeTruthy();
+  });
+
+  it("a sessione finita non c'è", async () => {
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(screen.queryByTestId("pannello")).toBeNull();
+  });
+});
+
+describe("etichette colorate delle uscite", () => {
+  const etichetta = (nome: string) => rigaDi(nome).cells[4].querySelector("span.rounded-full")!;
+
+  it("verde con — per chi non è uscito", async () => {
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(etichetta("Anna").textContent).toBe("—");
+    expect(etichetta("Anna").className).toContain("green");
+  });
+
+  it("gialla sotto la soglia, con volte · durata", async () => {
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(etichetta("Carla").textContent).toBe("2 volte · 5 s");
+    expect(etichetta("Carla").className).toContain("amber");
+    expect(etichetta("Carla").className).not.toContain("red");
+  });
+
+  it("rossa con ⚠ oltre la soglia; la riga di dettaglio resta", async () => {
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(etichetta("Dario").textContent).toBe("⚠ 3 volte · 2 s");
+    expect(etichetta("Dario").className).toContain("red");
+    expect(rigaDi("Dario").cells[4].textContent).toContain("in 3 domande su 4 · giuste dopo un'uscita: 2 su 3");
+  });
+
+  it("nel dettaglio domanda ogni nome uscito è un'etichetta a sé", async () => {
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    const etichette = [...document.querySelectorAll("tr span.rounded-full")].map((e) => e.textContent);
+    expect(etichette).toContain("Bruno · 1 volta · 4 s");
+    expect(etichette).toContain("Carla · 2 volte · 5 s");
+    expect(etichette).toContain("Dario · 1 volta · 1 s");
+    expect(etichette).toContain("Elena · 3 volte · 3 s");
+  });
+});
+
+describe("etichetta «Schermo intero: sì» nell'intestazione", () => {
+  afterEach(() => {
+    delete sessione.schermoIntero;
+  });
+
+  it("c'è se la sessione aveva l'opzione accesa", async () => {
+    sessione.schermoIntero = true;
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(screen.getByText("Schermo intero: sì")).toBeTruthy();
+  });
+
+  it("non c'è con l'opzione spenta o assente", async () => {
+    sessione.schermoIntero = false;
+    const { unmount } = render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+    expect(screen.queryByText("Schermo intero: sì")).toBeNull();
+    unmount();
+
+    delete sessione.schermoIntero;
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+    expect(screen.queryByText("Schermo intero: sì")).toBeNull();
   });
 });

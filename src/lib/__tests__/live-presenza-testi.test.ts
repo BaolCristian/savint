@@ -43,6 +43,49 @@ describe("testiPresenza — domande e risposte giuste", () => {
   });
 });
 
+describe("testiPresenza — pannello dal vivo", () => {
+  it("fuoriDa: minuti e secondi a due cifre", () => {
+    expect(testiPresenza("it").fuoriDa(67000)).toBe("fuori da 1:07");
+    expect(testiPresenza("it").fuoriDa(7000)).toBe("fuori da 0:07");
+  });
+
+  it("motivo nelle due lingue", () => {
+    const it_ = testiPresenza("it");
+    expect(it_.motivo("scheda")).toBe("ha cambiato scheda");
+    expect(it_.motivo("focus")).toBe("finestra senza focus");
+    expect(it_.motivo("schermo")).toBe("uscito dallo schermo intero");
+    const en = testiPresenza("en");
+    expect(en.motivo("scheda")).toBe("switched tab");
+    expect(en.motivo("focus")).toBe("window lost focus");
+    expect(en.motivo("schermo")).toBe("left full screen");
+  });
+
+  it("altri testi in italiano", () => {
+    const it_ = testiPresenza("it");
+    expect(it_.inDiretta).toBe("In diretta");
+    expect(it_.inAttesa).toBe("In attesa che il quiz venga aperto");
+    expect(it_.collegamentoPerso).toBe("Collegamento perso, riprovo…");
+    expect(it_.domandaDi(4, 12)).toBe("Domanda 4 di 12");
+    expect(it_.hannoRisposto(14, 22)).toBe("hanno risposto 14/22");
+    expect(it_.fuoriAdesso(2)).toBe("Fuori adesso (2)");
+    expect(it_.inClasse(20)).toBe("In classe (20)");
+    expect(it_.ennesimaVolta(3)).toBe("3ª volta");
+    expect(it_.domandeBreve(4)).toBe("4 dom.");
+    expect(it_.eRientrato("Neri", 6000)).toBe("Neri è rientrato dopo 6 s");
+    expect(it_.nessunoFuori).toBe("Nessuno è fuori");
+    expect(it_.schermoInteroSi).toBe("Schermo intero: sì");
+  });
+
+  it("en: altri testi", () => {
+    const en = testiPresenza("en");
+    expect(en.inDiretta).toBe("Live");
+    expect(en.inAttesa).toBe("Waiting for the quiz to be opened");
+    expect(en.collegamentoPerso).toBe("Connection lost, retrying…");
+    expect(en.fuoriDa(67000)).toBe("away for 1:07");
+    expect(en.domandeBreve(4)).toBe("4 q.");
+  });
+});
+
 describe("testiPresenza — ripiego", () => {
   it("lingua sconosciuta → italiano", () => {
     const x = testiPresenza("xx");

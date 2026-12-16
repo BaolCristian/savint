@@ -49,6 +49,9 @@ Il docente crea quiz, li proietta sulla LIM e gli studenti rispondono in tempo r
 - **Multilingua**: italiano (default) e inglese, con rilevamento automatico della lingua del browser e facile estensibilita'
 - **Riconnessione giocatori**: gli studenti che cambiano app o perdono la connessione possono rientrare automaticamente entro 2 minuti
 - **Gestione sessioni**: i docenti possono rientrare nelle sessioni attive e terminarle dalla dashboard; le sessioni scadono automaticamente dopo un timeout configurabile (default 2 ore)
+- **Uscite dalla scheda**: nei quiz live il dettaglio della sessione mostra, per giocatore e per domanda, quante volte e per quanto tempo uno studente ha lasciato la pagina del quiz mentre una domanda era aperta
+- **Uscite dal vivo**: mentre il quiz e' proiettato in classe, il docente puo' aprire il dettaglio della sessione su un secondo computer e vedere, entro un secondo, chi e' fuori dalla pagina in quel momento (con cronometro), chi e' uscito prima e chi ha risposto; questi dati non arrivano mai agli studenti ne' allo schermo proiettato
+- **Risposte a schermo intero (facoltativo)**: un interruttore in sala d'attesa chiede agli studenti di giocare a schermo intero; chi esce viene segnalato come ogni altra uscita e vede il pulsante «Rientra» (niente viene bloccato o penalizzato); i dispositivi che non possono andare a schermo intero, come gli iPhone, sono indicati al docente
 - **Rimozione di giocatori**: durante la lobby, il docente può espellere un giocatore dalla sessione; il nickname espulso non può più rientrare in quella sessione
 - **Moderazione contenuti**: sistema di segnalazione, pannello di revisione admin, sospensione quiz
 - **Responsive**: interfaccia ottimizzata per LIM (docente) e telefono (studenti)

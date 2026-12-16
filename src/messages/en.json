@@ -351,6 +351,8 @@
     "mySessions": "My sessions",
     "noSessions": "No sessions yet. Start a quiz to create a session!",
     "rejoin": "Rejoin session",
+    "rejoinConfirmTitle": "Take over this quiz?",
+    "rejoinConfirmBody": "You will take control of the quiz on this computer",
     "lobby": "Lobby",
     "inProgress": "In progress",
     "finished": "Finished",
@@ -449,6 +451,8 @@
     "kickConfirmTitle": "Kick {name}?",
     "kickConfirmDescription": "The player will be removed from the session and won't be able to rejoin with the same name.",
     "kickConfirmAction": "Kick",
+    "fullscreenOption": "Fullscreen answers",
+    "fullscreenOptionHelp": "Leaving fullscreen is reported",
     "kickDuringQuestion": "Wait for the question to end before kicking",
     "kickedTitle": "You were removed from the session",
     "kickedSubtitle": "The teacher removed you from this quiz.",
@@ -535,7 +539,12 @@
     "teacherLoginPrompt": "Are you a teacher?",
     "teacherLoginAction": "Sign in",
     "exercisesPrompt": "Have exercises to do?",
-    "exercisesAction": "Go to exercises"
+    "exercisesAction": "Go to exercises",
+    "fullscreenNotice": "This quiz is played in fullscreen",
+    "fullscreenEnter": "Enter fullscreen",
+    "fullscreenOutTitle": "You left fullscreen — go back",
+    "fullscreenOutBody": "The exit has been recorded. The quiz continues and the clock keeps running.",
+    "fullscreenBack": "Back to fullscreen"
   },
   "legal": {
     "termsTitle": "Terms of use acceptance",
