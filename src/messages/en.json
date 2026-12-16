@@ -351,6 +351,8 @@
     "mySessions": "My sessions",
     "noSessions": "No sessions yet. Start a quiz to create a session!",
     "rejoin": "Rejoin session",
+    "rejoinConfirmTitle": "Take over this quiz?",
+    "rejoinConfirmBody": "You will take control of the quiz on this computer",
     "lobby": "Lobby",
     "inProgress": "In progress",
     "finished": "Finished",
