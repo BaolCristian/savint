@@ -338,6 +338,11 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
   const [gameStarted, setGameStarted] = useState(false);
   /** Opzione del docente «risposte a schermo intero» per questa partita */
   const [schermoIntero, setSchermoIntero] = useState(false);
+  /** Ogni (ri)annuncio del server con l'opzione accesa: si ridice `sf` */
+  const [annuncioSchermo, setAnnuncioSchermo] = useState(0);
+  /** Il browser ha rifiutato lo schermo intero a un clic: sorvegliato come
+   * un dispositivo che non ce l'ha, finché non ci entra davvero */
+  const [schermoRifiutato, setSchermoRifiutato] = useState(false);
   /** Edit panel in the waiting room: draft name and picture */
   const [editing, setEditing] = useState(false);
   const [draftAvatar, setDraftAvatar] = useState("");
@@ -459,6 +464,8 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
       // "play again") starts in its waiting room, where the name is free.
       setGameStarted(data.status === "IN_PROGRESS");
       setSchermoIntero(data.schermoIntero === true);
+      // Anche dopo un riavvio del server, che non sa più chi non può
+      if (data.schermoIntero === true) setAnnuncioSchermo((n) => n + 1);
       setError(null);
       setPhase((p) => (p === "join" ? "waiting" : p));
     };
@@ -473,6 +480,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     }) => {
       setError(null);
       setSchermoIntero(data.schermoIntero === true);
+      if (data.schermoIntero === true) setAnnuncioSchermo((n) => n + 1);
       // A reloaded page picked a new random picture: put back the real one
       if (data.playerAvatar) setAvatar(data.playerAvatar);
       if (data.currentQuestion !== undefined) setGameStarted(true);
@@ -676,11 +684,37 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
   const conSchermoIntero = schermoIntero && !testMode;
   const schermo = useSchermoIntero();
 
-  // Il server sa se questo browser può andare a schermo intero: detto una
-  // volta, quando l'opzione si accende (di nuovo, se la si riaccende)
+  // Il server sa se questo browser può andare a schermo intero: detto quando
+  // l'opzione si accende (di nuovo, se la si riaccende) e a ogni gameState o
+  // rejoinSuccess che la annuncia accesa (un server riavviato l'ha scordato)
   useEffect(() => {
-    if (conSchermoIntero) socket?.emit("sf", { ok: schermo.supportato });
-  }, [conSchermoIntero]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (conSchermoIntero) socket?.emit("sf", { ok: schermo.supportato && !schermoRifiutato });
+  }, [conSchermoIntero, annuncioSchermo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Un clic chiede lo schermo intero, una volta sola. Se il browser rifiuta
+  // (browser gestiti, webview, criteri della scuola) non si blocca lo
+  // studente: niente sovrapposizione, il docente vede «senza schermo
+  // intero» e da qui in poi valgono scheda e focus, come senza l'API.
+  const chiediSchermo = async () => {
+    if (await schermo.entra()) return;
+    setSchermoRifiutato(true);
+    socket?.emit("sf", { ok: false });
+    // L'uscita aperta a inizio domanda per lo schermo mancato si chiude:
+    // lo studente è qui, ha appena cliccato
+    if (phase === "question") socket?.emit("ps", { on: true });
+  };
+
+  // Se poi ci entra davvero, tutto torna come per gli altri
+  useEffect(() => {
+    if (!schermoRifiutato) return;
+    const suSchermo = () => {
+      if (document.fullscreenElement == null) return;
+      setSchermoRifiutato(false);
+      if (conSchermoIntero) socket?.emit("sf", { ok: true });
+    };
+    document.addEventListener("fullscreenchange", suSchermo);
+    return () => document.removeEventListener("fullscreenchange", suSchermo);
+  }, [schermoRifiutato, conSchermoIntero, socket]);
 
   // Al podio e fuori dalla partita si lascia lo schermo intero, ma solo se
   // l'opzione era accesa in questa partita: spenta, tutto come prima
@@ -699,14 +733,19 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     }
   }, [finePartita]);
 
-  // Opzione spenta: la presenza come sempre; accesa: la sorveglianza degli
-  // esercizi (`SorveglianzaDomanda`, nella schermata della domanda), che sa
-  // anche dello schermo intero. Una sola delle due è attiva.
+  // Opzione spenta (o schermo intero rifiutato dal browser): la presenza come
+  // sempre; accesa: la sorveglianza degli esercizi (`SorveglianzaDomanda`,
+  // nella schermata della domanda), che sa anche dello schermo intero. Una
+  // sola delle due è attiva.
+  const sorveglianzaSchermo = conSchermoIntero && !schermoRifiutato;
   usePresenza(
-    phase === "question" && !testMode && !conSchermoIntero,
+    phase === "question" && !testMode && !sorveglianzaSchermo,
     (on) => socket?.emit("ps", { on }),
     questionData?.questionIndex,
   );
+  // Il server data l'uscita a quando riceve `ps`, non all'`at` dell'evento:
+  // un'uscita per FOCUS (vista dopo i 2 s di tolleranza) risulta così circa
+  // 2 s più corta che nella verifica.
   const inviaEvento = (e: EventoInput) => {
     if (e.tipo === "RIENTRO") socket?.emit("ps", { on: true });
     else socket?.emit("ps", { on: false, m: e.motivo ? MOTIVO_PS[e.motivo] : undefined });
@@ -716,13 +755,13 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
   const inPartita =
     phase === "countdown" || phase === "question" || phase === "feedback" || (phase === "waiting" && gameStarted);
   // Solo lo schermo intero mancato la mostra: scheda o focus persi no
-  const fuoriDalloSchermo = conSchermoIntero && inPartita && schermo.supportato && !schermo.attivo ? (
+  const fuoriDalloSchermo = sorveglianzaSchermo && inPartita && schermo.supportato && !schermo.attivo ? (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="fuori-titolo" className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 text-center text-card-foreground shadow-xl">
         <Maximize aria-hidden="true" className="mx-auto size-10 text-brand-orange-text" />
         <h2 id="fuori-titolo" className="text-xl font-bold">{t("fullscreenOutTitle")}</h2>
         <p className="text-base text-foreground/85">{t("fullscreenOutBody")}</p>
-        <button type="button" className="h-12 w-full rounded-xl text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90" onClick={() => void schermo.entra()}>
+        <button type="button" className="h-12 w-full rounded-xl text-base font-bold bg-brand-blue-strong text-white hover:bg-brand-blue-strong/90" onClick={() => void chiediSchermo()}>
           {t("fullscreenBack")}
         </button>
       </div>
@@ -1069,10 +1108,10 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
               <Maximize aria-hidden="true" className="size-5 text-brand-orange-text" />
               {t("fullscreenNotice")}
             </p>
-            {schermo.supportato && !schermo.attivo && (
+            {schermo.supportato && !schermo.attivo && !schermoRifiutato && (
               <button
                 type="button"
-                onClick={() => void schermo.entra()}
+                onClick={() => void chiediSchermo()}
                 className="h-11 w-full rounded-xl bg-brand-blue-strong text-white font-bold hover:bg-brand-blue-strong/90 transition-colors"
               >
                 {t("fullscreenEnter")}
@@ -1091,7 +1130,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
         {reconnectionBanner}
         {pinBadge()}
         {leaveButton()}
-        <SorveglianzaDomanda key={questionData.questionIndex} attiva={conSchermoIntero} onEvento={inviaEvento} />
+        <SorveglianzaDomanda key={questionData.questionIndex} attiva={sorveglianzaSchermo} onEvento={inviaEvento} />
         {/* Header */}
         <div className="mb-1 sm:mb-2 flex items-center justify-between">
           <span className="text-xs sm:text-sm lg:text-base font-medium text-gray-400">

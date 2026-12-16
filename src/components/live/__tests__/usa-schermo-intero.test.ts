@@ -43,16 +43,24 @@ describe("useSchermoIntero", () => {
     expect(result.current.attivo).toBe(false);
   });
 
-  it("entra() chiama requestFullscreen", async () => {
+  it("entra() chiama requestFullscreen e dice true se il browser accetta", async () => {
     const { result } = renderHook(() => useSchermoIntero());
-    await act(() => result.current.entra());
+    let esito: boolean | undefined;
+    await act(async () => {
+      esito = await result.current.entra();
+    });
+    expect(esito).toBe(true);
     expect(richiesta).toHaveBeenCalledTimes(1);
   });
 
-  it("entra() non lancia se requestFullscreen rifiuta", async () => {
+  it("entra() non lancia se requestFullscreen rifiuta: dice false", async () => {
     richiesta.mockRejectedValue(new Error("rifiutato"));
     const { result } = renderHook(() => useSchermoIntero());
-    await expect(act(() => result.current.entra())).resolves.toBeUndefined();
+    let esito: boolean | undefined;
+    await act(async () => {
+      esito = await result.current.entra();
+    });
+    expect(esito).toBe(false);
     expect(richiesta).toHaveBeenCalledTimes(1);
   });
 });

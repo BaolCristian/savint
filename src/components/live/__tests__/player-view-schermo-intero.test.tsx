@@ -125,6 +125,20 @@ describe("PlayerView, schermo intero: la sala d'attesa", () => {
     expect(inviati("sf")).toEqual([{ ok: false }]);
   });
 
+  it("ogni gameState o rejoinSuccess con l'opzione accesa ridice sf (server riavviato)", () => {
+    abilitato = false;
+    entra({ status: "WAITING", schermoIntero: true });
+    expect(inviati("sf")).toEqual([{ ok: false }]);
+    fake.fire("gameState", { sessionId: "s1", playerToken: "tok-1", status: "WAITING", schermoIntero: true });
+    expect(inviati("sf")).toEqual([{ ok: false }, { ok: false }]);
+    fake.fire("rejoinSuccess", { totalScore: 0, totalQuestions: 3, phase: "waiting", schermoIntero: true });
+    expect(inviati("sf")).toEqual([{ ok: false }, { ok: false }, { ok: false }]);
+    // Opzione spenta: mai
+    fake.fire("gameState", { sessionId: "s1", playerToken: "tok-1", status: "WAITING", schermoIntero: false });
+    fake.fire("rejoinSuccess", { totalScore: 0, totalQuestions: 3, phase: "waiting" });
+    expect(inviati("sf")).toHaveLength(3);
+  });
+
   it("opzione spenta: niente avviso, niente pulsante, nessun sf", () => {
     entra({ status: "WAITING", schermoIntero: false });
     expect(screen.queryByText("fullscreenNotice")).toBeNull();
@@ -186,22 +200,64 @@ describe("PlayerView, schermo intero: durante la partita", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("requestFullscreen che rifiuta sempre: la sovrapposizione resta, una richiesta per clic", async () => {
+  it("requestFullscreen rifiutato: niente sovrapposizione, sf { ok: false }, poi scheda e focus come senza schermo intero", async () => {
     richiesta.mockRejectedValue(new Error("rifiutato"));
     entra({ status: "WAITING", schermoIntero: true });
     fake.fire("questionStart", domanda);
     expect(richiesta).not.toHaveBeenCalled();
+    expect(inviati("ps")).toEqual([{ on: false, m: "schermo" }]);
 
-    const pulsante = screen.getByRole("button", { name: "fullscreenBack" });
-    await act(async () => {
-      fireEvent.click(pulsante);
-    });
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "fullscreenBack" }) as HTMLButtonElement).disabled).toBe(false);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "fullscreenBack" }));
     });
-    expect(richiesta).toHaveBeenCalledTimes(2);
+    // Una sola richiesta per clic, nessun nuovo tentativo da sola
+    expect(richiesta).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(inviati("sf")).toEqual([{ ok: true }, { ok: false }]);
+    // L'uscita aperta a inizio domanda si chiude: lo studente ha cliccato
+    expect(inviati("ps")).toEqual([{ on: false, m: "schermo" }, { on: true }]);
+
+    fake.sent = [];
+    act(() => {
+      visibilita = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(inviati("ps")).toEqual([{ on: false }]);
+    act(() => {
+      visibilita = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(inviati("ps")).toEqual([{ on: false }, { on: true }]);
+
+    // La domanda dopo non lo conta fuori per lo schermo intero
+    fake.sent = [];
+    fake.fire("questionStart", { ...domanda, questionIndex: 1 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(inviati("ps")).toEqual([]);
+    expect(richiesta).toHaveBeenCalledTimes(1);
+  });
+
+  it("rifiutato in sala d'attesa: niente pulsante né sovrapposizione dopo; se poi entra, torna tutto come prima", async () => {
+    richiesta.mockRejectedValue(new Error("rifiutato"));
+    entra({ status: "WAITING", schermoIntero: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "fullscreenEnter" }));
+    });
+    expect(richiesta).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("fullscreenNotice")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "fullscreenEnter" })).toBeNull();
+    expect(inviati("sf")).toEqual([{ ok: true }, { ok: false }]);
+
+    fake.fire("questionStart", domanda);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(inviati("ps")).toEqual([]);
+
+    // Ci entra davvero (per esempio dal menu del browser): di nuovo come gli altri
+    cambiaSchermo(true);
+    expect(inviati("sf")).toEqual([{ ok: true }, { ok: false }, { ok: true }]);
+    cambiaSchermo(false);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(inviati("ps")).toEqual([{ on: false, m: "schermo" }]);
   });
 
   it("al podio esce dallo schermo intero", () => {

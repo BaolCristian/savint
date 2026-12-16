@@ -20,18 +20,22 @@ export function useSchermoIntero(): {
   /** Il browser offre l'API (falso su Safari per iPhone). */
   supportato: boolean;
   attivo: boolean;
-  /** Da chiamare dentro un clic. Non lancia mai. */
-  entra: () => Promise<void>;
+  /** Da chiamare dentro un clic. Non lancia mai: falso se il browser rifiuta. */
+  entra: () => Promise<boolean>;
 } {
   const supportato = useSyncExternalStore(nessunaIscrizione, leggiSupportato, falso);
   const attivo = useSyncExternalStore(iscriviSchermo, leggiAttivo, falso);
 
   // Fuori dal gesto il browser rifiuta: la chiama solo un clic, una volta.
+  // Rifiutato (browser gestiti, webview, criteri della scuola): lo dice a chi
+  // la chiama, che smette di pretenderlo.
   const entra = useCallback(async () => {
     try {
-      await document.documentElement.requestFullscreen?.();
+      if (!document.documentElement.requestFullscreen) return false;
+      await document.documentElement.requestFullscreen();
+      return true;
     } catch {
-      // Rifiutato: la sovrapposizione resta, lo studente può riprovare.
+      return false;
     }
   }, []);
 
