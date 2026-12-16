@@ -132,6 +132,8 @@ interface Props {
     id: string;
     pin: string;
     quiz: { title: string; questions: any[] };
+    /** Opzione «risposte a schermo intero» salvata nella sessione */
+    schermoIntero?: boolean;
   };
 }
 
@@ -239,6 +241,8 @@ export function HostView({ session }: Props) {
   const [gameOverData, setGameOverData] = useState<GameOverData | null>(null);
   const [resultsRevealed, setResultsRevealed] = useState(false);
   const [muted, setMutedState] = useState(false);
+  /** Opzione «risposte a schermo intero»: cambia solo quando il server conferma */
+  const [schermoIntero, setSchermoIntero] = useState(session.schermoIntero ?? false);
   const [kickTarget, setKickTarget] = useState<string | null>(null);
   const [kickError, setKickError] = useState<string | null>(null);
   /** Confirmation dialog for ending early or cancelling the game */
@@ -347,6 +351,10 @@ export function HostView({ session }: Props) {
       window.location.href = withBasePath("/dashboard");
     };
 
+    const handleSchermoIntero = (data: { on: boolean }) => {
+      setSchermoIntero(data.on);
+    };
+
     const handleSessionError = (data: { message: string }) => {
       if (data.message === "kickDuringQuestion") {
         setKickError("kickDuringQuestion");
@@ -366,6 +374,7 @@ export function HostView({ session }: Props) {
     socket.on("gameOver", handleGameOver);
     socket.on("sessionError", handleSessionError);
     socket.on("gameCancelled", handleGameCancelled);
+    socket.on("schermoIntero", handleSchermoIntero);
 
     return () => {
       socket.off("playerJoined", handlePlayerJoined);
@@ -380,6 +389,7 @@ export function HostView({ session }: Props) {
       socket.off("gameOver", handleGameOver);
       socket.off("sessionError", handleSessionError);
       socket.off("gameCancelled", handleGameCancelled);
+      socket.off("schermoIntero", handleSchermoIntero);
     };
   }, [socket]);
 
@@ -682,6 +692,32 @@ export function HostView({ session }: Props) {
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Opzione «risposte a schermo intero» */}
+            <div className="flex items-center justify-between gap-4 mb-4 shrink-0 bg-slate-800/50 rounded-2xl border border-slate-700/50 px-4 py-3">
+              <div className="min-w-0">
+                <p id="opzione-schermo-intero" className="text-base lg:text-lg font-semibold text-slate-200">
+                  {t("fullscreenOption")}
+                </p>
+                <p className="text-sm text-slate-400">{t("fullscreenOptionHelp")}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={schermoIntero}
+                aria-labelledby="opzione-schermo-intero"
+                onClick={() => socket?.emit("impostaSchermoIntero", { on: !schermoIntero })}
+                className={`relative shrink-0 w-14 h-8 rounded-full transition-colors ${
+                  schermoIntero ? "bg-green-500" : "bg-slate-600"
+                }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform ${
+                    schermoIntero ? "translate-x-6" : ""
+                  }`}
+                />
+              </button>
             </div>
 
             {/* Start + Mute buttons */}

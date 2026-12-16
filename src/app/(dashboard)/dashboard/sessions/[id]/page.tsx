@@ -234,6 +234,11 @@ export default async function SessionDetailPage({
             <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusColors[session.status] ?? ""}`}>
               {statusLabel[session.status] ?? session.status}
             </span>
+            {session.schermoIntero && (
+              <span className={`${etichetta} bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300`}>
+                {tp.schermoInteroSi}
+              </span>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
             PIN {session.pin} &middot; {session.createdAt.toLocaleDateString("it-IT", {

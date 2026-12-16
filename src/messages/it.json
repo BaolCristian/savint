@@ -451,6 +451,8 @@
     "kickConfirmTitle": "Espellere {name}?",
     "kickConfirmDescription": "Il giocatore verrà rimosso dalla sessione e non potrà rientrare con lo stesso nome.",
     "kickConfirmAction": "Espelli",
+    "fullscreenOption": "Risposte a schermo intero",
+    "fullscreenOptionHelp": "Chi esce dallo schermo intero viene segnalato",
     "kickDuringQuestion": "Attendi la fine della domanda per espellere",
     "kickedTitle": "Sei stato rimosso dalla sessione",
     "kickedSubtitle": "Il docente ti ha rimosso da questo quiz.",

@@ -36,6 +36,7 @@ export default async function HostPage({
         id: gameSession.id,
         pin: gameSession.pin,
         hostToken: createHostToken(gameSession.id),
+        schermoIntero: gameSession.schermoIntero,
         quiz: {
           title: gameSession.quiz.title,
           questions: gameSession.quiz.questions,

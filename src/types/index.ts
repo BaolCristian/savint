@@ -105,6 +105,8 @@ export interface ServerToClientEvents {
     phase: "waiting" | "question" | "feedback";
     /** The picture the player had: a reloaded page has forgotten it */
     playerAvatar?: string;
+    /** Il docente chiede le risposte a schermo intero */
+    schermoIntero?: boolean;
   }) => void;
   questionStart: (data: {
     questionIndex: number;
@@ -172,6 +174,8 @@ export interface ServerToClientEvents {
     sessionId: string;
     /** Secret for this player: needed to rejoin or reclaim the name */
     playerToken?: string;
+    /** Il docente chiede le risposte a schermo intero */
+    schermoIntero?: boolean;
   }) => void;
   muteChanged: (data: { muted: boolean }) => void;
   /** The host cancelled the game: nothing is kept */
@@ -185,6 +189,8 @@ export interface ServerToClientEvents {
   eventoOsservatore: (data: EventoOsservatore) => void;
   /** Partita finita o annullata. */
   fineOsservazione: () => void;
+  /** Opzione «risposte a schermo intero» cambiata dal docente (a tutta la stanza) */
+  schermoIntero: (data: { on: boolean }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -216,4 +222,8 @@ export interface ClientToServerEvents {
   ps: (data: { on: boolean; m?: MotivoUscita }) => void;
   /** Osservatore in sola lettura (secondo computer del docente) */
   osserva: (data: { sessionId: string; token: string }) => void;
+  /** Solo docente, solo in sala d'attesa. */
+  impostaSchermoIntero: (data: { on: boolean }) => void;
+  /** Il giocatore dice se il suo browser può andare a schermo intero. */
+  sf: (data: { ok: boolean }) => void;
 }

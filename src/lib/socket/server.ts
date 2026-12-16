@@ -49,6 +49,8 @@ interface PlayerInfo {
   totalScore: number;
   /** Score delta earned on the current question (reset each round) */
   lastDelta: number;
+  /** Il suo browser ha detto di non poter andare a schermo intero */
+  senzaSchermoIntero: boolean;
 }
 
 /** Secret handed to a player on join; needed to rejoin or reclaim the name */
@@ -91,6 +93,8 @@ interface GameState {
   }[];
   hostSocketId?: string;
   isTest: boolean;
+  /** Il docente chiede le risposte a schermo intero (salvato nella sessione) */
+  schermoIntero: boolean;
   kickedNames: Set<string>;
   /** playerName → secret token, kept even after the player leaves */
   playerTokens: Map<string, string>;
@@ -152,12 +156,12 @@ function scattaFotografia(io: TypedIO, game: GameState): StatoOsservatore {
     fase: game.phase,
     indiceDomanda: game.currentQuestionIndex,
     totaleDomande: game.questions.length,
-    schermoIntero: false,
+    schermoIntero: game.schermoIntero,
     ora: Date.now(),
     giocatori: [...game.players].map(([nome, p]) => ({
       nome,
       connesso: !!p.socketId && !!io.sockets.sockets.get(p.socketId)?.connected,
-      senzaSchermoIntero: false,
+      senzaSchermoIntero: p.senzaSchermoIntero,
     })),
     risposte: game.answeredBy,
     registro: game.presenze,
@@ -454,6 +458,7 @@ export function setupSocketHandlers(io: TypedIO) {
               confidenceEnabled: (q as any).confidenceEnabled ?? false,
             })),
             isTest: session.isTest,
+            schermoIntero: session.schermoIntero,
             kickedNames: new Set<string>(),
             playerTokens: new Map(),
             phase: "lobby",
@@ -533,6 +538,7 @@ export function setupSocketHandlers(io: TypedIO) {
           avatar: playerAvatar,
           totalScore: recoveredScore,
           lastDelta: existingPlayer?.lastDelta ?? 0,
+          senzaSchermoIntero: existingPlayer?.senzaSchermoIntero ?? false,
         });
 
         socket.join(room(sessionId));
@@ -580,6 +586,7 @@ export function setupSocketHandlers(io: TypedIO) {
             game.currentQuestionIndex >= 0
               ? game.currentQuestionIndex
               : undefined,
+          schermoIntero: game.schermoIntero,
         });
 
         // If session is in progress and there's an active question,
@@ -908,6 +915,21 @@ export function setupSocketHandlers(io: TypedIO) {
     });
 
     // ------------------------------------------------------------------
+    // sf — il giocatore dice se il suo browser può andare a schermo intero
+    // ------------------------------------------------------------------
+    socket.on("sf", (data) => {
+      if (!currentSessionId || !currentPlayerName || currentPlayerName === "__host__") return;
+      const game = games.get(currentSessionId);
+      const player = game?.players.get(currentPlayerName);
+      // Only the player's current socket speaks for them
+      if (!game || !player || player.socketId !== socket.id) return;
+      const d = (typeof data === "object" && data !== null ? data : {}) as { ok?: unknown };
+      if (typeof d.ok !== "boolean") return;
+      player.senzaSchermoIntero = d.ok !== true;
+      aggiornaOsservatori(io, game);
+    });
+
+    // ------------------------------------------------------------------
     // osserva — l'altro computer del docente guarda la partita in sola
     // lettura: entra solo nella stanza degli osservatori, senza comandi
     // (non tocca currentSessionId, currentPlayerName, isHost)
@@ -924,6 +946,30 @@ export function setupSocketHandlers(io: TypedIO) {
       socket.join(stanzaOsservatori(sessionId));
       const game = games.get(sessionId);
       if (game) socket.emit("statoOsservatore", scattaFotografia(io, game));
+    });
+
+    // ------------------------------------------------------------------
+    // impostaSchermoIntero (host only, solo in sala d'attesa) — salvato
+    // nella sessione; non è riservato: lo sanno tutti i giocatori
+    // ------------------------------------------------------------------
+    socket.on("impostaSchermoIntero", async (data) => {
+      const game = hostGame();
+      if (!game || game.phase !== "lobby") return;
+      const d = (typeof data === "object" && data !== null ? data : {}) as { on?: unknown };
+      const on = d.on;
+      if (typeof on !== "boolean") return;
+      try {
+        await prisma.session.update({
+          where: { id: game.sessionId },
+          data: { schermoIntero: on },
+        });
+      } catch (err) {
+        console.error("impostaSchermoIntero error:", err);
+        return;
+      }
+      game.schermoIntero = on;
+      io.to(room(game.sessionId)).emit("schermoIntero", { on });
+      aggiornaOsservatori(io, game);
     });
 
     // ------------------------------------------------------------------
@@ -1052,6 +1098,7 @@ export function setupSocketHandlers(io: TypedIO) {
           name: playerName,
           totalScore,
           lastDelta: 0,
+          senzaSchermoIntero: false,
         };
       }
 
@@ -1093,6 +1140,7 @@ export function setupSocketHandlers(io: TypedIO) {
         totalQuestions: game.questions.length,
         phase,
         playerAvatar: player.avatar,
+        schermoIntero: game.schermoIntero,
       });
 
       // Send the current question OR feedback if the player already answered

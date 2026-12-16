@@ -451,6 +451,8 @@
     "kickConfirmTitle": "Kick {name}?",
     "kickConfirmDescription": "The player will be removed from the session and won't be able to rejoin with the same name.",
     "kickConfirmAction": "Kick",
+    "fullscreenOption": "Fullscreen answers",
+    "fullscreenOptionHelp": "Leaving fullscreen is reported",
     "kickDuringQuestion": "Wait for the question to end before kicking",
     "kickedTitle": "You were removed from the session",
     "kickedSubtitle": "The teacher removed you from this quiz.",
