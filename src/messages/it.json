@@ -539,7 +539,12 @@
     "teacherLoginPrompt": "Sei un docente?",
     "teacherLoginAction": "Accedi",
     "exercisesPrompt": "Hai esercizi da svolgere?",
-    "exercisesAction": "Vai agli esercizi"
+    "exercisesAction": "Vai agli esercizi",
+    "fullscreenNotice": "Questo quiz si gioca a schermo intero",
+    "fullscreenEnter": "Entra a schermo intero",
+    "fullscreenOutTitle": "Sei uscito dallo schermo intero — rientra",
+    "fullscreenOutBody": "L'uscita è stata registrata. Il quiz continua e il tempo scorre.",
+    "fullscreenBack": "Rientra"
   },
   "legal": {
     "termsTitle": "Accettazione delle condizioni di utilizzo",

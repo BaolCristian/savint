@@ -539,7 +539,12 @@
     "teacherLoginPrompt": "Are you a teacher?",
     "teacherLoginAction": "Sign in",
     "exercisesPrompt": "Have exercises to do?",
-    "exercisesAction": "Go to exercises"
+    "exercisesAction": "Go to exercises",
+    "fullscreenNotice": "This quiz is played in fullscreen",
+    "fullscreenEnter": "Enter fullscreen",
+    "fullscreenOutTitle": "You left fullscreen — go back",
+    "fullscreenOutBody": "The exit has been recorded. The quiz continues and the clock keeps running.",
+    "fullscreenBack": "Back to fullscreen"
   },
   "legal": {
     "termsTitle": "Terms of use acceptance",
