@@ -15,15 +15,15 @@ function secret(): string {
   return s;
 }
 
-export function createHostToken(sessionId: string): string {
-  return createHmac("sha256", secret()).update(`live-host:${sessionId}`).digest("hex");
+function sign(scope: string, sessionId: string): string {
+  return createHmac("sha256", secret()).update(`${scope}:${sessionId}`).digest("hex");
 }
 
-export function verifyHostToken(sessionId: string, token: unknown): boolean {
+function verify(scope: string, sessionId: string, token: unknown): boolean {
   if (typeof token !== "string" || token.length === 0) return false;
   let expected: string;
   try {
-    expected = createHostToken(sessionId);
+    expected = sign(scope, sessionId);
   } catch (err) {
     console.error(err);
     return false;
@@ -31,4 +31,25 @@ export function verifyHostToken(sessionId: string, token: unknown): boolean {
   const a = Buffer.from(token);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function createHostToken(sessionId: string): string {
+  return sign("live-host", sessionId);
+}
+
+export function verifyHostToken(sessionId: string, token: unknown): boolean {
+  return verify("live-host", sessionId, token);
+}
+
+/**
+ * Gettone dell'osservatore: l'altro computer del docente, che guarda la
+ * sessione senza poterla comandare. Firmato con un ambito diverso da quello
+ * del docente, così i due gettoni non sono intercambiabili.
+ */
+export function createObserverToken(sessionId: string): string {
+  return sign("live-observer", sessionId);
+}
+
+export function verifyObserverToken(sessionId: string, token: unknown): boolean {
+  return verify("live-observer", sessionId, token);
 }
