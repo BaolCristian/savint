@@ -108,7 +108,7 @@ const TESTI: Record<string, TestiPresenza> = {
     motivo: (m) => (m === "focus" ? "window lost focus" : m === "schermo" ? "left full screen" : "switched tab"),
     giaRisposto: "has already answered",
     scollegato: "disconnected",
-    senzaSchermoIntero: "not in full screen",
+    senzaSchermoIntero: "no full screen on this device",
     ultimiEventi: "Latest events",
     eUscito: (nome) => `${nome} left`,
     eRientrato: (nome, ms) => `${nome} came back after ${durata(ms)}`,

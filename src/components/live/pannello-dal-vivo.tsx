@@ -86,7 +86,14 @@ export function PannelloDalVivo({ sessionId, token, locale }: { sessionId: strin
         )}
       </p>
 
-      <section aria-labelledby="dal-vivo-fuori" aria-live="polite" className="space-y-2">
+      {/* Annunciati solo nomi e numero: il cronometro, che cambia ogni
+          secondo, sta fuori da ogni regione viva (VoiceOver non sempre
+          rispetta un aria-live="off" annidato) */}
+      <p aria-live="polite" className="sr-only">
+        {qualcunoFuori ? `${t.fuoriAdesso(fuori.length)}: ${fuori.map((g) => g.nome).join(", ")}` : t.nessunoFuori}
+      </p>
+
+      <section aria-labelledby="dal-vivo-fuori" className="space-y-2">
         <h3 id="dal-vivo-fuori" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {t.fuoriAdesso(fuori.length)}
         </h3>
@@ -141,7 +148,7 @@ function SchedaFuori({ g, t, msFuori }: { g: GiocatoreOsservato; t: TestiPresenz
         <span>{g.nome}</span>
         <Avviso g={g} />
       </p>
-      <p className="font-mono tabular-nums text-brand-magenta-text" aria-live="off">
+      <p className="font-mono tabular-nums text-brand-magenta-text">
         {t.fuoriDa(Math.max(0, msFuori))}
       </p>
       <p className="text-xs text-muted-foreground">{t.motivo(g.fuori!.motivo)}</p>

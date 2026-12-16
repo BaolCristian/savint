@@ -173,3 +173,27 @@ describe("etichette colorate delle uscite", () => {
     expect(etichette).toContain("Elena · 3 volte · 3 s");
   });
 });
+
+describe("etichetta «Schermo intero: sì» nell'intestazione", () => {
+  afterEach(() => {
+    delete sessione.schermoIntero;
+  });
+
+  it("c'è se la sessione aveva l'opzione accesa", async () => {
+    sessione.schermoIntero = true;
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+
+    expect(screen.getByText("Schermo intero: sì")).toBeTruthy();
+  });
+
+  it("non c'è con l'opzione spenta o assente", async () => {
+    sessione.schermoIntero = false;
+    const { unmount } = render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+    expect(screen.queryByText("Schermo intero: sì")).toBeNull();
+    unmount();
+
+    delete sessione.schermoIntero;
+    render(await SessionDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+    expect(screen.queryByText("Schermo intero: sì")).toBeNull();
+  });
+});

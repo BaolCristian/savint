@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import type { GiocatoreOsservato, StatoOsservatore } from "@/lib/live-osservatore";
 import type { VoceRegistro } from "../usa-osservatore";
 
@@ -49,7 +49,7 @@ function con(giocatori: GiocatoreOsservato[], extra: Partial<StatoOsservatore> =
     },
     collegato: true,
     finita: false,
-    // il browser è allineato all'orologio del server
+    // il browser è allineato all'orologio del server (ora finta: ORA)
     scartoMs: ORA - Date.now(),
     registro: [],
   };
@@ -67,6 +67,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 beforeEach(() => {
+  // Ora ferma: il cronometro non dipende dal tempo che passa nel test
+  vi.useFakeTimers();
+  vi.setSystemTime(ORA);
   refresh.mockClear();
   simulato = { stato: null, collegato: true, finita: false, scartoMs: 0, registro: [] };
 });
@@ -95,11 +98,13 @@ describe("PannelloDalVivo", () => {
     ]);
     pannello();
     const fuori = sezione(/Fuori adesso \(1\)/);
-    expect(fuori.getAttribute("aria-live")).toBe("polite");
     expect(within(fuori).getByText("Rossi")).toBeTruthy();
     const orologio = within(fuori).getByText("fuori da 0:07");
-    // il cronometro non viene annunciato a ogni secondo
-    expect(orologio.closest("[aria-live='off']")).not.toBeNull();
+    // il cronometro non viene annunciato a ogni secondo: nessuna regione viva
+    // lo contiene; quella che c'è dice solo numero e nomi
+    expect(orologio.closest("[aria-live]")).toBeNull();
+    const viva = document.querySelector("[aria-live='polite']")!;
+    expect(viva.textContent).toBe("Fuori adesso (1): Rossi");
     expect(within(fuori).getByText(/ha cambiato scheda/)).toBeTruthy();
     expect(within(fuori).getByText("1ª volta · 1 dom.")).toBeTruthy();
     expect(within(fuori).queryByText("Verdi")).toBeNull();
@@ -119,8 +124,6 @@ describe("PannelloDalVivo", () => {
   });
 
   it("cronometro giusto subito, anche se il pannello era montato da tempo senza nessuno fuori", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(ORA);
     con([giocatore("Rossi")]);
     const { rerender } = pannello();
     vi.setSystemTime(ORA + 120_000);
@@ -131,6 +134,20 @@ describe("PannelloDalVivo", () => {
     simulato.scartoMs = 0;
     rerender(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
     expect(within(sezione(/Fuori adesso/)).getByText("fuori da 1:30")).toBeTruthy();
+  });
+
+  it("il cronometro avanza ogni secondo; nessuno fuori: la regione viva lo dice", () => {
+    con([giocatore("Rossi", { fuori: { da: ORA - 7000, motivo: "scheda", contata: true } })]);
+    pannello();
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(within(sezione(/Fuori adesso/)).getByText("fuori da 0:10")).toBeTruthy();
+
+    con([giocatore("Rossi")]);
+    cleanup();
+    pannello();
+    expect(document.querySelector("[aria-live='polite']")!.textContent).toBe("Nessuno è fuori");
   });
 
   it("orologi sfasati: da nel futuro → 0:00, mai negativo", () => {
