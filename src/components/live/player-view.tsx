@@ -297,6 +297,18 @@ const MOTIVO_PS: Record<NonNullable<EventoInput["motivo"]>, MotivoUscita> = {
   FOCUS: "focus",
 };
 
+/**
+ * La sorveglianza degli esercizi per UNA domanda: non disegna niente. Va
+ * montata con `key` = indice della domanda, così riparte da capo a ogni
+ * domanda anche quando la fase resta "question" (chi non risponde non
+ * riceve il riscontro e passa dritto alla domanda dopo): un episodio
+ * rimasto aperto non nasconde le uscite delle domande seguenti.
+ */
+function SorveglianzaDomanda({ attiva, onEvento }: { attiva: boolean; onEvento: (e: EventoInput) => void }) {
+  useSorveglianza({ attiva, scartoMs: 0, onEvento });
+  return null;
+}
+
 interface PlayerViewProps {
   testMode?: boolean;
   testPin?: string;
@@ -670,32 +682,35 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
     if (conSchermoIntero) socket?.emit("sf", { ok: schermo.supportato });
   }, [conSchermoIntero]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Al podio e fuori dalla partita si lascia lo schermo intero
+  // Al podio e fuori dalla partita si lascia lo schermo intero, ma solo se
+  // l'opzione era accesa in questa partita: spenta, tutto come prima
+  const opzioneUsataRef = useRef(false);
+  useEffect(() => {
+    if (conSchermoIntero) opzioneUsataRef.current = true;
+  }, [conSchermoIntero]);
   const finePartita = phase === "podium" || phase === "join" || phase === "cancelled" || phase === "kicked";
   useEffect(() => {
-    if (!finePartita || testMode) return;
+    if (!finePartita || !opzioneUsataRef.current) return;
+    opzioneUsataRef.current = false;
     try {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     } catch {
       // Niente schermo intero da lasciare.
     }
-  }, [finePartita, testMode]);
+  }, [finePartita]);
 
   // Opzione spenta: la presenza come sempre; accesa: la sorveglianza degli
-  // esercizi, che sa anche dello schermo intero. Una sola delle due è attiva.
+  // esercizi (`SorveglianzaDomanda`, nella schermata della domanda), che sa
+  // anche dello schermo intero. Una sola delle due è attiva.
   usePresenza(
     phase === "question" && !testMode && !conSchermoIntero,
     (on) => socket?.emit("ps", { on }),
     questionData?.questionIndex,
   );
-  useSorveglianza({
-    attiva: phase === "question" && conSchermoIntero,
-    scartoMs: 0,
-    onEvento: (e) => {
-      if (e.tipo === "RIENTRO") socket?.emit("ps", { on: true });
-      else socket?.emit("ps", { on: false, m: e.motivo ? MOTIVO_PS[e.motivo] : undefined });
-    },
-  });
+  const inviaEvento = (e: EventoInput) => {
+    if (e.tipo === "RIENTRO") socket?.emit("ps", { on: true });
+    else socket?.emit("ps", { on: false, m: e.motivo ? MOTIVO_PS[e.motivo] : undefined });
+  };
 
   // Partita avviata: oltre la sala d'attesa, prima del podio
   const inPartita =
@@ -1076,6 +1091,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
         {reconnectionBanner}
         {pinBadge()}
         {leaveButton()}
+        <SorveglianzaDomanda key={questionData.questionIndex} attiva={conSchermoIntero} onEvento={inviaEvento} />
         {/* Header */}
         <div className="mb-1 sm:mb-2 flex items-center justify-between">
           <span className="text-xs sm:text-sm lg:text-base font-medium text-gray-400">

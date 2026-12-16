@@ -212,6 +212,52 @@ describe("PlayerView, schermo intero: durante la partita", () => {
     expect(uscita).toHaveBeenCalledTimes(1);
   });
 
+  it("fuori dallo schermo intero, senza risposta: la domanda dopo (senza riscontro) conta di nuovo", () => {
+    entra({ status: "WAITING", schermoIntero: true });
+    fake.fire("questionStart", domanda);
+    // Chi non risponde non riceve answerFeedback: dritto alla domanda dopo
+    fake.fire("questionStart", { ...domanda, questionIndex: 1 });
+    expect(inviati("ps")).toEqual([
+      { on: false, m: "schermo" },
+      { on: false, m: "schermo" },
+    ]);
+  });
+
+  it("a schermo intero nella domanda, uscito durante la rivelazione: la domanda dopo conta l'uscita", () => {
+    entra({ status: "WAITING", schermoIntero: true });
+    cambiaSchermo(true);
+    fake.fire("questionStart", domanda);
+    expect(inviati("ps")).toEqual([]);
+    cambiaSchermo(false); // la rivelazione, senza risposta: fase ancora "question"
+    fake.sent = [];
+    fake.fire("questionStart", { ...domanda, questionIndex: 1 });
+    expect(inviati("ps")).toEqual([{ on: false, m: "schermo" }]);
+  });
+
+  it("ricarica a metà partita: rejoinSuccess accende l'opzione", () => {
+    localStorage.setItem("savint-session", JSON.stringify({
+      sessionId: "s1", playerName: "Mario", playerToken: "tok-1", pin: "123456",
+    }));
+    render(<PlayerView />);
+    fake.fire("rejoinSuccess", {
+      totalScore: 0, currentQuestion: 0, totalQuestions: 3, phase: "question", schermoIntero: true,
+    });
+    expect(inviati("sf")).toEqual([{ ok: true }]);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    fake.fire("questionStart", { ...domanda, questionIndex: 1 });
+    expect(screen.getByRole("dialog").textContent).toContain("fullscreenOutTitle");
+    expect(inviati("ps")).toEqual([{ on: false, m: "schermo" }]);
+  });
+
+  it("opzione spenta, già a schermo intero per altri motivi: al podio non ne esce", () => {
+    elemento = document.documentElement;
+    entra({ status: "WAITING", schermoIntero: false });
+    fake.fire("questionStart", domanda);
+    fake.fire("gameOver", { podium: [], fullResults: [{ playerName: "Mario", score: 900 }] });
+    expect(uscita).not.toHaveBeenCalled();
+  });
+
   it("opzione spenta: ps come oggi, senza m, nessuna sovrapposizione", () => {
     entra({ status: "WAITING", schermoIntero: false });
     fake.fire("questionStart", domanda);
