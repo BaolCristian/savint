@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import type { GiocatoreOsservato, StatoOsservatore } from "@/lib/live-osservatore";
+import type { VoceRegistro } from "../usa-osservatore";
+
+type Ritorno = {
+  stato: StatoOsservatore | null;
+  collegato: boolean;
+  finita: boolean;
+  scartoMs: number;
+  registro: VoceRegistro[];
+};
+
+let simulato: Ritorno;
+const refresh = vi.fn();
+
+vi.mock("../usa-osservatore", () => ({
+  useOsservatore: () => simulato,
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+import { PannelloDalVivo } from "../pannello-dal-vivo";
+
+const ORA = 1_000_000;
+
+function giocatore(nome: string, extra: Partial<GiocatoreOsservato> = {}): GiocatoreOsservato {
+  return {
+    nome,
+    connesso: true,
+    haRisposto: false,
+    fuori: null,
+    domanda: { count: 0, totalMs: 0 },
+    precedenti: { count: 0, totalMs: 0, domande: 0 },
+    senzaSchermoIntero: false,
+    ...extra,
+  };
+}
+
+function con(giocatori: GiocatoreOsservato[], extra: Partial<StatoOsservatore> = {}) {
+  simulato = {
+    stato: {
+      fase: "in-question",
+      domanda: 4,
+      totaleDomande: 12,
+      schermoIntero: false,
+      oraServer: ORA,
+      giocatori,
+      ...extra,
+    },
+    collegato: true,
+    finita: false,
+    // il browser è allineato all'orologio del server
+    scartoMs: ORA - Date.now(),
+    registro: [],
+  };
+}
+
+function pannello() {
+  return render(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
+}
+
+function sezione(titolo: RegExp) {
+  return screen.getByRole("region", { name: titolo });
+}
+
+beforeEach(() => {
+  refresh.mockClear();
+  simulato = { stato: null, collegato: true, finita: false, scartoMs: 0, registro: [] };
+});
+
+describe("PannelloDalVivo", () => {
+  it("stato null → in attesa", () => {
+    pannello();
+    expect(screen.getByText("In attesa che il quiz venga aperto")).toBeTruthy();
+  });
+
+  it("intestazione: domanda e risposte", () => {
+    con([giocatore("Anna", { haRisposto: true }), giocatore("Bruno")]);
+    pannello();
+    expect(screen.getByText(/In diretta/)).toBeTruthy();
+    expect(screen.getByText(/Domanda 4 di 12/)).toBeTruthy();
+    expect(screen.getByText(/hanno risposto 1\/2/)).toBeTruthy();
+  });
+
+  it("fuori contato → sotto «Fuori adesso (1)» col cronometro a 0:07", () => {
+    con([
+      giocatore("Rossi", {
+        fuori: { da: ORA - 7000, motivo: "scheda", contata: true },
+        domanda: { count: 1, totalMs: 0 },
+      }),
+      giocatore("Verdi"),
+    ]);
+    pannello();
+    const fuori = sezione(/Fuori adesso \(1\)/);
+    expect(fuori.getAttribute("aria-live")).toBe("polite");
+    expect(within(fuori).getByText("Rossi")).toBeTruthy();
+    expect(within(fuori).getByText("fuori da 0:07")).toBeTruthy();
+    expect(within(fuori).getByText(/ha cambiato scheda/)).toBeTruthy();
+    expect(within(fuori).queryByText("Verdi")).toBeNull();
+    expect(within(sezione(/In classe \(1\)/)).getByText("Verdi")).toBeTruthy();
+  });
+
+  it("orologi sfasati: da nel futuro → 0:00, mai negativo", () => {
+    con([giocatore("Rossi", { fuori: { da: ORA + 5000, motivo: "focus", contata: true } })]);
+    pannello();
+    expect(within(sezione(/Fuori adesso/)).getByText("fuori da 0:00")).toBeTruthy();
+  });
+
+  it("due fuori: prima quello fuori da più tempo", () => {
+    con([
+      giocatore("Anna", { fuori: { da: ORA - 2000, motivo: "scheda", contata: true } }),
+      giocatore("Bruno", { fuori: { da: ORA - 9000, motivo: "scheda", contata: true } }),
+    ]);
+    pannello();
+    const testo = sezione(/Fuori adesso \(2\)/).textContent ?? "";
+    expect(testo.indexOf("Bruno")).toBeLessThan(testo.indexOf("Anna"));
+  });
+
+  it("fuori non contato → in classe con «ha già risposto»", () => {
+    con([giocatore("Anna", { haRisposto: true, fuori: { da: ORA - 3000, motivo: "scheda", contata: false } })]);
+    pannello();
+    expect(within(sezione(/Fuori adesso \(0\)/)).queryByText("Anna")).toBeNull();
+    const classe = sezione(/In classe \(1\)/);
+    expect(within(classe).getByText("Anna")).toBeTruthy();
+    expect(within(classe).getByText(/ha già risposto/)).toBeTruthy();
+  });
+
+  it("totale oltre soglia → ⚠ accanto al nome", () => {
+    con([
+      giocatore("Anna", { precedenti: { count: 5, totalMs: 600_000, domande: 5 } }),
+      giocatore("Bruno"),
+    ]);
+    pannello();
+    const classe = sezione(/In classe/);
+    expect(within(classe).getAllByText("⚠")).toHaveLength(1);
+    const anna = within(classe).getByText("Anna").closest("li");
+    expect(anna?.textContent).toContain("⚠");
+  });
+
+  it("scollegato e senza schermo intero", () => {
+    con(
+      [giocatore("Anna", { connesso: false }), giocatore("Bruno", { senzaSchermoIntero: true })],
+      { schermoIntero: true },
+    );
+    pannello();
+    const classe = sezione(/In classe/);
+    expect(within(classe).getByText(/scollegato/)).toBeTruthy();
+    expect(within(classe).getByText(/senza schermo intero/)).toBeTruthy();
+  });
+
+  it("senza schermo intero non mostrato se l'opzione è spenta", () => {
+    con([giocatore("Bruno", { senzaSchermoIntero: true })], { schermoIntero: false });
+    pannello();
+    expect(screen.queryByText(/senza schermo intero/)).toBeNull();
+  });
+
+  it("collegamento perso → striscia", () => {
+    con([giocatore("Anna")]);
+    simulato.collegato = false;
+    pannello();
+    expect(screen.getByText("Collegamento perso, riprovo…")).toBeTruthy();
+  });
+
+  it("finita → router.refresh() una volta", () => {
+    con([giocatore("Anna")]);
+    simulato.finita = true;
+    const { rerender } = pannello();
+    rerender(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("un nome con markup compare come testo", () => {
+    con([giocatore("<b>x</b>")]);
+    pannello();
+    expect(screen.getByText("<b>x</b>")).toBeTruthy();
+    expect(document.querySelector("b")).toBeNull();
+  });
+
+  it("ultimi eventi", () => {
+    con([giocatore("Anna")]);
+    simulato.registro = [
+      { at: ORA, nome: "Anna", tipo: "rientro", durataMs: 6000 },
+      { at: ORA - 6000, nome: "Anna", tipo: "uscita", motivo: "scheda" },
+    ];
+    pannello();
+    const eventi = sezione(/Ultimi eventi/);
+    expect(within(eventi).getByText(/Anna è rientrato dopo 6 s/)).toBeTruthy();
+    expect(within(eventi).getByText(/Anna è uscito/)).toBeTruthy();
+    expect(within(eventi).getAllByText(/^\d\d:\d\d:\d\d$/)).toHaveLength(2);
+  });
+});
