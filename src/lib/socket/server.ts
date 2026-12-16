@@ -526,8 +526,7 @@ export function setupSocketHandlers(io: TypedIO) {
         // A player back on a new socket is present again: close any interval
         // the old, dead socket left open (it will never send the return).
         if (existingPlayer) {
-          segnaTornato(game.presenze, playerName, Date.now());
-          game.fuori.delete(playerName);
+          chiudiUscita(game, playerName, Date.now());
         }
 
         // Add / update player
@@ -706,8 +705,7 @@ export function setupSocketHandlers(io: TypedIO) {
       if (game.answeredBy.has(currentPlayerName)) return;
       game.answeredBy.add(currentPlayerName);
       const rispostaAt = Date.now();
-      segnaTornato(game.presenze, currentPlayerName, rispostaAt);
-      if (game.fuori.delete(currentPlayerName)) {
+      if (chiudiUscita(game, currentPlayerName, rispostaAt)) {
         io.to(stanzaOsservatori(game.sessionId)).emit("eventoOsservatore", {
           tipo: "rientro",
           nome: currentPlayerName,
@@ -879,8 +877,7 @@ export function setupSocketHandlers(io: TypedIO) {
       const on = d?.on;
       const now = Date.now();
       if (on === true) {
-        segnaTornato(game.presenze, currentPlayerName, now);
-        if (game.fuori.delete(currentPlayerName)) {
+        if (chiudiUscita(game, currentPlayerName, now)) {
           io.to(stanzaOsservatori(game.sessionId)).emit("eventoOsservatore", {
             tipo: "rientro",
             nome: currentPlayerName,
@@ -1121,8 +1118,7 @@ export function setupSocketHandlers(io: TypedIO) {
       player.socketId = socket.id;
       game.players.set(playerName, player);
       // Back on a new socket: close any interval the old socket left open
-      segnaTornato(game.presenze, playerName, Date.now());
-      game.fuori.delete(playerName);
+      chiudiUscita(game, playerName, Date.now());
 
       currentSessionId = sessionId;
       currentPlayerName = playerName;
@@ -1240,8 +1236,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
       game.kickedNames.add(playerName);
       game.players.delete(playerName);
-      segnaTornato(game.presenze, playerName, Date.now());
-      game.fuori.delete(playerName);
+      chiudiUscita(game, playerName, Date.now());
       // The token dies with the kick: no way back through rejoinSession
       game.playerTokens.delete(playerName);
 
@@ -1359,8 +1354,7 @@ export function setupSocketHandlers(io: TypedIO) {
       if (!game) return;
 
       game.players.delete(currentPlayerName);
-      segnaTornato(game.presenze, currentPlayerName, Date.now());
-      game.fuori.delete(currentPlayerName);
+      chiudiUscita(game, currentPlayerName, Date.now());
       socket.leave(room(currentSessionId));
       // In the waiting room nothing is tied to the name yet: leaving frees
       // it. Once the game has started the token stays, guarding the score.
@@ -1404,8 +1398,7 @@ export function setupSocketHandlers(io: TypedIO) {
       // close must not detach them.
       if (player.socketId !== socket.id) return;
 
-      segnaTornato(game.presenze, currentPlayerName, Date.now());
-      game.fuori.delete(currentPlayerName);
+      chiudiUscita(game, currentPlayerName, Date.now());
 
       // Mark player as disconnected (clear socketId so name check works)
       player.socketId = "";
@@ -1486,6 +1479,15 @@ async function buildFinalLeaderboard(game: GameState) {
     console.error("buildFinalLeaderboard error:", err);
   }
   return leaderboard;
+}
+
+/**
+ * Il giocatore non è (più) fuori: chiude il suo intervallo di assenza e
+ * l'uscita mostrata all'osservatore. Vero se un'uscita era aperta.
+ */
+function chiudiUscita(game: GameState, nome: string, now: number): boolean {
+  segnaTornato(game.presenze, nome, now);
+  return game.fuori.delete(nome);
 }
 
 /** Fine domanda: chiude gli intervalli aperti e salva il registro (non nelle sessioni di prova). */
@@ -1639,6 +1641,8 @@ function emitQuestion(io: TypedIO, game: GameState, index: number) {
   game.answeredBy.clear();
   game.confidenceBy.clear();
   game.presenze.clear();
+  // Uscite rimaste da una domanda non chiusa: farebbero ignorare un nuovo on:false
+  game.fuori.clear();
 
   // Reset per-round deltas
   for (const player of game.players.values()) {

@@ -300,4 +300,74 @@ describe("osservatore: regole del server", () => {
     expect(di(obs, "fineOsservazione")).toHaveLength(1);
     nessunaFuga(host, alice);
   });
+  it("fuori, poi risponde: l'osservatore riceve il rientro e la riga salvata ha count e totalMs", async () => {
+    prepara();
+    await entrano();
+    const obs = await osservatore();
+    host.emit("startGame");
+    await ticks();
+    alice.emit("ps", { on: false, m: "scheda" });
+    now += 3_000;
+    alice.emit("submitAnswer", { value: { selected: [0] } });
+    await ticks();
+
+    expect(eventi(obs).map((e) => e.tipo)).toEqual(["uscita", "rientro", "risposta"]);
+    expect(eventi(obs)[1]).toMatchObject({ nome: "Alice", at: now });
+
+    host.emit("showResults");
+    await ticks();
+    const righe = (prisma.playerPresence.createMany as any).mock.calls.flatMap((c: any[]) => c[0].data);
+    expect(righe).toEqual([
+      { sessionId, questionId: "q1", playerName: "Alice", count: 1, totalMs: 3_000 },
+    ]);
+    nessunaFuga(host, alice);
+  });
+
+  it("si scollega mentre è fuori: nella fotografia dopo è non connesso e non fuori", async () => {
+    prepara();
+    await entrano();
+    const obs = await osservatore();
+    host.emit("startGame");
+    await ticks();
+    alice.emit("ps", { on: false, m: "focus" });
+    await ticks(1);
+    const prima = di(obs, "statoOsservatore").length;
+
+    alice.connected = false;
+    alice.emit("disconnect");
+    await ticks(1);
+
+    const foto = di(obs, "statoOsservatore");
+    expect(foto.length).toBeGreaterThan(prima);
+    const aliceFoto = foto.at(-1)!.payload.giocatori.find((g: any) => g.nome === "Alice");
+    expect(aliceFoto).toMatchObject({ connesso: false, fuori: null });
+    nessunaFuga(host, alice);
+    expect(
+      io.roomEmits.filter((e) => RISERVATI.includes(e.event) && e.room !== `osservatori:${sessionId}`),
+    ).toEqual([]);
+  });
+
+  it("domanda dopo senza showResults: un'uscita nuova si conta di nuovo", async () => {
+    prepara();
+    await entrano();
+    const obs = await osservatore();
+    host.emit("startGame");
+    await ticks();
+    alice.emit("ps", { on: false, m: "scheda" });
+    await ticks(1);
+    // Il docente passa alla domanda dopo senza mostrare i risultati
+    host.emit("nextQuestion");
+    await ticks();
+    alice.emit("ps", { on: false, m: "scheda" });
+    now += 2_000;
+    host.emit("showResults");
+    await ticks();
+
+    expect(eventi(obs).filter((e) => e.tipo === "uscita")).toHaveLength(2);
+    const righe = (prisma.playerPresence.createMany as any).mock.calls.flatMap((c: any[]) => c[0].data);
+    expect(righe).toEqual([
+      { sessionId, questionId: "q2", playerName: "Alice", count: 1, totalMs: 2_000 },
+    ]);
+    nessunaFuga(host, alice);
+  });
 });
