@@ -12,6 +12,14 @@ import {
   type RegistroPresenze,
 } from "@/lib/live-presenza";
 import { salvaPresenze } from "@/lib/live-presenza-db";
+import {
+  accumula,
+  fotografia,
+  motivoDa,
+  type Cumulato,
+  type FuoriOra,
+  type StatoOsservatore,
+} from "@/lib/live-osservatore";
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -26,7 +34,7 @@ import type {
   PointsBreakdown,
 } from "@/types";
 import type { QuestionType } from "@prisma/client";
-import { verifyHostToken } from "@/lib/socket/host-token";
+import { verifyHostToken, verifyObserverToken } from "@/lib/socket/host-token";
 import { shuffle, shuffleAwayFromOriginal } from "@/lib/shuffle";
 
 // ---------------------------------------------------------------------------
@@ -96,6 +104,10 @@ interface GameState {
   confidenceBy: Set<string>;
   /** Presenza dei giocatori nella domanda in corso; salvata a fine domanda */
   presenze: RegistroPresenze;
+  /** Chi è fuori adesso nella domanda in corso (per l'osservatore); vuota a fine domanda */
+  fuori: Map<string, FuoriOra>;
+  /** Uscite delle domande già chiuse, sommate per giocatore (per l'osservatore) */
+  presenzePrecedenti: Map<string, Cumulato>;
 }
 
 const games = new Map<string, GameState>(); // keyed by sessionId
@@ -125,6 +137,38 @@ function disconnectKey(sessionId: string, playerName: string) {
 /** Return the room name for a session */
 function room(sessionId: string) {
   return `session:${sessionId}`;
+}
+
+/** Stanza degli osservatori: separata da quella dei giocatori, solo loro ricevono le uscite */
+function stanzaOsservatori(sessionId: string): string {
+  return `osservatori:${sessionId}`;
+}
+
+/** Fotografia della partita per l'osservatore */
+function scattaFotografia(io: TypedIO, game: GameState): StatoOsservatore {
+  return fotografia({
+    fase: game.phase,
+    indiceDomanda: game.currentQuestionIndex,
+    totaleDomande: game.questions.length,
+    schermoIntero: false,
+    ora: Date.now(),
+    giocatori: [...game.players].map(([nome, p]) => ({
+      nome,
+      connesso: !!p.socketId && !!io.sockets.sockets.get(p.socketId)?.connected,
+      senzaSchermoIntero: false,
+    })),
+    risposte: game.answeredBy,
+    // A domanda chiusa il registro è già sommato nei precedenti (chiudiPresenze)
+    // e resta in memoria fino alla domanda dopo: passarlo lo conterebbe due volte
+    registro: game.phase === "in-question" ? game.presenze : new Map(),
+    fuori: game.fuori,
+    precedenti: game.presenzePrecedenti,
+  });
+}
+
+/** Manda la fotografia aggiornata agli osservatori della partita (solo a loro) */
+function aggiornaOsservatori(io: TypedIO, game: GameState): void {
+  io.to(stanzaOsservatori(game.sessionId)).emit("statoOsservatore", scattaFotografia(io, game));
 }
 
 /** Sanitize question options so players don't see correct answers */
@@ -305,6 +349,7 @@ export function setupSocketHandlers(io: TypedIO) {
           io.to(room(id)).emit("gameOver", { podium: [], fullResults: [] });
           games.delete(id);
         }
+        io.to(stanzaOsservatori(id)).emit("fineOsservazione");
 
         console.log(`[cleanup] Session ${id} auto-terminated (timeout)`);
       }
@@ -415,6 +460,8 @@ export function setupSocketHandlers(io: TypedIO) {
             answeredBy: new Set(),
             confidenceBy: new Set(),
             presenze: new Map(),
+            fuori: new Map(),
+            presenzePrecedenti: new Map(),
           });
         }
 
@@ -472,7 +519,10 @@ export function setupSocketHandlers(io: TypedIO) {
 
         // A player back on a new socket is present again: close any interval
         // the old, dead socket left open (it will never send the return).
-        if (existingPlayer) segnaTornato(game.presenze, playerName, Date.now());
+        if (existingPlayer) {
+          segnaTornato(game.presenze, playerName, Date.now());
+          game.fuori.delete(playerName);
+        }
 
         // Add / update player
         game.players.set(playerName, {
@@ -493,6 +543,7 @@ export function setupSocketHandlers(io: TypedIO) {
           playerCount: realPlayerCount(game),
           playerAvatar: playerAvatar,
         });
+        aggiornaOsservatori(io, game);
 
         // If host is rejoining an in-progress game, update hostSocketId
         // and re-emit the current question so the host view recovers
@@ -701,6 +752,10 @@ export function setupSocketHandlers(io: TypedIO) {
         count: game.answerCount,
         total: realPlayerCount(game),
       });
+      io.to(stanzaOsservatori(game.sessionId)).emit("eventoOsservatore", {
+        tipo: "risposta",
+        nome: currentPlayerName,
+      });
 
       // Test mode reveals right away — after the confidence answer, if asked
       if (game.isTest && !question.confidenceEnabled) {
@@ -794,7 +849,8 @@ export function setupSocketHandlers(io: TypedIO) {
     });
 
     // ------------------------------------------------------------------
-    // ps — presenza del giocatore durante la domanda, finché non risponde
+    // ps — presenza del giocatore durante la domanda: contata finché non
+    // risponde, mostrata all'osservatore anche dopo
     // ------------------------------------------------------------------
     socket.on("ps", (data) => {
       if (!currentSessionId || !currentPlayerName) return;
@@ -803,20 +859,62 @@ export function setupSocketHandlers(io: TypedIO) {
       // Only the player's current socket speaks for them (not a kicked or
       // superseded one)
       if (game.players.get(currentPlayerName)?.socketId !== socket.id) return;
-      const on = (data as { on?: unknown } | null | undefined)?.on;
+      const d = data as { on?: unknown; m?: unknown } | null | undefined;
+      const on = d?.on;
+      const now = Date.now();
       if (on === true) {
-        segnaTornato(game.presenze, currentPlayerName, Date.now());
+        segnaTornato(game.presenze, currentPlayerName, now);
+        if (game.fuori.delete(currentPlayerName)) {
+          io.to(stanzaOsservatori(game.sessionId)).emit("eventoOsservatore", {
+            tipo: "rientro",
+            nome: currentPlayerName,
+            at: now,
+          });
+        }
       } else if (on === false) {
         if (
-          puoRegistrare({
+          game.phase === "in-question" &&
+          currentPlayerName !== "__host__" &&
+          !game.fuori.has(currentPlayerName)
+        ) {
+          // Contata (e salvata) solo prima della risposta; dopo, l'osservatore
+          // la vede in grigio
+          const contata = puoRegistrare({
             phase: game.phase,
             playerName: currentPlayerName,
             haRisposto: game.answeredBy.has(currentPlayerName),
-          })
-        ) {
-          segnaVia(game.presenze, currentPlayerName, Date.now());
+          });
+          if (contata) segnaVia(game.presenze, currentPlayerName, now);
+          const motivo = motivoDa(d?.m);
+          game.fuori.set(currentPlayerName, { da: now, motivo, contata });
+          io.to(stanzaOsservatori(game.sessionId)).emit("eventoOsservatore", {
+            tipo: "uscita",
+            nome: currentPlayerName,
+            at: now,
+            motivo,
+            contata,
+          });
         }
       }
+    });
+
+    // ------------------------------------------------------------------
+    // osserva — l'altro computer del docente guarda la partita in sola
+    // lettura: entra solo nella stanza degli osservatori, senza comandi
+    // (non tocca currentSessionId, currentPlayerName, isHost)
+    // ------------------------------------------------------------------
+    socket.on("osserva", (data) => {
+      const d = (typeof data === "object" && data !== null ? data : {}) as {
+        sessionId?: unknown;
+        token?: unknown;
+      };
+      const sessionId = d.sessionId;
+      if (typeof sessionId !== "string" || !verifyObserverToken(sessionId, d.token)) return;
+      // Sempre, anche se la partita non è ancora in memoria: la prima
+      // aggiornaOsservatori lo raggiunge
+      socket.join(stanzaOsservatori(sessionId));
+      const game = games.get(sessionId);
+      if (game) socket.emit("statoOsservatore", scattaFotografia(io, game));
     });
 
     // ------------------------------------------------------------------
@@ -860,6 +958,7 @@ export function setupSocketHandlers(io: TypedIO) {
         }));
 
         io.to(room(game.sessionId)).emit("gameOver", { podium, fullResults });
+        io.to(stanzaOsservatori(game.sessionId)).emit("fineOsservazione");
 
         game.phase = "ended";
 
@@ -891,6 +990,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
       game.phase = "ended";
       io.to(room(sessionId)).emit("gameCancelled");
+      io.to(stanzaOsservatori(sessionId)).emit("fineOsservazione");
 
       for (const [key, entry] of disconnectedPlayers) {
         if (entry.sessionId === sessionId) {
@@ -951,6 +1051,7 @@ export function setupSocketHandlers(io: TypedIO) {
       game.players.set(playerName, player);
       // Back on a new socket: close any interval the old socket left open
       segnaTornato(game.presenze, playerName, Date.now());
+      game.fuori.delete(playerName);
 
       currentSessionId = sessionId;
       currentPlayerName = playerName;
@@ -1036,6 +1137,7 @@ export function setupSocketHandlers(io: TypedIO) {
         playerCount: realPlayerCount(game),
         playerAvatar: player.avatar,
       });
+      aggiornaOsservatori(io, game);
     });
 
     // ------------------------------------------------------------------
@@ -1067,6 +1169,7 @@ export function setupSocketHandlers(io: TypedIO) {
       game.kickedNames.add(playerName);
       game.players.delete(playerName);
       segnaTornato(game.presenze, playerName, Date.now());
+      game.fuori.delete(playerName);
       // The token dies with the kick: no way back through rejoinSession
       game.playerTokens.delete(playerName);
 
@@ -1087,6 +1190,7 @@ export function setupSocketHandlers(io: TypedIO) {
         playerName,
         playerCount: realPlayerCount(game),
       });
+      aggiornaOsservatori(io, game);
     });
 
     // ------------------------------------------------------------------
@@ -1151,6 +1255,7 @@ export function setupSocketHandlers(io: TypedIO) {
         newName: trimmed,
         playerAvatar: player.avatar,
       });
+      aggiornaOsservatori(io, game);
     });
 
     // ------------------------------------------------------------------
@@ -1183,6 +1288,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
       game.players.delete(currentPlayerName);
       segnaTornato(game.presenze, currentPlayerName, Date.now());
+      game.fuori.delete(currentPlayerName);
       socket.leave(room(currentSessionId));
       // In the waiting room nothing is tied to the name yet: leaving frees
       // it. Once the game has started the token stays, guarding the score.
@@ -1192,6 +1298,7 @@ export function setupSocketHandlers(io: TypedIO) {
         playerName: currentPlayerName,
         playerCount: realPlayerCount(game),
       });
+      aggiornaOsservatori(io, game);
 
       // Clean up any pending disconnect entry
       const key = disconnectKey(currentSessionId, currentPlayerName);
@@ -1226,6 +1333,7 @@ export function setupSocketHandlers(io: TypedIO) {
       if (player.socketId !== socket.id) return;
 
       segnaTornato(game.presenze, currentPlayerName, Date.now());
+      game.fuori.delete(currentPlayerName);
 
       // Mark player as disconnected (clear socketId so name check works)
       player.socketId = "";
@@ -1246,6 +1354,7 @@ export function setupSocketHandlers(io: TypedIO) {
           playerName,
           playerCount: realPlayerCount(g),
         });
+        aggiornaOsservatori(io, g);
 
         if (g.players.size === 0) {
           games.delete(sessionId);
@@ -1257,6 +1366,7 @@ export function setupSocketHandlers(io: TypedIO) {
       // Don't remove from game.players yet — keep score intact
       // but clear the socketId so we know they're disconnected
       player.socketId = "";
+      aggiornaOsservatori(io, game);
     });
   });
 }
@@ -1308,6 +1418,8 @@ async function buildFinalLeaderboard(game: GameState) {
 /** Fine domanda: chiude gli intervalli aperti e salva il registro (non nelle sessioni di prova). */
 function chiudiPresenze(game: GameState, questionId: string) {
   chiudiTutti(game.presenze, Date.now());
+  accumula(game.presenzePrecedenti, righe(game.presenze));
+  game.fuori.clear();
   if (!game.isTest) {
     void salvaPresenze(prisma, game.sessionId, questionId, righe(game.presenze));
   }
@@ -1435,6 +1547,7 @@ async function runShowResults(io: TypedIO, game: GameState) {
   } catch (err) {
     console.error("runShowResults error:", err);
   }
+  aggiornaOsservatori(io, game);
 }
 
 /** Emit a question to all players in the room */
@@ -1468,4 +1581,5 @@ function emitQuestion(io: TypedIO, game: GameState, index: number) {
       confidenceEnabled: question.confidenceEnabled,
     },
   });
+  aggiornaOsservatori(io, game);
 }

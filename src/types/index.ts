@@ -1,4 +1,5 @@
 import type { QuestionType } from "@prisma/client";
+import type { EventoOsservatore, MotivoUscita, StatoOsservatore } from "@/lib/live-osservatore";
 
 // Question option schemas per type
 export type MultipleChoiceOptions = {
@@ -178,6 +179,12 @@ export interface ServerToClientEvents {
   kicked: (data: { reason: "host" }) => void;
   playerRenamed: (data: { oldName: string; newName: string; playerAvatar?: string }) => void;
   renameSuccess: (data: { newName: string }) => void;
+  /** Solo all'osservatore: fotografia completa della partita */
+  statoOsservatore: (data: StatoOsservatore) => void;
+  /** Solo all'osservatore: uscita, rientro o risposta di un giocatore */
+  eventoOsservatore: (data: EventoOsservatore) => void;
+  /** Partita finita o annullata. */
+  fineOsservazione: () => void;
 }
 
 export interface ClientToServerEvents {
@@ -206,5 +213,7 @@ export interface ClientToServerEvents {
   /** Host only: stop the game and delete it with all its answers */
   cancelGame: () => void;
   /** Presenza del giocatore durante la domanda */
-  ps: (data: { on: boolean }) => void;
+  ps: (data: { on: boolean; m?: MotivoUscita }) => void;
+  /** Osservatore in sola lettura (secondo computer del docente) */
+  osserva: (data: { sessionId: string; token: string }) => void;
 }

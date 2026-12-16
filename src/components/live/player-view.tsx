@@ -634,7 +634,7 @@ export function PlayerView({ testMode, testPin, testPlayerName }: PlayerViewProp
   }, [socket, t]);
 
   usePresenza(
-    phase === "question" && !submitted && !testMode,
+    phase === "question" && !testMode,
     (on) => socket?.emit("ps", { on }),
     questionData?.questionIndex,
   );
