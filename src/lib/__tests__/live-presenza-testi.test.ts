@@ -70,6 +70,7 @@ describe("testiPresenza — pannello dal vivo", () => {
     expect(it_.fuoriAdesso(2)).toBe("Fuori adesso (2)");
     expect(it_.inClasse(20)).toBe("In classe (20)");
     expect(it_.ennesimaVolta(3)).toBe("3ª volta");
+    expect(it_.domandeBreve(4)).toBe("4 dom.");
     expect(it_.eRientrato("Neri", 6000)).toBe("Neri è rientrato dopo 6 s");
     expect(it_.nessunoFuori).toBe("Nessuno è fuori");
     expect(it_.schermoInteroSi).toBe("Schermo intero: sì");
@@ -81,6 +82,7 @@ describe("testiPresenza — pannello dal vivo", () => {
     expect(en.inAttesa).toBe("Waiting for the quiz to be opened");
     expect(en.collegamentoPerso).toBe("Connection lost, retrying…");
     expect(en.fuoriDa(67000)).toBe("away for 1:07");
+    expect(en.domandeBreve(4)).toBe("4 q.");
   });
 });
 

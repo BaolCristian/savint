@@ -25,6 +25,8 @@ export type TestiPresenza = {
   /** Cronometro m:ss di chi è fuori ora. */
   fuoriDa(ms: number): string;
   ennesimaVolta(n: number): string;
+  /** Su quante domande diverse è uscito, in breve (scheda rossa). */
+  domandeBreve(n: number): string;
   motivo(m: MotivoUscita): string;
   giaRisposto: string;
   scollegato: string;
@@ -74,6 +76,7 @@ const TESTI: Record<string, TestiPresenza> = {
     inClasse: (n) => `In classe (${n})`,
     fuoriDa: (ms) => `fuori da ${cronometro(ms)}`,
     ennesimaVolta: (n) => `${n}ª volta`,
+    domandeBreve: (n) => `${n} dom.`,
     motivo: (m) =>
       m === "focus" ? "finestra senza focus" : m === "schermo" ? "uscito dallo schermo intero" : "ha cambiato scheda",
     giaRisposto: "ha già risposto",
@@ -101,6 +104,7 @@ const TESTI: Record<string, TestiPresenza> = {
     inClasse: (n) => `In class (${n})`,
     fuoriDa: (ms) => `away for ${cronometro(ms)}`,
     ennesimaVolta: (n) => `${ordinaleInglese(n)} time`,
+    domandeBreve: (n) => `${n} q.`,
     motivo: (m) => (m === "focus" ? "window lost focus" : m === "schermo" ? "left full screen" : "switched tab"),
     giaRisposto: "has already answered",
     scollegato: "disconnected",

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { GiocatoreOsservato, StatoOsservatore } from "@/lib/live-osservatore";
 import type { VoceRegistro } from "../usa-osservatore";
@@ -63,6 +63,9 @@ function sezione(titolo: RegExp) {
   return screen.getByRole("region", { name: titolo });
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
   refresh.mockClear();
   simulato = { stato: null, collegato: true, finita: false, scartoMs: 0, registro: [] };
@@ -94,10 +97,40 @@ describe("PannelloDalVivo", () => {
     const fuori = sezione(/Fuori adesso \(1\)/);
     expect(fuori.getAttribute("aria-live")).toBe("polite");
     expect(within(fuori).getByText("Rossi")).toBeTruthy();
-    expect(within(fuori).getByText("fuori da 0:07")).toBeTruthy();
+    const orologio = within(fuori).getByText("fuori da 0:07");
+    // il cronometro non viene annunciato a ogni secondo
+    expect(orologio.closest("[aria-live='off']")).not.toBeNull();
     expect(within(fuori).getByText(/ha cambiato scheda/)).toBeTruthy();
+    expect(within(fuori).getByText("1ª volta · 1 dom.")).toBeTruthy();
     expect(within(fuori).queryByText("Verdi")).toBeNull();
     expect(within(sezione(/In classe \(1\)/)).getByText("Verdi")).toBeTruthy();
+  });
+
+  it("scheda rossa: volte e domande distinte dal totale", () => {
+    con([
+      giocatore("Rossi", {
+        fuori: { da: ORA - 1000, motivo: "scheda", contata: true },
+        domanda: { count: 1, totalMs: 0 },
+        precedenti: { count: 2, totalMs: 5000, domande: 2 },
+      }),
+    ]);
+    pannello();
+    expect(within(sezione(/Fuori adesso/)).getByText("3ª volta · 3 dom.")).toBeTruthy();
+  });
+
+  it("cronometro giusto subito, anche se il pannello era montato da tempo senza nessuno fuori", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(ORA);
+    con([giocatore("Rossi")]);
+    const { rerender } = pannello();
+    vi.setSystemTime(ORA + 120_000);
+    // nuova fotografia: Rossi è fuori da 90 s (orologio del server allineato)
+    con([giocatore("Rossi", { fuori: { da: ORA + 30_000, motivo: "scheda", contata: true } })], {
+      oraServer: ORA + 120_000,
+    });
+    simulato.scartoMs = 0;
+    rerender(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
+    expect(within(sezione(/Fuori adesso/)).getByText("fuori da 1:30")).toBeTruthy();
   });
 
   it("orologi sfasati: da nel futuro → 0:00, mai negativo", () => {
@@ -161,12 +194,25 @@ describe("PannelloDalVivo", () => {
     expect(screen.getByText("Collegamento perso, riprovo…")).toBeTruthy();
   });
 
-  it("finita → router.refresh() una volta", () => {
-    con([giocatore("Anna")]);
+  it("finita invariata tra i rendering → router.refresh() una volta", () => {
     simulato.finita = true;
     const { rerender } = pannello();
     rerender(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
+    rerender(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("finita falso→vero→falso→vero → router.refresh() due volte", () => {
+    const { rerender } = pannello();
+    const di_nuovo = () => rerender(<PannelloDalVivo sessionId="s1" token="tok" locale="it" />);
+    simulato = { ...simulato, finita: true };
+    di_nuovo();
+    simulato = { ...simulato, finita: false };
+    di_nuovo();
+    simulato = { ...simulato, finita: true };
+    di_nuovo();
+    di_nuovo();
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it("un nome con markup compare come testo", () => {

@@ -169,6 +169,43 @@ describe("useOsservatore", () => {
     expect(result.current.finita).toBe(true);
   });
 
+  it("fine → stato null e osserva riemesso dopo 5 s", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useOsservatore("s1", "tok"));
+    finto.connetti();
+    finto.fire("statoOsservatore", stato());
+    act(() => vi.advanceTimersByTime(10000));
+    expect(finto.osserva()).toHaveLength(1);
+
+    finto.fire("fineOsservazione");
+    expect(result.current.stato).toBeNull();
+    expect(result.current.finita).toBe(true);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(finto.osserva()).toHaveLength(2);
+  });
+
+  it("riconnessione → stato null finché non arriva una nuova fotografia", () => {
+    const { result } = renderHook(() => useOsservatore("s1", "tok"));
+    finto.connetti();
+    finto.fire("statoOsservatore", stato());
+    finto.scollega();
+    expect(result.current.stato).not.toBeNull();
+    finto.connetti();
+    expect(result.current.stato).toBeNull();
+    const nuova = stato({ domanda: 2 });
+    finto.fire("statoOsservatore", nuova);
+    expect(result.current.stato).toEqual(nuova);
+  });
+
+  it("fine → nuova fotografia → finita torna falso", () => {
+    const { result } = renderHook(() => useOsservatore("s1", "tok"));
+    finto.connetti();
+    finto.fire("fineOsservazione");
+    expect(result.current.finita).toBe(true);
+    finto.fire("statoOsservatore", stato());
+    expect(result.current.finita).toBe(false);
+  });
+
   it("allo smontaggio toglie gli ascoltatori e chiude il socket", () => {
     const { unmount } = renderHook(() => useOsservatore("s1", "tok"));
     finto.connetti();

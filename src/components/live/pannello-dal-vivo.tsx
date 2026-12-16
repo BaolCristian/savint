@@ -21,8 +21,11 @@ export function PannelloDalVivo({ sessionId, token, locale }: { sessionId: strin
   const ricaricata = useRef(false);
   const [adesso, setAdesso] = useState(() => Date.now());
 
+  // Una ricarica per ogni passaggio a finita; si riarma quando torna falso.
   useEffect(() => {
-    if (finita && !ricaricata.current) {
+    if (!finita) {
+      ricaricata.current = false;
+    } else if (!ricaricata.current) {
       ricaricata.current = true;
       router.refresh();
     }
@@ -33,12 +36,15 @@ export function PannelloDalVivo({ sessionId, token, locale }: { sessionId: strin
   const inClasse = giocatori.filter((g) => !g.fuori?.contata);
   const qualcunoFuori = fuori.length > 0;
 
-  // Un solo cronometro, acceso solo se qualcuno è fuori.
+  // Un solo cronometro, acceso solo se qualcuno è fuori. Riparte a ogni nuova
+  // fotografia o evento e rilegge subito l'ora, così non mostra un'ora vecchia.
   useEffect(() => {
     if (!qualcunoFuori) return;
-    const id = setInterval(() => setAdesso(Date.now()), 1000);
+    const rileggi = () => setAdesso(Date.now());
+    rileggi();
+    const id = setInterval(rileggi, 1000);
     return () => clearInterval(id);
-  }, [qualcunoFuori]);
+  }, [qualcunoFuori, stato]);
 
   const striscia = !collegato && (
     <p role="status" className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
@@ -135,10 +141,11 @@ function SchedaFuori({ g, t, msFuori }: { g: GiocatoreOsservato; t: TestiPresenz
         <span>{g.nome}</span>
         <Avviso g={g} />
       </p>
-      <p className="font-mono tabular-nums text-brand-magenta-text">{t.fuoriDa(Math.max(0, msFuori))}</p>
-      <p className="text-xs text-muted-foreground">
-        {t.motivo(g.fuori!.motivo)} · {t.ennesimaVolta(c.count)}
+      <p className="font-mono tabular-nums text-brand-magenta-text" aria-live="off">
+        {t.fuoriDa(Math.max(0, msFuori))}
       </p>
+      <p className="text-xs text-muted-foreground">{t.motivo(g.fuori!.motivo)}</p>
+      <p className="text-xs text-muted-foreground">{`${t.ennesimaVolta(c.count)} · ${t.domandeBreve(c.domande)}`}</p>
     </li>
   );
 }

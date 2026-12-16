@@ -38,16 +38,29 @@ export function useOsservatore(
     const socket = creaSocket();
     socketRef.current = socket;
     const osserva = () => socket.emit("osserva", { sessionId, token });
+    // Torna in attesa: il server potrebbe non avere più la partita (riavvio,
+    // fine per abbandono) e allora tace; la ripresa ogni 5 s la ritrova.
+    const azzera = () => {
+      statoRef.current = null;
+      setStato(null);
+    };
+    let caduto = false;
 
     const suConnessione = () => {
+      if (caduto) azzera();
+      caduto = false;
       setCollegato(true);
       osserva();
     };
-    const suDisconnessione = () => setCollegato(false);
+    const suDisconnessione = () => {
+      caduto = true;
+      setCollegato(false);
+    };
     const suStato = (s: StatoOsservatore) => {
       statoRef.current = s;
       setStato(s);
       setScartoMs(s.oraServer - Date.now());
+      setFinita(false);
     };
     const suEvento = (e: EventoOsservatore) => {
       const prima = statoRef.current;
@@ -67,7 +80,10 @@ export function useOsservatore(
       statoRef.current = dopo;
       setStato(dopo);
     };
-    const suFine = () => setFinita(true);
+    const suFine = () => {
+      azzera();
+      setFinita(true);
+    };
     function aggiungi(v: VoceRegistro) {
       setRegistro((r) => [v, ...r].slice(0, MAX_VOCI));
     }
