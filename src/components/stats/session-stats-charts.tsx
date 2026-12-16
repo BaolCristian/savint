@@ -28,6 +28,14 @@ interface SessionStatsChartsProps {
   questionsByError: QuestionErrorPoint[];
 }
 
+const TOOLTIP_STYLE = {
+  borderRadius: "8px",
+  fontSize: "13px",
+  backgroundColor: "var(--popover)",
+  borderColor: "var(--border)",
+  color: "var(--popover-foreground)",
+};
+
 function barColor(pctCorrect: number): string {
   if (pctCorrect < 30) return "#ef4444";
   if (pctCorrect < 60) return "#f59e0b";
@@ -46,12 +54,15 @@ export function SessionStatsCharts({
       {scoreDistribution.length > 0 && (
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={scoreDistribution} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={30} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)" />
+            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)" width={30} />
             <Tooltip
               formatter={(value) => [value, t("studentCount")]}
-              contentStyle={{ borderRadius: "8px", fontSize: "13px" }}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={{ color: "var(--popover-foreground)" }}
+              itemStyle={{ color: "var(--popover-foreground)" }}
+              cursor={{ fill: "var(--muted)", fillOpacity: 0.4 }}
             />
             <Bar dataKey="count" name={t("studentCount")} fill="#6366f1" radius={[4, 4, 0, 0]}>
               {scoreDistribution.map((_entry, index) => (
@@ -70,18 +81,21 @@ export function SessionStatsCharts({
             layout="vertical"
             margin={{ left: 10, right: 20, top: 5, bottom: 5 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)" />
             <YAxis
               type="category"
               dataKey="label"
               width={200}
-              tick={{ fontSize: 11 }}
-              stroke="hsl(var(--muted-foreground))"
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              stroke="var(--muted-foreground)"
             />
             <Tooltip
               formatter={(value) => [`${Number(value).toFixed(1)}%`, t("pctCorrect")]}
-              contentStyle={{ borderRadius: "8px", fontSize: "13px" }}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={{ color: "var(--popover-foreground)" }}
+              itemStyle={{ color: "var(--popover-foreground)" }}
+              cursor={{ fill: "var(--muted)", fillOpacity: 0.4 }}
             />
             <Bar dataKey="pctCorrect" name={t("pctCorrect")} radius={[0, 4, 4, 0]}>
               {questionsByError.map((entry, index) => (

@@ -30,6 +30,14 @@ interface QuizStatsChartsProps {
   questionStats: QuestionStatPoint[];
 }
 
+const TOOLTIP_STYLE = {
+  borderRadius: "8px",
+  fontSize: "13px",
+  backgroundColor: "var(--popover)",
+  borderColor: "var(--border)",
+  color: "var(--popover-foreground)",
+};
+
 function barColor(percent: number): string {
   if (percent < 30) return "#ef4444"; // red – problematic
   if (percent < 60) return "#f59e0b"; // amber – medium
@@ -53,10 +61,10 @@ export function QuizStatsCharts({
         ) : (
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={sessionTrend}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-              <YAxis domain={[0, "auto"]} />
-              <Tooltip />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)" />
+              <YAxis domain={[0, "auto"]} tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)" />
+              <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={{ color: "var(--popover-foreground)" }} itemStyle={{ color: "var(--popover-foreground)" }} />
               <Line
                 type="monotone"
                 dataKey="avgScore"
@@ -83,16 +91,20 @@ export function QuizStatsCharts({
               layout="vertical"
               margin={{ left: 20, right: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" domain={[0, 100]} unit="%" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)" />
               <YAxis
                 type="category"
                 dataKey="label"
                 width={80}
-                tick={{ fontSize: 12 }}
+                tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} stroke="var(--muted-foreground)"
               />
               <Tooltip
                 formatter={(value) => [`${Number(value).toFixed(1)}%`, t("correctLabel")]}
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={{ color: "var(--popover-foreground)" }}
+                itemStyle={{ color: "var(--popover-foreground)" }}
+                cursor={{ fill: "var(--muted)", fillOpacity: 0.4 }}
               />
               <Bar dataKey="percentCorrect" name={t("correctLabel")} radius={[0, 4, 4, 0]}>
                 {questionStats.map((entry, index) => (
