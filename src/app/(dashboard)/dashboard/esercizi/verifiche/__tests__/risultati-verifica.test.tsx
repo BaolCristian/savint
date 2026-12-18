@@ -83,6 +83,34 @@ const chiamate = (metodo: string, url: string) =>
   fetchMock.mock.calls.filter(([u, init]) => u === url && ((init as RequestInit | undefined)?.method ?? "GET") === metodo);
 
 describe("RisultatiVerifica", () => {
+  it("la colonna Voto: il voto in decimi di chi ha consegnato (percentuale / 10, un decimale), niente per l'assente, la media in fondo", async () => {
+    monta();
+    const tabella = await screen.findByRole("table");
+    expect(within(tabella).getByRole("columnheader", { name: r.voto })).toBeInTheDocument();
+    expect(within(tabella).getByLabelText("Voto di Anna Bianchi: 10")).toHaveTextContent("10");
+    expect(within(tabella).getByLabelText("Voto di Carlo Rossi: 8,1")).toHaveTextContent("8,1");
+    expect(within(tabella).queryByLabelText(/Voto di Dario Verdi/)).toBeNull();
+    const media = within(tabella).getByRole("rowheader", { name: r.mediaClasse }).closest("tr")!;
+    expect(within(media).getByText("9,1")).toBeInTheDocument();
+  });
+
+  it("la scala dei voti: da 2 a 8 riporta voti, media e fasce sul nuovo intervallo, e il browser la ricorda", async () => {
+    localStorage.clear();
+    monta();
+    const tabella = await screen.findByRole("table");
+    const scala = screen.getByRole("group", { name: r.scalaVoti });
+    fireEvent.change(within(scala).getByLabelText(r.scalaDa), { target: { value: "2" } });
+    fireEvent.change(within(scala).getByLabelText(r.scalaA), { target: { value: "8" } });
+    // Anna 100% → 8; Carlo 81,25% → 2 + 6 × 0,8125 = 6,875 → 6,9.
+    expect(within(tabella).getByLabelText("Voto di Anna Bianchi: 8")).toBeInTheDocument();
+    expect(within(tabella).getByLabelText("Voto di Carlo Rossi: 6,9")).toBeInTheDocument();
+    const sintesi = screen.getByRole("region", { name: r.sintesi.titolo });
+    expect(within(sintesi).getByLabelText("voto da 7 a 8: 1 studente")).toBeInTheDocument();
+    expect(within(sintesi).getByLabelText("voto da 5 a 6: 1 studente")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem("savint:scala-voti")!)).toEqual({ min: 2, max: 8 });
+    localStorage.clear();
+  });
+
   it("in alto la classe in sintesi: la frase, consegne, media e voto più alto; la media di ogni esercizio in fondo alla tabella", async () => {
     monta();
     const sintesi = await screen.findByRole("region", { name: r.sintesi.titolo });

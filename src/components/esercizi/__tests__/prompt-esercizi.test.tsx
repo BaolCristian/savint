@@ -44,7 +44,16 @@ describe("PromptEsercizi", () => {
   it("il prompt mostrato segue i campi", () => {
     monta();
     compila("piano cartesiano", "3", "4");
-    expect(prompt()).toBe(promptEsercizi({ argomento: "piano cartesiano", classe: 3, quanti: 4 }, "it"));
+    expect(prompt()).toBe(promptEsercizi({ materia: "matematica", argomento: "piano cartesiano", classe: 3, quanti: 4 }, "it"));
+  });
+
+  it("la materia scritta dal docente entra nel prompt; vuota vale matematica", () => {
+    monta();
+    compila("AI Act", "5", "3");
+    fireEvent.change(screen.getByLabelText(testi.materia), { target: { value: " educazione civica " } });
+    expect(prompt()).toBe(promptEsercizi({ materia: "educazione civica", argomento: "AI Act", classe: 5, quanti: 3 }, "it"));
+    fireEvent.change(screen.getByLabelText(testi.materia), { target: { value: "" } });
+    expect(prompt()).toBe(promptEsercizi({ materia: "matematica", argomento: "AI Act", classe: 5, quanti: 3 }, "it"));
   });
 
   it("in inglese usa il prompt inglese", () => {
@@ -52,7 +61,7 @@ describe("PromptEsercizi", () => {
     fireEvent.change(screen.getByLabelText(messaggiEn.ai.esercizi.argomento), {
       target: { value: "cartesian plane" },
     });
-    expect(prompt()).toBe(promptEsercizi({ argomento: "cartesian plane", classe: 1, quanti: 5 }, "en"));
+    expect(prompt()).toBe(promptEsercizi({ materia: "mathematics", argomento: "cartesian plane", classe: 1, quanti: 5 }, "en"));
   });
 
   it("Copia mette negli appunti lo stesso testo mostrato", async () => {
@@ -61,7 +70,7 @@ describe("PromptEsercizi", () => {
     fireEvent.click(screen.getByRole("button", { name: testi.copia }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText).toHaveBeenCalledWith(
-      promptEsercizi({ argomento: "piano cartesiano", classe: 3, quanti: 4 }, "it"),
+      promptEsercizi({ materia: "matematica", argomento: "piano cartesiano", classe: 3, quanti: 4 }, "it"),
     );
   });
 
@@ -84,12 +93,12 @@ describe("PromptEsercizi", () => {
     monta();
     const quanti = screen.getByLabelText(testi.quanti) as HTMLInputElement;
     compila("piano cartesiano", "2", "0");
-    expect(prompt()).toBe(promptEsercizi({ argomento: "piano cartesiano", classe: 2, quanti: 1 }, "it"));
+    expect(prompt()).toBe(promptEsercizi({ materia: "matematica", argomento: "piano cartesiano", classe: 2, quanti: 1 }, "it"));
     fireEvent.blur(quanti);
     expect(quanti.value).toBe("1");
 
     fireEvent.change(quanti, { target: { value: "31" } });
-    expect(prompt()).toBe(promptEsercizi({ argomento: "piano cartesiano", classe: 2, quanti: 30 }, "it"));
+    expect(prompt()).toBe(promptEsercizi({ materia: "matematica", argomento: "piano cartesiano", classe: 2, quanti: 30 }, "it"));
     fireEvent.blur(quanti);
     expect(quanti.value).toBe("30");
   });

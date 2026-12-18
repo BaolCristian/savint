@@ -26,6 +26,11 @@ import {
   nomiInBreve,
   sintesiRisultati,
   studentiPerFasciaDiVoto,
+  SCALA_VOTI_PREDEFINITA,
+  VOTI_MASSIMI,
+  VOTI_MINIMI,
+  votoInDecimi,
+  type ScalaVoti,
   votoPiuAlto,
   type Controllo,
   type SintesiEsercizio,
@@ -61,6 +66,9 @@ function leggiPunti(testo: string, massimo: number): number | null {
   if (!(n >= 0 && n <= massimo) || Math.abs(n * 4 - Math.round(n * 4)) > 1e-9) return null;
   return n;
 }
+
+/** Dove il browser ricorda l'intervallo dei voti scelto dal docente. */
+const CHIAVE_SCALA_VOTI = "savint:scala-voti";
 
 /**
  * I risultati di una verifica chiusa o pubblicata, per il docente: in alto
@@ -123,7 +131,30 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
     }
   }
 
+  // L'intervallo dei voti è una preferenza del docente, ricordata in questo
+  // browser: non cambia i punti e gli studenti non la vedono.
+  const [scala, setScala] = useState<ScalaVoti>(SCALA_VOTI_PREDEFINITA);
+  useEffect(() => {
+    try {
+      const salvata = JSON.parse(localStorage.getItem(CHIAVE_SCALA_VOTI) ?? "null") as Partial<ScalaVoti> | null;
+      if (salvata && VOTI_MINIMI.includes(salvata.min as never) && VOTI_MASSIMI.includes(salvata.max as never)) {
+        setScala({ min: salvata.min!, max: salvata.max! });
+      }
+    } catch {
+      // Memoria del browser negata o valore illeggibile: resta 0–10.
+    }
+  }, []);
+  function cambiaScala(nuova: ScalaVoti) {
+    setScala(nuova);
+    try {
+      localStorage.setItem(CHIAVE_SCALA_VOTI, JSON.stringify(nuova));
+    } catch {
+      // Senza memoria la scelta vale finché la pagina resta aperta.
+    }
+  }
+
   const f = (n: number) => formattaPunti(n, locale);
+  const voto = (percentuale: number) => f(votoInDecimi(percentuale, scala));
   const sintesi = dati ? sintesiRisultati(dati) : null;
   const daPubblicare = dati?.righe.some((r) => (r.stato === "consegnato" || r.stato === "consegnato_auto") && !r.pubblicata) ?? false;
   const peggiore = sintesi ? esercizioPeggiore(sintesi) : null;
@@ -143,7 +174,7 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
 
       {dati && sintesi && (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-          <SintesiClasse sintesi={sintesi} dati={dati} peggiore={peggiore} titoloPeggiore={peggiore ? titoliColonne[peggiore.numero - 1] : null} f={f} />
+          <SintesiClasse sintesi={sintesi} dati={dati} peggiore={peggiore} titoloPeggiore={peggiore ? titoliColonne[peggiore.numero - 1] : null} f={f} scala={scala} />
           <PrimaDiPubblicare
             dati={dati}
             locale={locale}
@@ -160,6 +191,31 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
             <h3 className="text-xl font-bold">{t("tabellaTitolo")}</h3>
             <p className="text-[15px] text-muted-foreground">{t("tabellaAiuto")}</p>
           </div>
+          <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base">
+            <legend className="sr-only">{t("scalaVoti")}</legend>
+            <span aria-hidden className="font-bold">{t("scalaVoti")}</span>
+            <label className="flex items-center gap-2">
+              {t("scalaDa")}
+              <select
+                value={scala.min}
+                onChange={(e) => cambiaScala({ ...scala, min: Number(e.target.value) })}
+                className="h-11 rounded-xl border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {VOTI_MINIMI.map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center gap-2">
+              {t("scalaA")}
+              <select
+                value={scala.max}
+                onChange={(e) => cambiaScala({ ...scala, max: Number(e.target.value) })}
+                className="h-11 rounded-xl border border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {VOTI_MASSIMI.map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </label>
+            <span className="text-[15px] text-muted-foreground">{t("scalaAiuto", { min: scala.min, max: scala.max })}</span>
+          </fieldset>
           {/* La mappa di calore: scorre di lato dentro il suo riquadro, con la
               colonna dei nomi ferma. `relative`: niente sborda dalla pagina. */}
           <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
@@ -195,6 +251,7 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
                     );
                   })}
                   <th scope="col" className="min-w-44 px-3 pt-4 pb-2.5 text-center align-bottom text-sm font-bold text-muted-foreground">{t("totale")}</th>
+                  <th scope="col" className="min-w-20 px-3 pt-4 pb-2.5 text-center align-bottom text-sm font-bold text-muted-foreground">{t("voto")}</th>
                   <th scope="col" className="min-w-40 px-3 pt-4 pb-2.5 text-left align-bottom text-sm font-bold text-muted-foreground">{t("uscite")}</th>
                 </tr>
               </thead>
@@ -219,7 +276,7 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
                         </span>
                       </th>
                       {assente ? (
-                        <td colSpan={dati.colonne.length + 1} className="border-t border-border px-1.5 py-1.5">
+                        <td colSpan={dati.colonne.length + 2} className="border-t border-border px-1.5 py-1.5">
                           <span className="flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-2 border-dashed border-border px-3 text-[15px] text-muted-foreground">
                             <UserX aria-hidden className="size-[18px] shrink-0" />
                             {t("nonConsegnato")}
@@ -265,6 +322,14 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
                                 </span>
                               )}
                             </span>
+                          </td>
+                          {/* Il voto sulla scala scelta: solo a prova consegnata. */}
+                          <td className="border-t border-border px-3 py-1.5 text-center align-middle text-lg font-bold tabular-nums">
+                            {consegnata ? (
+                              <span aria-label={t("votoDi", { nome: r.nome, voto: voto(r.percentuale) })}>{voto(r.percentuale)}</span>
+                            ) : (
+                              <span className="text-muted-foreground">–</span>
+                            )}
                           </td>
                         </>
                       )}
@@ -324,6 +389,9 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
                           testoMassimo={t("suPieno", { pieno: f(sintesi.totalePieno) })}
                         />
                       )}
+                    </td>
+                    <td className="border-t-2 border-border bg-muted px-3 py-1.5 text-center text-lg font-bold tabular-nums">
+                      {sintesi.mediaPercentuale !== null && voto(sintesi.mediaPercentuale)}
                     </td>
                     <td className="rounded-r-xl border-t-2 border-border bg-muted" />
                   </tr>
@@ -394,7 +462,8 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
  * sull'esercizio andato peggio (se è andato male) e i riquadri con le
  * consegne, la media, il voto più alto e quanti studenti per fascia di
  * voto. Tutto dai risultati già letti. */
-function SintesiClasse({ sintesi, dati, peggiore, titoloPeggiore, f }: {
+function SintesiClasse({ sintesi, dati, peggiore, titoloPeggiore, f, scala }: {
+  scala: ScalaVoti;
   sintesi: SintesiRisultati;
   dati: RisultatiJson;
   peggiore: SintesiEsercizio | null;
@@ -405,7 +474,7 @@ function SintesiClasse({ sintesi, dati, peggiore, titoloPeggiore, f }: {
   const frase = fraseSintesi(sintesi);
   const assenti = dati.righe.filter((r) => r.stato !== "consegnato" && r.stato !== "consegnato_auto");
   const alto = votoPiuAlto(dati.righe);
-  const perFascia = studentiPerFasciaDiVoto(dati.righe);
+  const perFascia = studentiPerFasciaDiVoto(dati.righe, scala);
   const piuAlta = Math.max(1, ...perFascia);
   const valori = { n: frase.consegnati, m: frase.iscritti, media: frase.media === null ? "" : f(frase.media), pieno: f(frase.totalePieno) };
   return (

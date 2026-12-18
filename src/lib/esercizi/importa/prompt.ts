@@ -77,14 +77,15 @@ export const ESEMPIO_IMPORT: { esercizi: EsercizioEditor[] } = {
 };
 
 export interface DatiPrompt {
+  materia: string; // la disciplina, a testo libero: "matematica", "educazione civica", …
   argomento: string;
   classe: number; // 1..5, la classe della secondaria di secondo grado → meta.anno
   quanti: number; // 1..30
 }
 
-function promptItaliano({ argomento, classe, quanti }: DatiPrompt, esempio: string): string {
+function promptItaliano({ materia, argomento, classe, quanti }: DatiPrompt, esempio: string): string {
   const quantiEsercizi = quanti === 1 ? "1 esercizio" : `${quanti} esercizi`;
-  return String.raw`Sei un docente di matematica della scuola secondaria di secondo grado italiana. Scrivi ${quantiEsercizi} di matematica sull'argomento "${argomento}" per la classe ${classe}ª superiore, da importare nella piattaforma Savint.
+  return String.raw`Sei un docente di ${materia} della scuola secondaria di secondo grado italiana. Scrivi ${quantiEsercizi} di ${materia} sull'argomento "${argomento}" per la classe ${classe}ª superiore, da importare nella piattaforma Savint.
 
 RISPONDI SOLO CON IL JSON: niente testo prima o dopo, niente commenti, niente blocchi di codice. Usa le virgolette dritte " (non “ ”). Il JSON deve essere valido.
 
@@ -124,7 +125,8 @@ TIPI DI PARTE (scegli tu il tipo più adatto a ogni domanda). Ogni parte ha "tip
   In "risposta" ogni variabile casuale va SEMPRE tra graffe, così viene sostituita dal suo valore: "{a}*x + {b}", non "a*x + b" (senza graffe la risposta attesa resterebbe con le lettere e lo studente che scrive i numeri giusti verrebbe corretto come sbagliato). Le lettere senza graffe (qui x) sono le incognite che lo studente scrive.
 
 VARIABILI CASUALI (sintassi JME di Numbas)
-Ogni studente riceve numeri diversi. Una variabile ha un "nome" (lettere, cifre e _, inizia con una lettera; maiuscole e minuscole NON contano, quindi non usare due nomi che differiscono solo per le maiuscole, e non usare nomi riservati come e, i, pi, x se x è l'incognita), una "definizione" e una "descrizione".
+Servono solo agli esercizi con numeri. Per le domande di teoria o di una materia senza calcoli lascia "variabili": [] e "condizione": "" e usa le parti "scelta", "sceltaMultipla" e "veroFalso".
+Negli esercizi con numeri ogni studente riceve numeri diversi. Una variabile ha un "nome" (lettere, cifre e _, inizia con una lettera; maiuscole e minuscole NON contano, quindi non usare due nomi che differiscono solo per le maiuscole, e non usare nomi riservati come e, i, pi, x se x è l'incognita), una "definizione" e una "descrizione".
 Definizioni utili:
 - random(1..10) intero fra 1 e 10; random(-9..9 except 0) esclude lo 0; random(2, 3, 5, 7) uno fra i valori elencati;
 - operazioni + - * / ^, parentesi, sqrt(x), abs(x), precround(x, 2) arrotonda a 2 decimali;
@@ -150,9 +152,9 @@ ${esempio}
 Ora scrivi ${quantiEsercizi} su "${argomento}" per la classe ${classe}ª ("anno": ${classe}). Rispondi solo con il JSON.`;
 }
 
-function promptInglese({ argomento, classe, quanti }: DatiPrompt, esempio: string): string {
+function promptInglese({ materia, argomento, classe, quanti }: DatiPrompt, esempio: string): string {
   const quantiEsercizi = quanti === 1 ? "1 exercise" : `${quanti} exercises`;
-  return String.raw`You are a mathematics teacher at an Italian upper secondary school. Write ${quantiEsercizi} on the topic "${argomento}" for year ${classe} of upper secondary school, to be imported into the Savint platform. Write the exercise texts in English; the JSON field names stay exactly as shown (they are in Italian).
+  return String.raw`You are a teacher of ${materia} at an Italian upper secondary school. Write ${quantiEsercizi} for the subject "${materia}" on the topic "${argomento}" for year ${classe} of upper secondary school, to be imported into the Savint platform. Write the exercise texts in English; the JSON field names stay exactly as shown (they are in Italian).
 
 REPLY ONLY WITH THE JSON: no text before or after, no comments, no code blocks. Use straight double quotes " (not “ ”). The JSON must be valid.
 
@@ -192,7 +194,8 @@ PART TYPES (choose the most suitable type for each question). Every part has "ti
   In "risposta" ALWAYS put every random variable in braces, so it is replaced by its value: "{a}*x + {b}", not "a*x + b" (without braces the expected answer would keep the letters and a student typing the right numbers would be marked wrong). Letters without braces (here x) are the unknowns the student types.
 
 RANDOM VARIABLES (Numbas JME syntax)
-Every student gets different numbers. A variable has a "nome" (letters, digits and _, starting with a letter; names are case-insensitive, so never use two names differing only in case, and avoid reserved names such as e, i, pi, or x when x is the unknown), a "definizione" and a "descrizione".
+Only exercises with numbers need them. For theory questions, or a subject with no calculations, leave "variabili": [] and "condizione": "" and use the "scelta", "sceltaMultipla" and "veroFalso" parts.
+In exercises with numbers every student gets different numbers. A variable has a "nome" (letters, digits and _, starting with a letter; names are case-insensitive, so never use two names differing only in case, and avoid reserved names such as e, i, pi, or x when x is the unknown), a "definizione" and a "descrizione".
 Useful definitions:
 - random(1..10) integer from 1 to 10; random(-9..9 except 0) excludes 0; random(2, 3, 5, 7) one of the listed values;
 - operators + - * / ^, parentheses, sqrt(x), abs(x), precround(x, 2) rounds to 2 decimals;

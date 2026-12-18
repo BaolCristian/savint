@@ -24,22 +24,30 @@ describe("ESEMPIO_IMPORT", () => {
 
 describe("promptEsercizi", () => {
   it("il prompt contiene l'esempio, l'argomento, la classe e il numero", () => {
-    const p = promptEsercizi({ argomento: "piano cartesiano", classe: 2, quanti: 7 }, "it");
+    const p = promptEsercizi({ materia: "matematica", argomento: "piano cartesiano", classe: 2, quanti: 7 }, "it");
     expect(p).toContain(JSON.stringify(ESEMPIO_IMPORT, null, 2));
     expect(p).toContain("piano cartesiano");
     expect(p).toMatch(/"anno": 2|anno.*2/);
     expect(p).toContain("7");
   });
 
+  it("la materia scelta dal docente sostituisce «matematica», in entrambe le lingue", () => {
+    for (const locale of ["it", "en"] as const) {
+      const p = promptEsercizi({ materia: "educazione civica", argomento: "AI Act", classe: 5, quanti: 3 }, locale);
+      expect(p, locale).toContain("educazione civica");
+      expect(p, locale).not.toMatch(/matematica|mathematics/i);
+    }
+  });
+
   it("il prompt vieta grafici e figure", () =>
-    expect(promptEsercizi({ argomento: "x", classe: 1, quanti: 1 }, "it")).toMatch(/grafic/i));
+    expect(promptEsercizi({ materia: "matematica", argomento: "x", classe: 1, quanti: 1 }, "it")).toMatch(/grafic/i));
 
   it("esiste la versione inglese", () =>
-    expect(promptEsercizi({ argomento: "x", classe: 1, quanti: 1 }, "en")).toMatch(/JSON/));
+    expect(promptEsercizi({ materia: "matematica", argomento: "x", classe: 1, quanti: 1 }, "en")).toMatch(/JSON/));
 
   it("in entrambe le lingue: esempio, classe, quanti, e i vincoli che lo schema impone", () => {
     for (const locale of ["it", "en"] as const) {
-      const p = promptEsercizi({ argomento: "equazioni di primo grado", classe: 3, quanti: 12 }, locale);
+      const p = promptEsercizi({ materia: "matematica", argomento: "equazioni di primo grado", classe: 3, quanti: 12 }, locale);
       expect(p).toContain(JSON.stringify(ESEMPIO_IMPORT, null, 2));
       expect(p).toContain("equazioni di primo grado");
       expect(p).toContain('"anno": 3');
@@ -68,7 +76,7 @@ describe("la forma \\simplify citata nel prompt", () => {
     };
     expect(esercizioEditorSchema.safeParse(e).success).toBe(true);
     expect(verificaEsercizio(e)).toEqual({ ok: true });
-    expect(promptEsercizi({ argomento: "x", classe: 1, quanti: 1 }, "it")).toContain("\\(\\simplify{ {a}x + {b} } = 0\\)");
+    expect(promptEsercizi({ materia: "matematica", argomento: "x", classe: 1, quanti: 1 }, "it")).toContain("\\(\\simplify{ {a}x + {b} } = 0\\)");
   });
 });
 
@@ -115,7 +123,7 @@ describe("la «risposta» di una parte espressione con le variabili tra graffe",
 
   it("il prompt lo dice in entrambe le lingue", () => {
     for (const locale of ["it", "en"] as const) {
-      expect(promptEsercizi({ argomento: "x", classe: 1, quanti: 1 }, locale)).toContain('"{a}*x + {b}"');
+      expect(promptEsercizi({ materia: "matematica", argomento: "x", classe: 1, quanti: 1 }, locale)).toContain('"{a}*x + {b}"');
     }
   });
 });

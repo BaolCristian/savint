@@ -109,6 +109,23 @@ export function votoPiuAlto(righe: RigaConNome[]): { finale: number; nomi: strin
   return { finale, nomi: consegnate.filter((r) => r.finale === finale).map((r) => r.nome) };
 }
 
+/** L'intervallo dei voti scelto dal docente: 0% dei punti vale `min`, 100%
+ * vale `max`, in mezzo in proporzione. Di partenza 0–10 (60% è 6). */
+export type ScalaVoti = { min: number; max: number };
+export const SCALA_VOTI_PREDEFINITA: ScalaVoti = { min: 0, max: 10 };
+export const VOTI_MINIMI = [0, 1, 2, 3, 4, 5] as const;
+export const VOTI_MASSIMI = [6, 7, 8, 9, 10] as const;
+
+function votoEsatto(percentuale: number, scala: ScalaVoti): number {
+  return scala.min + ((scala.max - scala.min) * percentuale) / 100;
+}
+
+/** Il voto in decimi di una prova, dalla percentuale dei punti, sulla scala
+ * data: con 0–10 l'81,25% è 8,1; con 2–8 è 6,9. Un decimale, arrotondato. */
+export function votoInDecimi(percentuale: number, scala: ScalaVoti = SCALA_VOTI_PREDEFINITA): number {
+  return Math.round(votoEsatto(percentuale, scala) * 10 + 1e-9) / 10;
+}
+
 /** Le fasce di voto in decimi (dalla percentuale: 60% è 6), con quanti
  * studenti ci cadono. Il voto si tronca all'intero: 6,9 sta in «5–6». */
 export const FASCE_VOTO = [
@@ -118,11 +135,11 @@ export const FASCE_VOTO = [
   { da: 9, a: 10 },
 ] as const;
 
-export function studentiPerFasciaDiVoto(righe: { stato: RisultatiPerSintesi["righe"][number]["stato"]; percentuale: number }[]): number[] {
+export function studentiPerFasciaDiVoto(righe: { stato: RisultatiPerSintesi["righe"][number]["stato"]; percentuale: number }[], scala: ScalaVoti = SCALA_VOTI_PREDEFINITA): number[] {
   const conti = FASCE_VOTO.map(() => 0);
   for (const r of righe.filter(consegnata)) {
     // Il margine assorbe l'errore di virgola mobile (60% non diventa 5,999…).
-    const voto = Math.floor(r.percentuale / 10 + 1e-9);
+    const voto = Math.floor(votoEsatto(r.percentuale, scala) + 1e-9);
     const i = FASCE_VOTO.findIndex((f) => voto >= f.da && voto <= f.a);
     conti[i === -1 ? (voto < 0 ? 0 : FASCE_VOTO.length - 1) : i]! += 1;
   }

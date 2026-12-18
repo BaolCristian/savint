@@ -28,12 +28,13 @@ const CLASSE_CAMPO =
   "h-11 w-full rounded-xl border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** Il modulo della pagina "Crea esercizi con l'IA": il docente sceglie
- * argomento, classe e quanti esercizi, copia il prompt per un'IA esterna e
+ * materia, argomento, classe e quanti esercizi, copia il prompt per un'IA esterna e
  * poi importa il JSON che ne esce dalla pagina di import della redazione. */
 export function PromptEsercizi() {
   const t = useTranslations("ai.esercizi");
   const locale = useLocale() === "en" ? "en" : "it";
 
+  const [materia, setMateria] = useState("");
   const [argomento, setArgomento] = useState("");
   const [classe, setClasse] = useState(1);
   // Il campo tiene il testo scritto (si può svuotarlo per riscriverlo);
@@ -45,10 +46,16 @@ export function PromptEsercizi() {
   const testoPrompt = useMemo(
     () =>
       promptEsercizi(
-        { argomento: argomento.trim() || t("argomentoSegnaposto"), classe, quanti },
+        {
+          // Vuota vale la materia di partenza: il prompt resta una frase sensata.
+          materia: materia.trim() || t("materiaPredefinita"),
+          argomento: argomento.trim() || t("argomentoSegnaposto"),
+          classe,
+          quanti,
+        },
         locale,
       ),
-    [argomento, classe, quanti, locale, t],
+    [materia, argomento, classe, quanti, locale, t],
   );
 
   async function copiaPrompt() {
@@ -72,6 +79,23 @@ export function PromptEsercizi() {
             {t("titolo")}
           </h2>
           <p className="text-[15px] text-muted-foreground">{t("istruzioni")}</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="esercizi-materia"
+            className="block text-base font-bold"
+          >
+            {t("materia")}
+          </label>
+          <input
+            id="esercizi-materia"
+            type="text"
+            value={materia}
+            onChange={(e) => setMateria(e.target.value)}
+            placeholder={t("materiaPlaceholder")}
+            className={CLASSE_CAMPO}
+          />
         </div>
 
         <div className="space-y-1.5">
