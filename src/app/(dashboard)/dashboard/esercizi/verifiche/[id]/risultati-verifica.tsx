@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formattaOra, formattaPunti } from "@/components/esercizi/verifica/data-verifica";
 import { formattaResiduo } from "@/components/esercizi/verifica/orologio-server";
@@ -37,7 +37,7 @@ import {
   type SintesiRisultati,
 } from "@/lib/esercizi/sintesi-risultati";
 import { CasellaPunteggio, LegendaFasce, RiquadroSintesi, TotalePunteggio } from "@/components/esercizi/registro/registro";
-import { AlertTriangle, Check, CheckCircle2, DoorOpen, Hourglass, PencilLine, Send, UserX } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, DoorOpen, FileSpreadsheet, Hourglass, PencilLine, Send, UserX } from "lucide-react";
 import { withBasePath } from "@/lib/base-path";
 // Solo i tipi: risultati-verifica.ts legge il database e non entra nel bundle.
 import type { CellaRisultato, RigaRisultato, Risultati } from "@/lib/esercizi/risultati-verifica";
@@ -216,6 +216,15 @@ export function RisultatiVerifica({ compitoId, aggiornamento, onPubblica }: {
             </label>
             <span className="text-[15px] text-muted-foreground">{t("scalaAiuto", { min: scala.min, max: scala.max })}</span>
           </fieldset>
+          {/* Il foglio lo scrive il server, con la scala scelta qui sopra. */}
+          <a
+            href={withBasePath(`${api}/risultati/excel?min=${scala.min}&max=${scala.max}&lingua=${locale}`)}
+            download
+            className={buttonVariants({ variant: "outline", size: "azione" })}
+          >
+            <FileSpreadsheet aria-hidden className="size-[18px]" />
+            {t("esportaExcel")}
+          </a>
           {/* La mappa di calore: scorre di lato dentro il suo riquadro, con la
               colonna dei nomi ferma. `relative`: niente sborda dalla pagina. */}
           <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">

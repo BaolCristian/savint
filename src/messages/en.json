@@ -2233,6 +2233,7 @@
           "voto": "Grade",
           "votoDi": "Grade of {nome}: {voto}",
           "scalaVoti": "Grade scale",
+          "esportaExcel": "Export to Excel",
           "scalaDa": "from",
           "scalaA": "to",
           "scalaAiuto": "No points gives {min}, full points gives {max}. It only applies to this page: students see the points.",

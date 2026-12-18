@@ -108,6 +108,8 @@ describe("RisultatiVerifica", () => {
     expect(within(sintesi).getByLabelText("voto da 7 a 8: 1 studente")).toBeInTheDocument();
     expect(within(sintesi).getByLabelText("voto da 5 a 6: 1 studente")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem("savint:scala-voti")!)).toEqual({ min: 2, max: 8 });
+    // Il foglio Excel si scarica con la scala scelta.
+    expect(screen.getByRole("link", { name: r.esportaExcel }).getAttribute("href")).toBe(`${API}/risultati/excel?min=2&max=8&lingua=it`);
     localStorage.clear();
   });
 

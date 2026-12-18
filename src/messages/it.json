@@ -2233,6 +2233,7 @@
           "voto": "Voto",
           "votoDi": "Voto di {nome}: {voto}",
           "scalaVoti": "Scala dei voti",
+          "esportaExcel": "Esporta in Excel",
           "scalaDa": "da",
           "scalaA": "a",
           "scalaAiuto": "Senza punti il voto è {min}, con tutti i punti è {max}. Vale solo per questa pagina: gli studenti vedono i punti.",
